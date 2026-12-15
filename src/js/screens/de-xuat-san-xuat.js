@@ -72,9 +72,11 @@ function isProposed(ky){ return proposedList().includes(ky) || state.orders.some
 function markProposed(ky){ const L=new Set(proposedList()); L.add(ky); state.settings.daDeXuat=[...L].sort(); }
 // Đề xuất lại từ đầu: xóa TOÀN BỘ lệnh sản xuất (đề xuất, sửa tay, nhập tay, nhập Excel) và TOÀN BỘ cân đối NVL của tháng, rồi đề xuất lại
 // Các tháng từ tháng chọn trở về sau có phát sinh (bán hàng / lệnh SX / cân đối) – đề xuất lại tháng 10 thì tháng 11, 12… cũng phải làm lại
-function resetMonths(ky){ const s=new Set([ky]); state.orders.forEach(o=>{ const k=kyOf(o.ngaySX); if (k>ky) s.add(k); }); state.adjustments.forEach(a=>{ const k=kyOf(a.ngaySX); if (k>ky) s.add(k); }); state.sales.forEach(r=>{ const k=kyOf(r.ngay); if (k>ky) s.add(k); }); return [...s].filter(Boolean).sort(); }
-function resetInfo(ky){ const ms=resetMonths(ky); return {months:ms, ords:state.orders.filter(o=>kyOf(o.ngaySX)>=ky).length, adj:state.adjustments.filter(a=>kyOf(a.ngaySX)>=ky).length, locked:ms.filter(k=>isLocked(k))}; }
-function resetProposal(ky){ const o0=state.orders.length, a0=state.adjustments.length; state.orders=state.orders.filter(o=>!(kyOf(o.ngaySX)>=ky)); state.adjustments=state.adjustments.filter(a=>!(kyOf(a.ngaySX)>=ky)); state.settings.daDeXuat=proposedList().filter(k=>k<ky); calcCache=null; return {ords:o0-state.orders.length, adj:a0-state.adjustments.length}; }
+// Đề xuất lại từ đầu: xóa từ tháng ky đến tháng 12 cùng năm (không đụng năm sau)
+const inResetRange = (k, ky) => !!k && k>=ky && k<=`${ky.slice(0,4)}-12`;
+function resetMonths(ky){ const s=new Set([ky]); state.orders.forEach(o=>{ const k=kyOf(o.ngaySX); if (inResetRange(k,ky)) s.add(k); }); state.adjustments.forEach(a=>{ const k=kyOf(a.ngaySX); if (inResetRange(k,ky)) s.add(k); }); state.sales.forEach(r=>{ const k=kyOf(r.ngay); if (inResetRange(k,ky)) s.add(k); }); return [...s].filter(Boolean).sort(); }
+function resetInfo(ky){ const ms=resetMonths(ky); return {months:ms, ords:state.orders.filter(o=>inResetRange(kyOf(o.ngaySX),ky)).length, adj:state.adjustments.filter(a=>inResetRange(kyOf(a.ngaySX),ky)).length, locked:ms.filter(k=>isLocked(k))}; }
+function resetProposal(ky){ const o0=state.orders.length, a0=state.adjustments.length; state.orders=state.orders.filter(o=>!inResetRange(kyOf(o.ngaySX),ky)); state.adjustments=state.adjustments.filter(a=>!inResetRange(kyOf(a.ngaySX),ky)); state.settings.daDeXuat=proposedList().filter(k=>!inResetRange(k,ky)); calcCache=null; return {ords:o0-state.orders.length, adj:a0-state.adjustments.length}; }
 // Khung "Đề xuất chưa áp dụng" ở màn hình Cân đối NVL (tính lại mỗi lần Tính giá thành, không lưu)
 function adjBanner(){ let p=null; try { p=P(); } catch(e){} if (!p) return '';
   let d; try { d=buildAdjProposal(p); } catch(e){ return ''; }

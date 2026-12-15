@@ -27,20 +27,20 @@ function runCalc(){
   const upd = () => { const mm=$('#rcM').value; const k=`${y0}-${mm}`; const w=$('#rcResetWrap'); const st=$('#rcState'); const ri=mm==='ALL'?null:resetInfo(k); const lbl=$('#rcReset').parentElement; if (ri) lbl.title=`Sẽ xóa ${ri.ords} lệnh và ${ri.adj} dòng cân đối NVL`; if (mm==='ALL' || isLocked(k)) { w.style.display='none'; $('#rcReset').checked=false; st.textContent = mm==='ALL' ? '' : '🔒 Tháng đã khóa'; } else { w.style.display=''; const en=energyOf(k); const rt=planRate(k); st.textContent = (isProposed(k) ? 'Đã đề xuất' : 'Chưa đề xuất') + (en.E && rt ? ` · Công suất ${fmtN(en.E/rt)} kg` : ' · ⚠ Chưa có ước tính điện + gas'); } };
   { const mi=$('#modal .in'); if (mi) mi.style.width='min(520px,96vw)'; }
   $('#rcM').onchange=upd; upd();
-  $('#rcReset').onchange=()=>{ const mm=$('#rcM').value; if (mm==='ALL') return; const ri=resetInfo(`${y0}-${mm}`); const st=$('#rcState'); if ($('#rcReset').checked) st.innerHTML = ri.locked.length ? `<span style="color:var(--bad)">⚠ ${ri.locked.map(fmtKy).join(', ')} đã khóa</span>` : `<span style="color:var(--bad)">⚠ Xóa ${ri.ords} lệnh, ${ri.adj} dòng cân đối từ ${fmtKy(`${y0}-${mm}`)} về sau</span>`; else upd(); };
+  $('#rcReset').onchange=()=>{ const mm=$('#rcM').value; if (mm==='ALL') return; const ri=resetInfo(`${y0}-${mm}`); const st=$('#rcState'); if ($('#rcReset').checked) st.innerHTML = ri.locked.length ? `<span style="color:var(--bad)">⚠ ${ri.locked.map(fmtKy).join(', ')} đã khóa</span>` : `<span style="color:var(--bad)">⚠ Xóa ${ri.ords} lệnh, ${ri.adj} dòng cân đối ${fmtKy(`${y0}-${mm}`)} – ${fmtKy(`${y0}-12`)}</span>`; else upd(); };
   $('#mc').onclick=()=>closeModal();
   $('#rcGo').onclick=()=>{ const mm=$('#rcM').value; const reset=$('#rcReset').checked && mm!=='ALL'; closeModal(); selKy = mm==='ALL' ? y0 : `${y0}-${mm}`; runCalcFor({reset}); };
 }
 // ---- 🗑 Xóa dữ liệu tính giá thành (màn hình Giá thành): chọn xóa chuyển kho / cân đối NVL / lệnh sản xuất / toàn bộ, theo tháng ----
-function delCalcInfo(ky, sau){ const inK=k=>!!k && (sau ? k>=ky : k===ky) && !isLocked(k);
-  const months=new Set([ky]); if (sau) [...state.orders.map(o=>kyOf(o.ngaySX)), ...state.adjustments.map(a=>kyOf(a.ngaySX)), ...state.purchases.map(r=>kyOf(r.ngayNhap))].forEach(k=>{ if (k && k>ky) months.add(k); });
+function delCalcInfo(ky, sau){ const inK=k=>!!k && (sau ? inResetRange(k,ky) : k===ky) && !isLocked(k);
+  const months=new Set([ky]); if (sau) [...state.orders.map(o=>kyOf(o.ngaySX)), ...state.adjustments.map(a=>kyOf(a.ngaySX)), ...state.purchases.map(r=>kyOf(r.ngayNhap))].forEach(k=>{ if (k && k>ky && inResetRange(k,ky)) months.add(k); });
   const ms=[...months].sort(); const locked=ms.filter(k=>isLocked(k));
   return {months:ms.filter(k=>!isLocked(k)), locked, inK, mv:movedRows(inK), adj:state.adjustments.filter(a=>inK(kyOf(a.ngaySX))).length, ord:state.orders.filter(o=>inK(kyOf(o.ngaySX))).length}; }
 function delCalcDialog(){ if (store.readOnly) return toast('Đang ở chế độ chỉ xem – không xóa được', 3500);
   const y0=workYear(); const m0=selKy && !isRange(selKy) && selKy.length===7 ? selKy.slice(5,7) : '01';
   modal(`<div class="tsh"><h3>🗑 Xóa dữ liệu tính giá thành</h3><button class="tsx" id="dcX" title="Đóng" aria-label="Đóng">${icon('x')}</button></div>
   <div class="bar" style="margin-top:8px"><label>Tháng <select id="dcM">${Array.from({length:12},(_,i)=>{const mm=String(i+1).padStart(2,'0');return `<option value="${mm}" ${mm===m0?'selected':''}>Tháng ${i+1}/${y0}</option>`;}).join('')}</select></label>
-    <label><input type="radio" name="dcP" value="1" checked> Tháng này và các tháng sau</label><label><input type="radio" name="dcP" value="0"> Chỉ tháng này</label></div>
+    <label><input type="radio" name="dcP" value="1" checked> Tháng này đến tháng 12</label><label><input type="radio" name="dcP" value="0"> Chỉ tháng này</label></div>
   <div style="display:grid;gap:6px;margin-top:10px">
     <label><input type="checkbox" class="dck" value="mv"> <b>Xóa chuyển kho</b> <span class="mut" id="dcNmv"></span></label>
     <label><input type="checkbox" class="dck" value="adj"> <b>Xóa cân đối NVL</b> <span class="mut" id="dcNadj"></span></label>
@@ -77,7 +77,7 @@ function runCalcFor(opt){ opt=opt||{}; if (!opt.chain || !window.__calcUndo) win
         let redo=[month];
         if (opt.reset && !(planRate(month)>0 && num(energyOf(month).E)>0)) { log.steps.push({t:'Đề xuất lại từ đầu', s:`Không thực hiện – ${fmtKy(month)} ${noCapWhy(month)}, nên đề xuất lại sẽ không tạo được lệnh nào. Đã giữ nguyên Lệnh sản xuất hiện có.`}); opt={...opt, reset:false}; }
         if (opt.reset) { const ri=resetInfo(month); if (ri.locked.length) { log.steps.push({t:'Đề xuất lại từ đầu', s:`Không thực hiện: ${ri.locked.map(fmtKy).join(', ')} đã khóa – mở khóa trước.`}); redo=null; }
-          else { redo=[month]; const r=resetProposal(month); log.steps.push({t:'Đề xuất lại từ đầu', s:`Đã xóa toàn bộ ${r.ords} lệnh sản xuất và ${r.adj} dòng cân đối NVL từ ${fmtKy(month)} trở về sau (${ri.months.map(fmtKy).join(', ')}); chỉ đề xuất lại ${fmtKy(month)} – các tháng sau tính lần lượt từng tháng.`}); } }
+          else { redo=[month]; const r=resetProposal(month); log.steps.push({t:'Đề xuất lại từ đầu', s:`Đã xóa toàn bộ ${r.ords} lệnh sản xuất và ${r.adj} dòng cân đối NVL từ ${fmtKy(month)} đến ${fmtKy(month.slice(0,4)+'-12')} (${ri.months.map(fmtKy).join(', ')}); chỉ đề xuất lại ${fmtKy(month)} – các tháng sau tính lần lượt từng tháng.`}); } }
         calcCache=null; c=calc();
         if (opt.reset && redo) { let tot=0; const per=[]; [...new Set(redo.map(k=>k.slice(0,4)))].forEach(y=>{ calcCache=null; calc(); const pl=buildPlan(y); if (!pl.ok) { log.steps.push({t:'Đề xuất sản xuất', s:pl.msg}); return; } redo.filter(k=>k.startsWith(y)).forEach(k=>{ if (`${k}-01`>today) { per.push(`${fmtKy(k)}: chưa đến`); return; } if (!(pl.months[k]||{}).capKg) { per.push(`${fmtKy(k)}: ${noCapWhy(k, pl.months[k])}`); return; } const r=applyPlanCore(pl, k, false, true); markProposed(k); tot+=r.nNew; per.push(`${fmtKy(k)}: ${r.nNew}`); }); });
           log.applied={nNew:tot}; log.steps.push({t:'Đề xuất sản xuất → Lệnh sản xuất', s:`Đã tạo ${tot} lệnh mới từ đề xuất đến ${fmtD(today)} (${per.join(' · ')}).`}); }
