@@ -3260,13 +3260,14 @@ function buildMuaNVK(){
     const ph=new Map(); rows.forEach(x=>{ const kem=x.ngayNhap===x.ngayMua; const k=x.ngayNhap+'|'+(kem?1:0); if (!ph.has(k)) ph.set(k,{nn:x.ngayNhap,kem,xs:[]}); ph.get(k).xs.push(x); });
     const phs=[...ph.values()].sort((a,b)=>String(a.nn).localeCompare(String(b.nn)));
     const kp=phs.find(z=>z.kem)||phs[0]; const baseDg=`${(items[kp.xs[0].ma]||{}).ten||''}-${hd} (${dmy(ngHD)})`;
-    const rc={wk:0,wn:0,yk:0,nm:0,np:0,tt:0,th:0}; let seq=0;
+    const rc={wk:0,wn:0,yk:0,nm:0,np:0,tt:0,th:0}; let seq=0; const nvA=new Map(); // NVK: cộng dồn theo hóa đơn (theo thuế suất) – 1 phiếu / hóa đơn
     phs.forEach(z=>{ const pn = z.kem ? base : `${base}-${String(++seq).padStart(3,'0')}`; const dg=`${(items[z.xs[0].ma]||{}).ten||''}-${hd} (${dmy(z.xs[0].ngayMua)})`;
       z.xs.forEach(x=>{ const it=items[x.ma]||{}; const kho=String(it.kho||'152'); const tt=Math.round(num(x.tt)), thue=Math.round(num(x.thueGTGT)); rc.tt+=tt; rc.th+=thue;
-        const row=[++stt,'Chưa thanh toán','Chưa thanh toán', z.kem?'Nhận kèm hóa đơn':'Không kèm hóa đơn', x.ngayNhap, x.ngayNhap, pn, x.mauSo||'', x.kyHieu||'', hd, x.ngayMua, x.maNCC||'', o.ncc, dg, x.ma, it.ten||'', MAKHO[kho]||kho, TKKHO[kho]||kho, 331, it.dvt||'', num(x.sl), num(x.donGia), tt, '', '', '', 1];
+        const row=[++stt,'Mua hàng trong nước nhập kho','Chưa thanh toán', z.kem?'Nhận kèm hóa đơn':'Không kèm hóa đơn', x.ngayNhap, x.ngayNhap, pn, x.mauSo||'', x.kyHieu||'', hd, x.ngayMua, x.maNCC||'', o.ncc, dg, x.ma, it.ten||'', MAKHO[kho]||kho, TKKHO[kho]||kho, 331, it.dvt||'', num(x.sl), num(x.donGia), tt, '', '', '', 1];
         if (z.kem) { if (num(x.thueSuat)||thue) row[23]=pct(x.thueSuat); row[24]=thue; row[25]=1331; rc.wk+=tt; rc.yk+=thue; }
-        else { rc.wn+=tt; if (thue) { nvk.push([nvk.length+1, x.ngayMua, x.ngayMua, `NVK-${base}`, baseDg, baseDg, 1331, 331, thue, x.maNCC||'', baseDg, tt, pct(x.thueSuat), '', thue, 1331, x.ngayMua, hd, x.mauSo||'', x.kyHieu||'', 1, x.maNCC||'', o.ncc]); rc.nm+=tt; rc.np+=thue; } }
+        else { rc.wn+=tt; if (thue) { const ks=pct(x.thueSuat); const a=nvA.get(ks)||(nvA.set(ks,{x, tt:0, thue:0}), nvA.get(ks)); a.tt+=tt; a.thue+=thue; rc.nm+=tt; rc.np+=thue; } }
         mua.push(row); }); });
+    nvA.forEach((a,ks)=>{ const x=a.x; nvk.push([nvk.length+1, x.ngayMua, x.ngayMua, `NVK-${base}`, baseDg, baseDg, 1331, 331, a.thue, x.maNCC||'', baseDg, a.tt, ks, '', a.thue, 1331, x.ngayMua, hd, x.mauSo||'', x.kyHieu||'', 1, x.maNCC||'', o.ncc]); });
     ds.push([base, hd, rc.tt, rc.th]);
     dc.push([hd, o.ncc, ngHD, rc.tt, rc.th, rc.wk, rc.wn, rc.wk+rc.wn, rc.wk+rc.wn-rc.tt, rc.yk, rc.np, rc.yk+rc.np, rc.yk+rc.np-rc.th, rc.nm, rc.th ? '' : 'Hóa đơn không có thuế GTGT (hộ KD / cá nhân) – phần không kèm HĐ không cần NVK']); });
   const tot=(n, cols, rows)=>{ const r=Array(n).fill('x'); cols.forEach(c=>r[c]=sum(rows,x=>num(x[c]))); return r; };
