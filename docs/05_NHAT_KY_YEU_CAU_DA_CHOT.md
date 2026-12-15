@@ -27,8 +27,9 @@
 5. **Giá so sánh → đổi tên "Chênh lệch giá mua" / "Chênh lệch giá bán"**, giá trị = giá dòng − giá so sánh. Kèm cột **Tỷ lệ chênh lệch**.
 6. **Không làm cột "Cảnh báo giá"** (đã làm rồi bỏ). Người dùng **lọc trực tiếp cột Tỷ lệ chênh lệch** (có lọc số ≥ / ≤ / |x|). Tổng hợp dòng bất thường đặt ở **Cảnh báo & kiểm tra**.
 7. **Tiêu thức cảnh báo giá:**
-   - Mua so với giá BQ tháng trước (chưa có thì giá giữa trong tháng).
-   - Bán so với giá bán phổ biến trong tháng.
+   - **(Chốt lại 15/12/2026)** Tính trong phạm vi **1 năm**: Mua so với **giá mua BQ cả năm** của mã, chia năm theo **Ngày hóa đơn**; Bán so với **giá bán BQ cả năm** của mã.
+   - Không tính vào giá so sánh: dòng mua thành tiền 0 / số lượng âm, dòng bán doanh số 0 / số lượng âm.
+   - (Trước đây: mua so với BQ tháng trước, bán so với giá phổ biến trong tháng; sau đó có lúc dùng BQ 3 tháng – đã bỏ.)
    - Bán dưới giá vốn luôn đỏ.
    - Ngưỡng mua 10% / 30%, bán 5% / 20%.
 8. **Không cố định cột** ở Mua hàng và Bán hàng (đã thử cố định sau cột tên hàng rồi bỏ).

@@ -998,23 +998,20 @@ const prevKy = k => { const [y,m]=k.split('-').map(Number); return m===1?`${y-1}
 function zeroHint(ratio){ return ratio>=8 ? ' – nghi gõ thừa số 0' : (ratio>0 && ratio<=0.125 ? ' – nghi gõ thiếu số 0' : ''); }
 function priceLvl(d, v, dd){ const a=Math.abs(d); return a>=dd ? 'R' : (a>=v ? 'Y' : ''); }
 function diffMsg(d, label, base, ratio){ return `${d>0?'Cao':'Thấp'} hơn ${fmtP(Math.abs(d))} so với ${label} ${fmtN(base)}${zeroHint(ratio)}`; }
-// Mua: so với giá mua bình quân tháng gần nhất trước đó (tối đa 12 tháng); chưa có thì so với giá giữa (trung vị) trong tháng khi có từ 2 lần mua
-// Giá so sánh = bình quân gia quyền (tổng tiền ÷ tổng số lượng) của 3 tháng gần nhất CÓ phát sinh trước tháng đang xét (tìm lùi tối đa 12 tháng)
-function avg3(byKy, k, f){ let kk=k, sl=0, v=0; const ms=[]; for (let i=0;i<12 && ms.length<3;i++){ kk=prevKy(kk); const x=byKy[kk]; if (x && x.sl>0 && x[f]>0) { sl+=x.sl; v+=x[f]; ms.push(kk); } }
-  if (!sl) return null; const a=ms[ms.length-1], b=ms[0]; return {v:v/sl, label: ms.length===1 ? `giá BQ tháng ${fmtKy(b)}` : `giá BQ ${ms.length} tháng gần nhất (${fmtKy(a)} – ${fmtKy(b)})`}; }
-function purchaseChecks(){ const ng=giaNg(); const by={}; const up=r=>num(r.donGia)||(num(r.sl)?num(r.tt)/num(r.sl):0);
-  state.purchases.forEach(r=>{ if(!r.ma||!r.ngayNhap) return; const k=kyOf(r.ngayNhap); const a=(by[r.ma]=by[r.ma]||{}); const x=(a[k]=a[k]||{sl:0,tt:0,ps:[]}); x.sl+=num(r.sl); x.tt+=num(r.tt); const u=up(r); if(u>0) x.ps.push(u); });
-  const res={}; state.purchases.forEach(r=>{ if(!r.ma||!r.ngayNhap) return; const k=kyOf(r.ngayNhap); const u=up(r); const o={base:0,label:'',d:null,lvl:'',msg:''};
+// Mua: giá so sánh = giá mua bình quân gia quyền CẢ NĂM của mã (tổng thành tiền ÷ tổng số lượng các dòng mua có ngày hóa đơn trong năm đó)
+// – chia năm theo Ngày hóa đơn (phiếu chuyển ngày nhập kho vẫn tính theo hóa đơn); bỏ dòng thành tiền 0 (hàng tặng) và số lượng ≤ 0 (trả lại NCC)
+const yearOf = d => d ? String(d).slice(0,4) : '';
+function purchaseChecks(){ const ng=giaNg(); const by={}; const up=r=>num(r.donGia)||(num(r.sl)?num(r.tt)/num(r.sl):0); const nam=r=>yearOf(r.ngayMua||r.ngayNhap);
+  state.purchases.forEach(r=>{ if(!r.ma||!nam(r)||!(num(r.sl)>0)||!(num(r.tt)>0)) return; const a=(by[r.ma]=by[r.ma]||{}); const x=(a[nam(r)]=a[nam(r)]||{sl:0,tt:0}); x.sl+=num(r.sl); x.tt+=num(r.tt); });
+  const res={}; state.purchases.forEach(r=>{ if(!r.ma||!r.ngayNhap) return; const u=up(r); const o={base:0,label:'',d:null,lvl:'',msg:''};
     if (!u) { if (num(r.sl)) { o.lvl='R'; o.msg='Chưa có đơn giá / thành tiền'; o.short='Thiếu đơn giá'; } res[r._id]=o; return; }
-    { const b3=avg3(by[r.ma]||{}, k, 'tt'); if (b3) { o.base=b3.v; o.label=b3.label; } }
-    if (!o.base) { const ps=((by[r.ma]||{})[k]||{ps:[]}).ps; if (ps.length>=2) { o.base=median(ps); o.label='giá giữa trong tháng'; } }
+    const x=(by[r.ma]||{})[nam(r)]; if (x && x.sl>0) { o.base=x.tt/x.sl; o.label=`giá mua BQ năm ${nam(r)}`; }
     if (o.base) { o.d=u/o.base-1; o.lvl=priceLvl(o.d, ng.muaV, ng.muaD); if (o.lvl) { o.msg=diffMsg(o.d, o.label, o.base, u/o.base); o.short=o.d>0?'Giá mua cao':'Giá mua thấp'; } }
     res[r._id]=o; }); return res; }
-// Bán: so với giá bán phổ biến nhất của mã trong tháng (không có giá lặp lại thì lấy giá giữa); bán dưới giá vốn luôn là đỏ
+// Bán: giá so sánh = giá bán bình quân gia quyền CẢ NĂM của mã (tổng doanh số ÷ tổng số lượng, theo ngày hóa đơn; bỏ dòng doanh số 0 / số lượng ≤ 0); bán dưới giá vốn luôn là đỏ
 function salesChecks(c){ const ng=giaNg(); c=c||calc(); const by={}; const up=r=>num(r.sl)?num(r.doanhSo)/num(r.sl):0;
-  // Giá chuẩn = giá bán bình quân 3 tháng gần nhất có bán trước tháng đang xét; chưa có thì lấy bình quân trong tháng
-  state.sales.forEach(r=>{ if(!r.ma||!r.ngay) return; const k=kyOf(r.ngay); const a=(by[r.ma]=by[r.ma]||{}); const x=(a[k]=a[k]||{sl:0,ds:0}); if (num(r.sl)>0 && num(r.doanhSo)>0) { x.sl+=num(r.sl); x.ds+=num(r.doanhSo); } });
-  const getBase=(ma,k)=>{ const b3=avg3(by[ma]||{}, k, 'ds'); if (b3) return b3; const x=(by[ma]||{})[k]; return x && x.sl ? {v:x.ds/x.sl, label:`giá bán BQ trong tháng ${fmtKy(k)}`} : null; };
+  state.sales.forEach(r=>{ if(!r.ma||!r.ngay) return; const y=yearOf(r.ngay); const a=(by[r.ma]=by[r.ma]||{}); const x=(a[y]=a[y]||{sl:0,ds:0}); if (num(r.sl)>0 && num(r.doanhSo)>0) { x.sl+=num(r.sl); x.ds+=num(r.doanhSo); } });
+  const getBase=(ma,k)=>{ const y=k.slice(0,4); const x=(by[ma]||{})[y]; return x && x.sl ? {v:x.ds/x.sl, label:`giá bán BQ năm ${y}`} : null; };
   const res={}; state.sales.forEach(r=>{ if(!r.ma||!r.ngay) return; const k=kyOf(r.ngay); const P=c.periods[k]; const gv=P?(P.giaVon[r.ma]||0):0; const u=up(r); const o={base:0,label:'',d:null,lvl:'',msg:'',gv}; const msgs=[], shorts=[], notes=[];
     if (num(r.sl) && !num(r.doanhSo)) { o.lvl='Y'; msgs.push('Doanh số = 0 – hàng tặng / khuyến mãi?'); shorts.push('Doanh số = 0'); notes.push('Hàng tặng / khuyến mãi?'); }
     const b=getBase(r.ma,k); if (u && b) { o.base=b.v; o.label=b.label; o.d=u/b.v-1; const l=priceLvl(o.d, ng.banV, ng.banD); if (l) { o.lvl=l; const dm=diffMsg(o.d, b.label, b.v, u/b.v); msgs.push(dm); shorts.push(o.d>0?'Giá bán cao':'Giá bán thấp'); notes.push(dm); } }
@@ -2437,7 +2434,7 @@ function vHuongDan(m){
   <div class="box"><h3>Ngưỡng cảnh báo – cách đặt</h3><div class="small" style="line-height:1.7">(Cảnh báo & kiểm tra → tab Ngưỡng cảnh báo – bấm <b>Sửa</b> để thay đổi, <b>Lưu ngưỡng</b> để lưu.)</div><ul class="small" style="margin:4px 0 0 18px;line-height:1.8">
   <li><b>Ngưỡng tồn kho</b>: Ngưỡng theo <b>số ngày còn dùng</b> = tồn cuối ÷ bình quân/ngày. Tồn <b>trên mốc Rủi ro</b> → Phân loại <b>Rủi ro cao</b>; trên <b>một nửa</b> mốc đó → <b>Cảnh báo</b>; dưới Tồn tối thiểu → <i>Tồn thấp - cần mua</i>. Âm kho và NVL chưa có trong Định mức / NVL thay thế / Xuất dùng chung luôn là Rủi ro cao. Dòng theo mã (ví dụ <b>TRUNG_GA (Ngày)</b>) ưu tiên hơn dòng theo nhóm. Tên nhóm: <i>TP đóng gói (Ngày)</i>, <i>Bán thành phẩm</i>, <i>Thành phẩm</i>, <i>NVL Bánh khô</i>, <i>NVL Kem tươi</i>, <i>Bao bì</i>, <i>Nhiên liệu</i>. Thông số đề xuất sản xuất chỉnh ở <b>Đề xuất sản xuất</b>; quy tắc phân bổ 622/627 ở <b>Thiết lập & sao lưu → Phân bổ 622/627</b>.</li>
   <li><b>Ngưỡng % công suất</b> (menu Đề xuất sản xuất, cột % công suất): ô tô <b>đỏ</b> khi vượt ngưỡng trên (mặc định 100% – làm nhiều hơn mức năng lượng cho phép, thường do ước tính điện + gas thấp hoặc Năng lượng/kg sai), tô <b>vàng</b> khi dưới ngưỡng dưới (mặc định 70% – còn dư nhiều năng lượng).</li>
-  <li><b>Ngưỡng chênh lệch giá mua / bán (%)</b>: Giá mua so với giá BQ tháng trước (chưa có thì so với giá giữa trong tháng). Giá bán so với giá bán phổ biến trong tháng. Bán dưới giá vốn luôn cảnh báo đỏ.</li></ul></div>
+  <li><b>Ngưỡng chênh lệch giá mua / bán (%)</b>: Giá mua so với giá mua bình quân cả năm của mã (theo ngày hóa đơn). Giá bán so với giá bán bình quân cả năm của mã. Bán dưới giá vốn luôn cảnh báo đỏ.</li></ul></div>
   <div class="box"><h3>Trạng thái rủi ro – ý nghĩa & cách xử lý</h3>
   <div class="small" style="margin-bottom:6px"><b>Cột Trạng thái rủi ro & Phân loại</b> (báo cáo Nhập – Xuất – Tồn): mỗi mã hiện <b>1 trạng thái</b> – mức nặng nhất, theo thứ tự ưu tiên dưới đây. Số ngày còn dùng = tồn cuối ÷ lượng dùng bình quân/ngày trong tháng.</div>
   <div class="tw" style="max-height:none"><table class="small wrap"><thead><tr><th>Trạng thái ghi trong NXT</th><th>Khi nào</th><th>Phân loại</th><th>Cách xử lý</th></tr></thead><tbody>
@@ -2484,7 +2481,7 @@ function vHuongDan(m){
   <li><b>Quy tắc phân bổ 622/627</b>: Thiết lập & sao lưu → tab Phân bổ 622/627.</li>
   <li><b>Sản phẩm lỗi</b> (tỷ lệ lỗi, giá bán ước tính, áp dụng từ kỳ): Thiết lập & sao lưu → tab Sản phẩm lỗi.</li>
   <li><b>Ngưỡng tồn kho</b> (tối đa / tối thiểu theo nhóm hoặc theo mã): Cảnh báo & kiểm tra → tab Ngưỡng cảnh báo.</li>
-  <li><b>Chênh lệch giá mua / bán</b>: cột <b>Tỷ lệ chênh lệch</b> ở Mua hàng & Bán hàng (so với giá mua / giá bán bình quân 3 tháng gần nhất của mã hàng; cột Chênh lệch giá mua / bán = giá dòng này − giá so sánh; tô vàng = nên xem lại, đỏ = lệch nhiều hoặc bán dưới giá vốn). Bấm ▼ ở cột này để sắp xếp từ lớn đến nhỏ hoặc lọc. Tổng hợp ở mục Đơn giá mua / bán bất thường trong Cảnh báo & kiểm tra; ngưỡng % ở tab Ngưỡng cảnh báo.</li>
+  <li><b>Chênh lệch giá mua / bán</b>: cột <b>Tỷ lệ chênh lệch</b> ở Mua hàng & Bán hàng (so với giá mua / giá bán <b>bình quân cả năm</b> của mã hàng = tổng tiền ÷ tổng số lượng các dòng có ngày hóa đơn trong năm; phiếu đã chuyển ngày nhập kho vẫn tính theo năm của hóa đơn; không tính dòng thành tiền / doanh số 0 và số lượng âm; cột Chênh lệch giá mua / bán = giá dòng này − giá so sánh; tô vàng = nên xem lại, đỏ = lệch nhiều hoặc bán dưới giá vốn). Bấm ▼ ở cột này để sắp xếp từ lớn đến nhỏ hoặc lọc. Tổng hợp ở mục Đơn giá mua / bán bất thường trong Cảnh báo & kiểm tra; ngưỡng % ở tab Ngưỡng cảnh báo.</li>
   <li><b>Lịch nghỉ / tăng ca</b>: Hệ thống → Thiết lập & sao lưu → tab Lịch nghỉ / tăng ca.</li>
   <li><b>File tải HĐ chuyển ngày nhập kho</b> (File tải dữ liệu kế toán → tab HĐ chuyển ngày nhập kho): lấy các hóa đơn có ngày HĐ trong kỳ đang xem và có dòng chuyển ngày nhập kho. Phân loại theo cột <b>Mua hàng chưa HĐ</b> ở Mua hàng: dòng ghi <b>x - Số HĐ</b> (chuyển về trước) = <b>Không kèm hóa đơn</b> – sheet Mua hàng trong nước chỉ ghi tiền hàng (số phiếu thêm -001, -002…), tiền thuế khai ở sheet Nghiệp vụ khác (Nợ 1331 / Có 331, số NVK-số phiếu); dòng chỉ ghi <b>Số HĐ</b> = <b>Nhận kèm hóa đơn</b> – khai cả tiền hàng và thuế ở sheet Mua hàng trong nước (số phiếu NK+ngày HĐ yymmdd-số HĐ, TK thuế 1331). Tổng tiền hàng + thuế của 2 sheet bằng tổng giá trị tờ hóa đơn. Thuế suất, Mã NCC, Mẫu số HĐ, Ký hiệu HĐ lấy từ các cột cùng tên ở Mua hàng. Sheet Đối chiếu HĐ phải lệch 0 (lệch tiền hàng, lệch thuế, lệch tổng).</li>
   <li><b>File kế toán</b> (mã/tên đối tượng, TK Nợ xuất, TK Có nhập; kho theo cột Kho của Danh mục): Thiết lập & sao lưu → ô File tải dữ liệu kế toán.</li></ul></div>

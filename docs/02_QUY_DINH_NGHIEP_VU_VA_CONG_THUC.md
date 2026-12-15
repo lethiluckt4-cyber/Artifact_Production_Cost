@@ -303,13 +303,14 @@ Mỗi dòng xuất NVL và mỗi dòng bán có tồn tại thời điểm đó:
 ## 8. Kiểm tra giá mua / bán bất thường  [CHUNG – ngưỡng RIÊNG]
 
 ### 8.1 Giá mua (theo từng dòng mua)
-- **Giá so sánh** = giá BQ của **tháng gần nhất trước đó** có mua (tìm lùi tối đa 12 tháng). Nếu không có, dùng **giá giữa (trung vị) trong tháng** khi có từ 2 lần mua trở lên.
+- **Giá so sánh** = **giá mua bình quân gia quyền cả năm** của mã = Σ thành tiền ÷ Σ số lượng các dòng mua có **ngày hóa đơn** trong năm đó (phiếu đã chuyển ngày nhập kho vẫn tính theo năm của hóa đơn). Không tính dòng thành tiền 0 (hàng tặng) và số lượng ≤ 0 (trả lại NCC). (15/12/2026 – thay cho "BQ tháng trước / giá giữa trong tháng".)
 - **Chênh lệch giá mua** = Đơn giá dòng − Giá so sánh. Làm tròn đồng, có dấu +/−.
 - **Tỷ lệ chênh lệch** = Đơn giá ÷ Giá so sánh − 1. Hiển thị dạng `+12,5%` hoặc `−8%`.
 - **Mức:** |lệch| ≥ 30% → đỏ; ≥ 10% → vàng. Có số lượng mà không có đơn giá / thành tiền → đỏ "Chưa có đơn giá / thành tiền".
 
 ### 8.2 Giá bán
-- **Giá so sánh** = **giá bán phổ biến nhất** của mã trong tháng (giá làm tròn đồng, xuất hiện ≥ 2 lần; bằng nhau thì lấy giá cao hơn). Không có giá lặp lại thì dùng giá giữa.
+- **Giá so sánh** = **giá bán bình quân gia quyền cả năm** của mã = Σ doanh số ÷ Σ số lượng các dòng bán có ngày hóa đơn trong năm; không tính dòng doanh số 0 và số lượng ≤ 0. (15/12/2026 – thay cho "giá bán phổ biến trong tháng".)
+- **Chênh lệch giá bán** = Giá bán dòng − Giá so sánh; **Tỷ lệ** = Giá bán ÷ Giá so sánh − 1.
 - **Mức:** |lệch| ≥ 20% → đỏ; ≥ 5% → vàng.
 - **Bán dưới giá vốn** → luôn đỏ, kèm "lỗ x/ĐVT".
 - Doanh số = 0 mà có số lượng → vàng "hàng tặng / khuyến mãi?".
