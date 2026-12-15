@@ -1433,11 +1433,11 @@ function vGiaThanh(m){
   else body = table([
     {t:'Mã lệnh',f:x=>x.maLenh},{t:'Ngày xuất kho NVL',f:x=>fmtD(x.ngayXuatNVL)},{t:'Mã sản phẩm',f:x=>x.maTP},{t:'Tên thành phẩm',f:x=>(items[x.maTP]||{}).ten||''},{t:'Mã VT/HH',f:x=>x.maVT},{t:'Tên vật tư',f:x=>(items[x.maVT]||{}).ten||''},{t:'ĐVT',f:x=>(items[x.maVT]||{}).dvt||''},{t:'Định mức',n:1,d:4,f:x=>x.dm},{t:'Mẻ / SL',n:1,d:2,f:x=>x.soMe},{t:'SL theo ĐM',n:1,d:3,f:x=>x.slDM},{t:'Cân đối',n:1,d:3,f:x=>x.dc},{t:'Tổng số lượng',n:1,d:3,f:x=>x.tong},{t:'Đơn giá',n:1,f:x=>x.dg},{t:'Thành tiền (621)',n:1,f:x=>x.tt,sum:1},{t:'622',n:1,f:x=>x.c622,sum:1},{t:'627',n:1,f:x=>x.c627,sum:1},{t:'154',n:1,f:x=>x.c154,sum:1},{t:'NVL tồn sau xuất',n:1,d:2,f:x=>x.tonSau},{t:'Giá trị NVL thiếu',n:1,f:x=>x.thieuTT,sum:1}
   ], ords.flatMap(o=>o.lines), {total:true, freeze:4});
-  m.innerHTML = head(`Giá thành ${isRange(selKy)||selKy.length===4?'':'tháng '}${fmtKy(selKy)}`, `<button class="btn" id="xl">${IC.exp}Xuất Excel</button>`) +
+  m.innerHTML = head(`Giá thành ${isRange(selKy)||selKy.length===4?'':'tháng '}${fmtKy(selKy)}`, `<button class="btn d" id="gtDel" title="Xóa chuyển kho / cân đối NVL / lệnh sản xuất của một tháng hoặc từ tháng đó trở về sau">🗑 Xóa dữ liệu</button><button class="btn" id="xl">${IC.exp}Xuất Excel</button>`) +
   `<div class="tabs"><button data-t="xl" class="${tab==='xl'?'act':''}">Chi tiết</button><button data-t="tp" class="${tab==='tp'?'act':''}">Theo sản phẩm</button></div>
   <div class="bar">${tab!=='tp'&&tab!=='th'?`<select id="cdf"><option value="">Mọi dòng sản phẩm</option><option value="DDH" ${cdf==='DDH'?'selected':''}>DDH – may theo đơn</option><option value="SX" ${cdf==='SX'?'selected':''}>SX – may sẵn để bán</option></select><input type="text" id="q" placeholder="Lọc theo lệnh / mã" value="${esc(search)}">`:''}</div>` + body;
   bindKy(); m.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>guardEdit(()=>{ m.dataset.tab=b.dataset.t; render(); }));
-  bindSearch();
+  bindSearch(); if ($('#gtDel')) $('#gtDel').onclick=()=>guardEdit(gtDelModal);
   if ($('#cdf')) $('#cdf').onchange=e=>{ m.dataset.cd=e.target.value; render(); };
   if (tab==='lenh') m.querySelectorAll('tbody tr[data-i]').forEach(tr=>tr.onclick=()=>orderDetail(lnk[+tr.dataset.i]));
   if (tab==='xl') m.querySelectorAll('tbody tr[data-i]').forEach(tr=>{ tr.style.cursor='pointer'; tr.title='Bấm để xem lệnh và cân đối NVL'; tr.onclick=()=>{ const r=xlRows[+tr.dataset.i]; const o=r&&p.orders.find(x=>x.maLenh===r['Lệnh SX']); if (o) orderDetail(o); }; });
@@ -2971,6 +2971,39 @@ function applyMoveCore(rows){ let mv=0, tach=0;
   calcCache=null; return {mv, tach}; }
 // ↩ Bỏ chuyển kho: trả phiếu mua đã chuyển ngày về ngày nhập kho gốc; phần đã tách thì gộp lại vào phiếu gốc
 const movedRows = () => state.purchases.filter(r=>r.ngayGoc && r.ngayGoc!==r.ngayNhap && selHas(r.ngayNhap) && !isLocked(kyOf(r.ngayNhap)) && !isLocked(kyOf(r.ngayGoc)));
+// 🗑 Xóa dữ liệu tính giá thành: chuyển kho / cân đối NVL / lệnh sản xuất – theo tháng này hoặc từ tháng này trở về sau (bỏ qua tháng đã khóa)
+function gtDelScope(ky, after){ const inK = k => !!k && (after ? k>=ky : k===ky) && !isLocked(k);
+  const mv = movedAll().filter(r=>inK(kyOf(r.ngayNhap)));
+  const adj = state.adjustments.filter(a=>inK(kyOf(a.ngayNK||a.ngaySX)));
+  const ords = state.orders.filter(o=>{ const k=kyDXof(o); const hit = after ? (k>=ky || kyOf(o.ngaySX)>=ky) : k===ky; return hit && ![kyOf(o.ngayXuatNVL), kyOf(o.ngaySX), k].some(x=>x && isLocked(x)); });
+  return {mv, adj, ords, inK}; }
+function gtDelModal(){ const ks=periodList().filter(k=>k.length===7); const k0 = (selKy && selKy.length===7 && ks.includes(selKy)) ? selKy : (ks[ks.length-1]||'');
+  modal(`<h3 style="display:flex;align-items:center">🗑 Xóa dữ liệu tính giá thành<span class="sp" style="flex:1"></span><button class="btn ib" id="gdX" title="Đóng">✕</button></h3>
+  <div class="bar" style="margin-top:12px;align-items:center;gap:14px"><label>Tháng <select id="gdM">${ks.map(k=>`<option value="${k}" ${k===k0?'selected':''}>Tháng ${fmtKy(k)}${isLocked(k)?' 🔒':''}</option>`).join('')}</select></label>
+    <label><input type="radio" name="gdS" value="after" checked> Tháng này và các tháng sau</label><label><input type="radio" name="gdS" value="only"> Chỉ tháng này</label></div>
+  <div style="margin-top:12px;line-height:2">
+    <div><label><input type="checkbox" class="gdC" value="mv"> <b>Xóa chuyển kho</b> <span class="mut" id="gdNmv"></span></label></div>
+    <div><label><input type="checkbox" class="gdC" value="adj"> <b>Xóa cân đối NVL</b> <span class="mut" id="gdNadj"></span></label></div>
+    <div><label><input type="checkbox" class="gdC" value="ords"> <b>Xóa lệnh sản xuất</b> <span class="mut" id="gdNords"></span></label></div>
+    <div style="border-top:1px solid var(--line,#e5e7eb);margin-top:6px;padding-top:4px"><label><input type="checkbox" id="gdAll"> <b>Xóa toàn bộ</b></label></div>
+  </div>
+  <div class="small" id="gdNote" style="margin-top:6px;color:var(--bad)"></div>
+  <div style="text-align:right;margin-top:14px"><button class="btn" id="mc">Hủy</button> <button class="btn p" id="gdGo" style="background:var(--bad);border-color:var(--bad)">Xóa</button></div>`);
+  const M=$('#modal'); const C=()=>[...M.querySelectorAll('.gdC')]; let S=null;
+  const upd=()=>{ const ky=$('#gdM').value, after=M.querySelector('[name=gdS]:checked').value==='after'; S=gtDelScope(ky, after);
+    $('#gdNmv').textContent=`(${S.mv.length} phiếu)`; $('#gdNadj').textContent=`(${S.adj.length} dòng)`; $('#gdNords').textContent=`(${S.ords.length} lệnh)`;
+    const on=C().filter(c=>c.checked); $('#gdAll').checked = on.length===3; $('#gdGo').disabled=!on.length; $('#gdGo').style.opacity=on.length?'':'.5';
+    $('#gdNote').textContent = isLocked(ky) ? '🔒 Tháng đã khóa – không xóa được, mở khóa trước.' : (on.length ? `Sẽ xóa ở ${after?`tháng ${fmtKy(ky)} và các tháng sau`:`riêng tháng ${fmtKy(ky)}`} (bỏ qua tháng đã khóa) – không hoàn tác được, nên Sao lưu trước.` : ''); };
+  $('#gdM').onchange=upd; M.querySelectorAll('[name=gdS]').forEach(r=>r.onchange=upd); C().forEach(c=>c.onchange=upd); $('#gdAll').onchange=()=>{ C().forEach(c=>c.checked=$('#gdAll').checked); upd(); }; upd();
+  $('#mc').onclick=$('#gdX').onclick=()=>closeModal();
+  $('#gdGo').onclick=()=>{ const on=new Set(C().filter(c=>c.checked).map(c=>c.value)); if (!on.size) return; const ky=$('#gdM').value, after=M.querySelector('[name=gdS]:checked').value==='after'; const sc=gtDelScope(ky, after);
+    const parts=[on.has('mv')&&`${sc.mv.length} phiếu chuyển kho`, on.has('adj')&&`${sc.adj.length} dòng cân đối NVL`, on.has('ords')&&`${sc.ords.length} lệnh sản xuất`].filter(Boolean);
+    closeModal(); confirmBox(`<b>Xóa ${parts.join(', ')}</b> của ${after?`tháng ${fmtKy(ky)} và các tháng sau`:`riêng tháng ${fmtKy(ky)}`}?<br><span class="small">Không hoàn tác được – nên Sao lưu trước. Tháng đã khóa được giữ nguyên.</span>`, ()=>{
+      const r={mv:0, adj:0, ords:0};
+      if (on.has('mv') && sc.mv.length) { const u=undoMoveCore(sc.mv); r.mv=sc.mv.length; }
+      if (on.has('adj')) { const del=new Set(sc.adj); r.adj=del.size; state.adjustments=state.adjustments.filter(a=>!del.has(a)); }
+      if (on.has('ords')) { const del=new Set(sc.ords); r.ords=del.size; state.orders=state.orders.filter(o=>!del.has(o)); state.settings.daDeXuat=proposedList().filter(k=>!sc.inK(k)); }
+      calcCache=null; changed(); render(); toast(`Đã xóa: ${[on.has('mv')&&`${r.mv} phiếu chuyển kho (trả về ngày gốc)`, on.has('adj')&&`${r.adj} dòng cân đối NVL`, on.has('ords')&&`${r.ords} lệnh sản xuất`].filter(Boolean).join(', ')}. Bấm ▶ Tính giá thành để tính lại.`, 6500); }); }; }
 function undoMoveCore(rows){ let tra=0, gop=0; const key=r=>[r.ma,r.hoaDon,r.ncc,r.ngayMua,num(r.donGia)].join('|');
   rows.filter(r=>r.tachTu).forEach(c=>{ const par=state.purchases.find(p=>p!==c && !p.tachTu && key(p)===key(c) && (p.ngayGoc||p.ngayNhap)===c.ngayGoc);
     if (par) { par.sl=round(num(par.sl)+num(c.sl),6); par.tt=num(par.tt)+num(c.tt); if (c.thueGTGT!=='' && c.thueGTGT!=null) par.thueGTGT=num(par.thueGTGT)+num(c.thueGTGT); state.purchases.splice(state.purchases.indexOf(c),1); gop++; }
