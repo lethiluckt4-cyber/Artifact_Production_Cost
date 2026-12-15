@@ -19,7 +19,8 @@ Vị trí: menu **File tải dữ liệu kế toán** → tab **File tải hóa 
 | Cột | Nội dung |
 |---|---|
 | A STT | Số thứ tự |
-| B, C | Chưa thanh toán |
+| B Hình thức mua hàng | **Mua hàng trong nước nhập kho** (sửa 15/12/2026, trước đây ghi nhầm "Chưa thanh toán") |
+| C Phương thức thanh toán | Chưa thanh toán |
 | D | Nhận kèm hóa đơn / Không kèm hóa đơn |
 | E, F | Ngày nhập kho |
 | G | Số phiếu nhập (mục 2) |
@@ -38,19 +39,21 @@ Vị trí: menu **File tải dữ liệu kế toán** → tab **File tải hóa 
 Dòng cuối: dòng tổng ghi `x`, cộng Thành tiền và Tiền thuế.
 
 ## 4. Sheet "Nghiep vu khac" – khai thuế phần không kèm hóa đơn
-- Mỗi dòng **Không kèm hóa đơn có thuế > 0** → 1 dòng. Hóa đơn không có thuế GTGT (hộ KD/cá nhân) không có dòng NVK.
+- **Mỗi hóa đơn 1 phiếu, 1 dòng** (từ 15/12/2026): cộng dồn **Giá trị HHDV chưa thuế** và **Tiền thuế** của tất cả các dòng Không kèm hóa đơn có thuế > 0 của hóa đơn đó, dù hàng được chuyển kho về nhiều ngày khác nhau. Không tách thành nhiều phiếu.
+- Chỉ khi một hóa đơn có nhiều mức thuế suất khác nhau, mỗi thuế suất mới là 1 dòng, vẫn cùng 1 số chứng từ.
+- Hóa đơn không có thuế GTGT (hộ KD/cá nhân) không có dòng NVK.
 
 | Cột | Nội dung |
 |---|---|
 | STT | Số thứ tự |
 | Ngày chứng từ, Ngày hạch toán | Ngày hóa đơn |
-| Số chứng từ | `NVK-` + số phiếu nhập cũ, ví dụ `NVK-NK260317-1` (các dòng cùng hóa đơn chung 1 số) |
+| Số chứng từ | `NVK-` + số phiếu nhập cũ, ví dụ `NVK-NK260317-1` |
 | Diễn giải, Diễn giải (hạch toán), Diễn giải thuế | Đúng diễn giải của phiếu nhập cũ (phiếu kèm hóa đơn) bên sheet Mua hàng |
 | TK Nợ / TK Có | 1331 / 331 |
-| Số tiền | Tiền thuế |
+| Số tiền | Tổng tiền thuế phần không kèm hóa đơn |
 | Mã đối tượng Có | Mã NCC (đã bỏ cột Mã đối tượng Nợ) |
-| Giá trị HHDV chưa thuế | Thành tiền của dòng không kèm |
-| % thuế GTGT, Tiền thuế GTGT, TK thuế | % thuế, tiền thuế, 1331 |
+| Giá trị HHDV chưa thuế | Tổng thành tiền phần không kèm hóa đơn |
+| % thuế GTGT, Tiền thuế GTGT, TK thuế | % thuế, tổng tiền thuế, 1331 |
 | Ngày HĐ, Số HĐ, Mẫu số, Ký hiệu | Theo hóa đơn |
 | Nhóm HHDV mua vào | 1 |
 | Mã / Tên đối tượng thuế | Mã NCC / Tên NCC |
@@ -71,8 +74,8 @@ Mỗi hóa đơn 1 dòng: Phiếu nhập cũ (số gốc) – Số hóa đơn �
 - `NK260317-1-001` ngày 21/02 – không kèm: TEM_LAV 1.600.000, TEM_SPN 1.050.000.
 - `NK260317-1-002` ngày 28/02 – không kèm: TEM_SWL 300.000.
 - `NK260317-1` ngày 17/03 – kèm HĐ: 5 dòng, 11.550.000, thuế 924.000.
-- NVK `NVK-NK260317-1`: 3 dòng thuế 128.000 + 84.000 + 24.000 = 236.000.
+- NVK `NVK-NK260317-1`: **1 dòng** – giá trị chưa thuế 2.950.000, thuế 236.000 (= 128.000 + 84.000 + 24.000 cộng dồn).
 - Kiểm tra: 11.550.000 + 2.950.000 = 14.500.000; 924.000 + 236.000 = 1.160.000.
 
 ## Số liệu cả năm 2026 (bản sao lưu 18/11/2026)
-11 hóa đơn, 37 dòng Mua hàng (16 dòng không kèm), 8 dòng NVK. Tiền hàng 111.400.000; thuế 4.456.000 (Mua 3.700.118 + NVK 755.882). Lệch 0.
+11 hóa đơn, 37 dòng Mua hàng (16 dòng không kèm), **5 dòng NVK** (mỗi hóa đơn có thuế 1 dòng; trước 15/12/2026 là 8 dòng). Tiền hàng 111.400.000; thuế 4.456.000 (Mua 3.700.118 + NVK 755.882). Lệch 0.
