@@ -13,7 +13,7 @@ Vị trí: menu **File tải dữ liệu kế toán** → tab **File tải hóa 
 - Gom phiếu theo ngày nhập kho. Số phiếu gốc = `NK` + ngày HĐ (yymmdd) + `-` + số HĐ, ví dụ HĐ 1 ngày 17/03/2026 → `NK260317-1`.
   - Phiếu kèm hóa đơn: lấy số gốc `NK260317-1`.
   - Phiếu không kèm hóa đơn: số gốc thêm đuôi `-001`, `-002`… theo thứ tự ngày nhập kho tăng dần.
-- Diễn giải phiếu = `Tên 1 mặt hàng đầu tiên của phiếu - Số HĐ (ngày HĐ dd/mm/yyyy)`.
+- Diễn giải phiếu = `Tên 1 mặt hàng đầu tiên của phiếu - Số HĐ <số hóa đơn> (ngày HĐ dd/mm/yyyy)`, ví dụ `Nhãn in lụa Logo AV - Số HĐ 1 (17/03/2026)` (thêm chữ "Số HĐ" từ 15/12/2026).
 
 ## 3. Sheet "Mua hang trong nuoc " – mỗi dòng mua 1 dòng
 | Cột | Nội dung |
