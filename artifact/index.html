@@ -3183,7 +3183,7 @@ function buildHDChuyen(){
     days.forEach(dk=>{ const kem = dk[0]==='1', d=dk.slice(1); const so = kem && !nKem++ ? goc : `${goc}-${String(++seq).padStart(3,'0')}`; const list=byD[dk];
       const dg = `${(items[list[0].ma]||{}).ten||list[0].ma} - ${soHD} (${fmtD(ngHD)})`;
       list.forEach(r=>{ const it=items[r.ma]||{}; const kho=String(r.kho||it.kho||'152'); const k155=/^155/.test(kho); const t=tax.get(r)||0; const tt=num(r.tt);
-        mua.push([++stt,'Chưa thanh toán','Chưa thanh toán', kem?'Nhận kèm hóa đơn':'Không kèm hóa đơn', d, d, so, mauSo, kyHieu, soHD, ngHD, maNCC, ncc, dg, r.ma, it.ten||'', k155?'155':kho, k155?'1551':tkOfKho(kho,'152'), 331, it.dvt||'', round(num(r.sl),4), round(num(r.donGia),4), tt, kem&&num(r.thueGTGT)>0?{v:num(r.thueGTGT),pct:true}:'', kem&&t?t:'', kem&&t?1331:'', 1]);
+        mua.push([++stt,'Mua hàng trong nước nhập kho','Chưa thanh toán', kem?'Nhận kèm hóa đơn':'Không kèm hóa đơn', d, d, so, mauSo, kyHieu, soHD, ngHD, maNCC, ncc, dg, r.ma, it.ten||'', k155?'155':kho, k155?'1551':tkOfKho(kho,'152'), 331, it.dvt||'', round(num(r.sl),4), round(num(r.donGia),4), tt, kem&&num(r.thueGTGT)>0?{v:num(r.thueGTGT),pct:true}:'', kem&&t?t:'', kem&&t?1331:'', 1]);
         if (kem) { kemTT+=tt; thueMua+=t; } else { khongTT+=tt; if (t) { thueNVK+=t; nvk.push([++sttN, ngHD, ngHD, 'NVK-'+so, dg, dg, 1331, 331, t, maNCC, dg, tt, {v:num(r.thueGTGT),pct:true}, '', t, 1331, ngHD, soHD, mauSo, kyHieu, 1, maNCC, ncc]); } } });
     });
     const tongTT=sum(rs,r=>num(r.tt)), tongThue=sum([...tax.values()],v=>v);
