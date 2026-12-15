@@ -38,13 +38,14 @@ function buildHDChuyen(){
     // phiếu theo ngày nhập kho
     const byD={}; rs.forEach(r=>{ const k=(khong(r)?'2':'1')+(r.ngayNhap||ngHD); (byD[k]=byD[k]||[]).push(r); });
     let seq=0, nKem=0; const days=Object.keys(byD).sort();
-    let kemTT=0, khongTT=0, thueMua=0, thueNVK=0;
+    let kemTT=0, khongTT=0, thueMua=0, thueNVK=0; const nv={}; let nvDg=''; // NVK: 1 hóa đơn = 1 phiếu NVK (cộng dồn mọi lần chuyển ngày nhập kho), mỗi thuế suất 1 dòng
     days.forEach(dk=>{ const kem = dk[0]==='1', d=dk.slice(1); const so = kem && !nKem++ ? goc : `${goc}-${String(++seq).padStart(3,'0')}`; const list=byD[dk];
       const dg = `${(items[list[0].ma]||{}).ten||list[0].ma} - ${soHD} (${fmtD(ngHD)})`;
       list.forEach(r=>{ const it=items[r.ma]||{}; const kho=String(r.kho||it.kho||'152'); const k155=/^155/.test(kho); const t=tax.get(r)||0; const tt=num(r.tt);
         mua.push([++stt,'Mua hàng trong nước nhập kho','Chưa thanh toán', kem?'Nhận kèm hóa đơn':'Không kèm hóa đơn', d, d, so, mauSo, kyHieu, soHD, ngHD, maNCC, ncc, dg, r.ma, it.ten||'', k155?'155':kho, k155?'1551':tkOfKho(kho,'152'), 331, it.dvt||'', round(num(r.sl),4), round(num(r.donGia),4), tt, kem&&num(r.thueGTGT)>0?{v:num(r.thueGTGT),pct:true}:'', kem&&t?t:'', kem&&t?1331:'', 1]);
-        if (kem) { kemTT+=tt; thueMua+=t; } else { khongTT+=tt; if (t) { thueNVK+=t; nvk.push([++sttN, ngHD, ngHD, 'NVK-'+so, dg, dg, 1331, 331, t, maNCC, dg, tt, {v:num(r.thueGTGT),pct:true}, '', t, 1331, ngHD, soHD, mauSo, kyHieu, 1, maNCC, ncc]); } } });
+        if (kem) { kemTT+=tt; thueMua+=t; } else { khongTT+=tt; if (t) { thueNVK+=t; if (!nvDg) nvDg=dg; const x=(nv[num(r.thueGTGT)]=nv[num(r.thueGTGT)]||{tt:0,t:0}); x.tt+=tt; x.t+=t; } } });
     });
+    Object.keys(nv).map(Number).sort((a,b)=>a-b).forEach(ts=>{ const x=nv[ts]; nvk.push([++sttN, ngHD, ngHD, 'NVK-'+goc, nvDg, nvDg, 1331, 331, x.t, maNCC, nvDg, x.tt, {v:ts,pct:true}, '', x.t, 1331, ngHD, soHD, mauSo, kyHieu, 1, maNCC, ncc]); });
     const tongTT=sum(rs,r=>num(r.tt)), tongThue=sum([...tax.values()],v=>v);
     ds.push([goc, soHD, tongTT, tongThue]);
     dc.push([soHD, ngHD, ncc, kemTT, khongTT, tongTT, kemTT+khongTT-tongTT, thueMua, thueNVK, tongThue, thueMua+thueNVK-tongThue, kemTT+khongTT+thueMua+thueNVK, tongTT+tongThue, kemTT+khongTT+thueMua+thueNVK-tongTT-tongThue]);
