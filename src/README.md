@@ -83,7 +83,7 @@ src/
 | | Đề xuất sản xuất | `screens/de-xuat-san-xuat.js` (+ tính: `calc/ke-hoach-de-xuat.js`) | `11_de-xuat-san-xuat.html` |
 | | Lệnh sản xuất | `screens/nhap-lieu/cau-hinh-luoi.js` (GRID.orders) | `12_lenh-san-xuat.html` |
 | | Cân đối NVL (chi tiết / tổng hợp) | GRID.adjustments + `screens/nhap-lieu/can-doi-nvl-tong-hop.js` (+ `calc/chuyen-ngay-nhap-kho.js`) | `13a…`, `13b…` |
-| | Giá thành (4 tab) | `screens/gia-thanh.js` | `15a…` → `15d…` |
+| | Giá thành (2 tab: Chi tiết, Theo sản phẩm; nút 🗑 Xóa dữ liệu, ▶ Tính giá thành) | `screens/gia-thanh.js` (bảng Theo sản phẩm: `tpSummaryTable` trong `screens/tong-quan.js`; Xóa dữ liệu: `delCalcDialog` trong `core/chay-tinh-va-khoa-ky.js`) | `15a…`, `15b…` |
 | 4 · Báo cáo | Nhập – Xuất – Tồn, Thẻ kho | `screens/nhap-xuat-ton.js`, `screens/the-kho.js` | `14a…`, `14b…` |
 | | Tổng hợp bán hàng theo mặt hàng | `screens/tong-hop-ban-hang.js` | `16_tong-hop-ban-hang.html` |
 | | Tổng hợp năm | `screens/tong-hop-nam.js` | `17_tong-hop-nam.html` |

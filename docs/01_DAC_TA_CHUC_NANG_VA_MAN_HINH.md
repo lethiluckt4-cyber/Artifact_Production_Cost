@@ -281,12 +281,10 @@ Tab **⬇ Mua hàng / nhập kho** (màu xanh) và **⬆ Bán hàng / xuất kho
 - **Cột:** Ngày sản xuất \*, Mã sản phẩm \*, Lệnh SX (tự dò; "⚠ không có lệnh"), Mã VT/HH \*, Tên VT, ĐVT, SL cân đối (+/-) \*, Lý do (rộng 280), Nguồn.
 
 ### 5.13 Giá thành (ảnh 17–20)
-- **Bộ lọc công đoạn:** Mọi công đoạn / Bán thành phẩm (Gia thanh BTP) / Thành phẩm (Gia thanh TP). **Nút** `⬇ Xuất Excel`.
-- **Tab Theo lệnh sản xuất:** Mã lệnh, Ngày SX, Mã sản phẩm, Tên thành phẩm, Công đoạn, SL lệnh, Điều chỉnh TP, SL thực hiện, Số mẻ, Số NVL, 621, 622, 627, 154, (khi có sản phẩm lỗi) SL lỗi, Thu hồi SP lỗi (giảm 154), Giá vốn/đv (đã trừ thu hồi), Giá bán BQ, Tỷ lệ lãi 1 sp, Kiểm tra. Bấm một lệnh thì mở chi tiết lệnh.
-- **Tab Nhật ký xuất vật tư:** Mã lệnh, Ngày xuất NVL, Mã sản phẩm, Tên thành phẩm, Mã VT/HH, Tên vật tư, ĐVT, Định mức, Mẻ / SL, SL theo ĐM, Cân đối, Tổng số lượng, Đơn giá, Thành tiền (621), 622, 627, 154, NVL tồn cuối ngày.
+- **Bộ lọc công đoạn:** Mọi công đoạn / Bán thành phẩm (Gia thanh BTP) / Thành phẩm (Gia thanh TP). **Nút** `⬇ Xuất Excel`, `🗑 Xóa dữ liệu` (chọn tháng, phạm vi tháng này và các tháng sau / chỉ tháng này; tick Xóa chuyển kho, Xóa cân đối NVL, Xóa lệnh sản xuất, Xóa toàn bộ), `▶ Tính giá thành`.
+- **Chỉ còn 2 tab: Chi tiết (mặc định) và Theo sản phẩm** (15/12/2026 – bỏ tab Theo lệnh sản xuất và Nhật ký xuất vật tư vì tab Chi tiết đã gộp cả hai).
 - **Tab Theo sản phẩm:** Mã sản phẩm, Tên sản phẩm, Công đoạn, Lệnh, SL sản xuất, ĐVT, 621 NVL, 622, 627, Giá thành 154, Giá thành/đv, Đơn giá bình quân, SL bán, Giá bán BQ, Lãi gộp, Tỷ lệ lãi, Tồn cuối kỳ (dòng tổng).
-- **Tab Chi tiết** (mỗi dòng = 1 NVL của 1 lệnh, **cùng 28 cột với sheet ChiTiet**): Lệnh SX, Ngày SX, Ngày xuất NVL, Công đoạn, Mã thành phẩm, Tên thành phẩm, ĐVT TP, SL lệnh, Điều chỉnh TP, SL thực hiện, Số mẻ, Mã NVL / VT, Tên NVL / VT, Nhóm, ĐVT, Loại, Định mức, Mẻ / SL, SL theo ĐM, Cân đối, Tổng SL xuất, Đơn giá, 621 Thành tiền, Tỷ trọng 621 trong lệnh, 622 phân bổ, 627 phân bổ, 154 Giá thành, Giá thành/đv lệnh. Cố định 6 cột đầu, có dòng tổng.
-- **Đã bỏ khỏi tab Theo lệnh:** 621 lệnh, 622 lệnh, 627 lệnh, 154 lệnh, NVL tồn cuối ngày, Kiểm tra lệnh. Kiểm tra lệnh chuyển sang Cảnh báo.
+- **Tab Chi tiết** (mỗi dòng = 1 NVL của 1 lệnh, **cùng 28 cột với sheet ChiTiet**): Lệnh SX, Ngày SX, Ngày xuất NVL, Công đoạn, Mã thành phẩm, Tên thành phẩm, ĐVT TP, SL lệnh, Điều chỉnh TP, SL thực hiện, Số mẻ, Mã NVL / VT, Tên NVL / VT, Nhóm, ĐVT, Loại, Định mức, Mẻ / SL, SL theo ĐM, Cân đối, Tổng SL xuất, Đơn giá, 621 Thành tiền, Tỷ trọng 621 trong lệnh, 622 phân bổ, 627 phân bổ, 154 Giá thành, Giá thành/đv lệnh. Cố định 6 cột đầu, có dòng tổng. **Thêm 4 cột cuối** lấy từ 2 tab đã bỏ: NVL tồn cuối ngày, Giá bán BQ, Tỷ lệ lãi 1 sp, Kiểm tra. Bấm 1 dòng → mở chi tiết lệnh.
 - **Tệp `GiaThanh_<kỳ>.xlsx`** (6 sheet):
   1. **ChiTiet** – 28 cột như tab Chi tiết.
   2. **TheoLenh** – Mã lệnh, Ngày SX, Mã sản phẩm, Tên thành phẩm, Công đoạn, SL lệnh, Điều chỉnh TP, SL thực hiện, Số mẻ, 621 NVL, 622 Nhân công, 627 SX chung, 154 Giá thành, Giá vốn/đv. Cố định 4 cột.

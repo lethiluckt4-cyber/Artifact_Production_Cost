@@ -17,7 +17,7 @@ function excelGiaThanh(p, isTP){ const {head, g, rows}=giaThanhExcelData(p, isTP
   const ws = XW.aoa_to_sheet([[], [isTP?'GIÁ THÀNH THÀNH PHẨM':'GIÁ THÀNH BÁN THÀNH PHẨM'], g, head].concat(rows)); ws._bold=new Set([1,2,3]); ws['!freeze']={x:4,y:4};
   ws['!cols']=[18,8,12,14,30,8,8,8,10,10,8,10,8,12,16,34,8,10,10,10,12,12,14,12,14,12,12,14,12,12,12,10,10,8,8,14].slice(0,head.length).map(w=>({wch:w})); return ws; }
 // Bảng chi tiết giá thành: mỗi dòng = 1 NVL của 1 lệnh (dùng cho tab Chi tiết và sheet ChiTiet khi xuất Excel)
-function chiTietRows(p, raw){ const items=itemMap(); const R0=v=>raw?num(v):round(num(v),0), R4=v=>raw?num(v):round(num(v),4); const cdOf=o=>o.cd==='TP'?'Công đoạn 2 – đóng gói':'Công đoạn 1 – làm bánh';
+function chiTietRows(p, raw){ const items=itemMap(); const gb={}; (p.sales||[]).forEach(s=>{ const x=gb[s.ma]||(gb[s.ma]={sl:0,ds:0}); x.sl+=s.sl; x.ds+=s.ds; }); const gbq=ma=>gb[ma]&&gb[ma].sl?gb[ma].ds/gb[ma].sl:''; const R0=v=>raw?num(v):round(num(v),0), R4=v=>raw?num(v):round(num(v),4); const cdOf=o=>o.cd==='TP'?'Công đoạn 2 – đóng gói':'Công đoạn 1 – làm bánh';
     const loaiVT=l=>l.prod?'Bán thành phẩm (giá thành)':(l.thayThe?'NVL thay thế':'NVL / vật tư mua');
   return p.orders.slice().sort((a,b)=>(a.ngaySX+(a.cd==='TP'?'2':'1')+a.maLenh).localeCompare(b.ngaySX+(b.cd==='TP'?'2':'1')+b.maLenh)).flatMap(o=>{ const tp=items[o.maTP]||{}; return o.lines.map(x=>{ const vt=items[x.maVT]||{}; return {
       'Lệnh SX':o.maLenh, 'Ngày SX':o.ngaySX, 'Ngày xuất NVL':x.ngayXuatNVL||o.ngayXuatNVL, 'Công đoạn':cdOf(o), 'Mã thành phẩm':o.maTP, 'Tên thành phẩm':tp.ten||'', 'ĐVT TP':tp.dvt||'',
@@ -25,32 +25,27 @@ function chiTietRows(p, raw){ const items=itemMap(); const R0=v=>raw?num(v):roun
       'Mã NVL / VT':x.maVT, 'Tên NVL / VT':vt.ten||'', 'Nhóm':vt.nhom||'', 'ĐVT':vt.dvt||'', 'Loại':loaiVT(x),
       'Định mức':R4(x.dm), 'Mẻ / SL':R4(x.soMe), 'SL theo ĐM':R4(x.slDM), 'Cân đối':R4(x.dc), 'Tổng SL xuất':R4(x.tong), 'Đơn giá':R4(x.dg),
       '621 Thành tiền':R0(x.tt), 'Tỷ trọng 621 trong lệnh':o.c621?R4(x.tt/o.c621):0, '622 phân bổ':R0(x.c622), '627 phân bổ':R0(x.c627), '154 Giá thành':R0(x.c154),
-      'Giá thành/đv lệnh':R0(gtdvOf(o)), 'SL lỗi (lệnh)':o.slLoi?R4(o.slLoi):'', 'Thu hồi SP lỗi (lệnh)':o.thuHoi?R0(o.thuHoi):'' }; }); });
+      'Giá thành/đv lệnh':R0(gtdvOf(o)), 'SL lỗi (lệnh)':o.slLoi?R4(o.slLoi):'', 'Thu hồi SP lỗi (lệnh)':o.thuHoi?R0(o.thuHoi):'',
+      'NVL tồn cuối ngày':x.tonNgay==null||x.tonNgay===''?'':R4(x.tonNgay), 'Giá bán BQ':gbq(o.maTP)===''?'':R0(gbq(o.maTP)), 'Tỷ lệ lãi 1 sp':(()=>{ const b=gbq(o.maTP); if (b===''||!b||!o.slTH) return ''; return raw?(b-gtdvOf(o))/b:round((b-gtdvOf(o))/b,4); })(), 'Kiểm tra':o.status||'' }; }); });
 }
 function vGiaThanh(m){
   const p=P(); if(!p) return noData(m);
-  const tab = m.dataset.tab||'lenh'; const cdf = m.dataset.cd||''; const items=itemMap();
+  const tab = m.dataset.tab==='tp' ? 'tp' : 'xl'; const cdf = m.dataset.cd||''; const items=itemMap();
   const ords = p.orders.filter(o=>(!cdf || o.cd===cdf) && (!search || matchQ(search, searchText([o.maLenh,o.maTP,(items[o.maTP]||{}).ten,o.ngaySX,o.ngayXuatNVL]))));
   const gb = {}; p.sales.forEach(s=>{ const x=gb[s.ma]||(gb[s.ma]={sl:0,ds:0}); x.sl+=s.sl; x.ds+=s.ds; });
   let body='';
   if (tab==='tp') body = tpSummaryTable(p);
-  else if (tab==='xl') { const rows=chiTietRows(p, true).filter(r=>(!cdf || (cdf==='TP') === r['Công đoạn'].startsWith('Công đoạn 2')) && (!search || matchQ(search, searchText([r['Lệnh SX'], r['Mã thành phẩm'], r['Tên thành phẩm'], r['Mã NVL / VT'], r['Tên NVL / VT'], r['Ngày SX']])))); const keys=rows.length?Object.keys(rows[0]):[];
-    const DATEK=new Set(['Ngày SX','Ngày xuất NVL']); const TXTK=new Set(['Lệnh SX','Công đoạn','Mã thành phẩm','Tên thành phẩm','ĐVT TP','Mã NVL / VT','Tên NVL / VT','Nhóm','ĐVT','Loại']); const MONEY=new Set(['621 Thành tiền','622 phân bổ','627 phân bổ','154 Giá thành','Giá thành/đv lệnh']);
-    const cols = keys.map(k=>({t:k, n:!TXTK.has(k)&&!DATEK.has(k), f:r=>r[k], fmt:v=> (v===''||v==null) ? '' : DATEK.has(k) ? fmtD(v) : TXTK.has(k) ? v : k==='Tỷ trọng 621 trong lệnh' ? fmtP(v) : MONEY.has(k) ? fmtN(v) : fmtQ(v), sum:['621 Thành tiền','622 phân bổ','627 phân bổ','154 Giá thành'].includes(k)}));
-    body = (rows.length ? table(cols, rows, {total:true, freeze:6, h:'70vh'}) : '<div class="mut">Không có dữ liệu.</div>'); }
-  else if (tab==='lenh') body = table([
-    {t:'Mã lệnh',f:x=>x.maLenh},{t:'Ngày SX',f:x=>fmtD(x.ngaySX)},{t:'Mã sản phẩm',f:x=>x.maTP},{t:'Tên thành phẩm',f:x=>(items[x.maTP]||{}).ten||''},{t:'Công đoạn',f:x=>x.cd},{t:'SL lệnh',n:1,d:2,f:x=>x.slKH},{t:'Điều chỉnh TP',n:1,f:x=>x.dieuChinhTP||''},{t:'SL thực hiện',n:1,d:2,f:x=>x.slTH,sum:1},{t:'Số mẻ',n:1,d:2,f:x=>x.bs?x.soMe:''},{t:'Số NVL',n:1,f:x=>x.lines.length},{t:'621',n:1,f:x=>x.c621,sum:1},{t:'622',n:1,f:x=>x.c622,sum:1},{t:'627',n:1,f:x=>x.c627,sum:1},{t:'154',n:1,f:x=>x.c154,sum:1}, ...(hasLoi(p)?[{t:'SL lỗi',n:1,d:2,f:x=>x.slLoi||'',sum:1},{t:'Thu hồi SP lỗi (giảm 154)',n:1,f:x=>x.thuHoi||'',sum:1}]:[]),{t:'Giá vốn/đv',n:1,f:x=>gtdvOf(x)},{t:'Giá bán BQ',n:1,f:x=>gb[x.maTP]&&gb[x.maTP].sl?gb[x.maTP].ds/gb[x.maTP].sl:''},{t:'Tỷ lệ lãi 1 sp',n:1,f:x=>{ const g=gb[x.maTP]; if(!g||!g.sl||!x.slTH) return ''; const b=g.ds/g.sl; return (b-gtdvOf(x))/b; },fmt:v=>v===''?'':fmtP(v)},{t:'Kiểm tra',f:x=>x.status,raw:1,fmt:v=>`<span class="pill ${v==='Đủ'?'ok':'bad'}">${esc(v)}</span>`}
-  ], ords, {total:true, click:true, freeze:4});
-  else body = table([
-    {t:'Mã lệnh',f:x=>x.maLenh},{t:'Ngày xuất NVL',f:x=>fmtD(x.ngayXuatNVL)},{t:'Mã sản phẩm',f:x=>x.maTP},{t:'Tên thành phẩm',f:x=>(items[x.maTP]||{}).ten||''},{t:'Mã VT/HH',f:x=>x.maVT},{t:'Tên vật tư',f:x=>(items[x.maVT]||{}).ten||''},{t:'ĐVT',f:x=>(items[x.maVT]||{}).dvt||''},{t:'Định mức',n:1,d:4,f:x=>x.dm},{t:'Mẻ / SL',n:1,d:2,f:x=>x.soMe},{t:'SL theo ĐM',n:1,d:3,f:x=>x.slDM},{t:'Cân đối',n:1,d:3,f:x=>x.dc},{t:'Tổng số lượng',n:1,d:3,f:x=>x.tong},{t:'Đơn giá',n:1,f:x=>x.dg},{t:'Thành tiền (621)',n:1,f:x=>x.tt,sum:1},{t:'622',n:1,f:x=>x.c622,sum:1},{t:'627',n:1,f:x=>x.c627,sum:1},{t:'154',n:1,f:x=>x.c154,sum:1},{t:'NVL tồn cuối ngày',n:1,d:2,f:x=>x.tonNgay}
-  ], ords.flatMap(o=>o.lines), {total:true, freeze:4});
+  else if (tab==='xl') { const rows=chiTietRows(p, true).filter(r=>(!cdf || (cdf==='TP') === r['Công đoạn'].startsWith('Công đoạn 2')) && (!search || matchQ(search, searchText([r['Lệnh SX'], r['Mã thành phẩm'], r['Tên thành phẩm'], r['Mã NVL / VT'], r['Tên NVL / VT'], r['Ngày SX']])))); m.__ctRows=rows; const keys=rows.length?Object.keys(rows[0]):[];
+    const DATEK=new Set(['Ngày SX','Ngày xuất NVL']); const TXTK=new Set(['Lệnh SX','Công đoạn','Mã thành phẩm','Tên thành phẩm','ĐVT TP','Mã NVL / VT','Tên NVL / VT','Nhóm','ĐVT','Loại','Kiểm tra']); const MONEY=new Set(['621 Thành tiền','622 phân bổ','627 phân bổ','154 Giá thành','Giá thành/đv lệnh','Giá bán BQ']);
+    const cols = keys.map(k=>({t:k, n:!TXTK.has(k)&&!DATEK.has(k), f:r=>r[k], fmt:v=> (v===''||v==null) ? '' : DATEK.has(k) ? fmtD(v) : TXTK.has(k) ? v : (k==='Tỷ trọng 621 trong lệnh'||k==='Tỷ lệ lãi 1 sp') ? fmtP(v) : k==='Kiểm tra' ? `<span class="pill ${v==='Đủ'?'ok':'bad'}">${esc(v)}</span>` : MONEY.has(k) ? fmtN(v) : fmtQ(v), sum:['621 Thành tiền','622 phân bổ','627 phân bổ','154 Giá thành'].includes(k)}));
+    body = (rows.length ? table(cols, rows, {total:true, click:true, freeze:6, h:'70vh'}) : '<div class="mut">Không có dữ liệu.</div>'); }
   m.innerHTML = head(`Giá thành`, `<button class="btn" id="xl">⬇ Xuất Excel</button>`) +
-  `<div class="tabs"><button data-t="lenh" class="${tab==='lenh'?'act':''}">Theo lệnh sản xuất</button><button data-t="nvl" class="${tab==='nvl'?'act':''}">Nhật ký xuất vật tư</button><button data-t="tp" class="${tab==='tp'?'act':''}">Theo sản phẩm</button><button data-t="xl" class="${tab==='xl'?'act':''}">Chi tiết</button></div>
+  `<div class="tabs"><button data-t="xl" class="${tab==='xl'?'act':''}">Chi tiết</button><button data-t="tp" class="${tab==='tp'?'act':''}">Theo sản phẩm</button></div>
   <div class="bar">${tab!=='tp'?`<select id="cdf"><option value="">Mọi công đoạn</option><option value="BT" ${cdf==='BT'?'selected':''}>Bán thành phẩm (Gia thanh BTP)</option><option value="TP" ${cdf==='TP'?'selected':''}>Thành phẩm (Gia thanh TP)</option></select><input type="text" id="q" placeholder="Lọc theo lệnh / mã" value="${esc(search)}">`:''}</div>` + body;
   bindKy(); m.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>guardEdit(()=>{ m.dataset.tab=b.dataset.t; render(); }));
   bindSearch();
   if ($('#cdf')) $('#cdf').onchange=e=>{ m.dataset.cd=e.target.value; render(); };
-  if (tab==='lenh') m.querySelectorAll('tbody tr[data-i]').forEach(tr=>tr.onclick=()=>orderDetail(ords[+tr.dataset.i]));
+  if (tab==='xl') { const byMa=new Map(p.orders.map(o=>[o.maLenh,o])); const vis=m.__ctRows||[]; m.querySelectorAll('tbody tr[data-i]').forEach(tr=>tr.onclick=()=>{ const r=vis[+tr.dataset.i]; const o=r&&byMa.get(r['Lệnh SX']); if (o) orderDetail(o); }); }
   $('#xl').onclick=()=>{
     const wb = XW.book_new(); { const t=mainTable(); if (t) { const lb=(m.querySelector('.tabs button.act')||{}).textContent||'Dang xem'; XW.book_append_sheet(wb, tableSheet(t), lb.trim().slice(0,28)||'Dang xem'); } } const R0=v=>round(num(v),0), R4=v=>round(num(v),4); const A=allocCfg(); const cdOf=o=>o.cd==='TP'?'Công đoạn 2 – đóng gói':'Công đoạn 1 – làm bánh';
     const full = chiTietRows(p);
