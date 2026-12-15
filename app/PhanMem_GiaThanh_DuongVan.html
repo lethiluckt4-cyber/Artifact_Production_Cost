@@ -684,11 +684,12 @@ function runCalc(){
   if (editRow) return guardEdit(runCalc);
   const y0 = workYear(); const nx = nextCalcMonth(y0); const ms=monthsWithData(y0); const m0 = selKy && !isRange(selKy) && selKy.length===7 ? selKy.slice(5,7) : (nx || ms[ms.length-1] || `${y0}-01`).slice(5,7);
   modal(`<h3>▶ Tính giá thành</h3>
-  <div class="bar" style="margin-top:12px;align-items:center"><label>Tháng <select id="rcM" style="min-width:200px">${Array.from({length:12},(_,i)=>{const mm=String(i+1).padStart(2,'0'); return `<option value="${mm}" ${mm===m0?'selected':''}>Tháng ${i+1}</option>`;}).join('')}</select></label><span class="pill" title="Năm làm việc – đổi tại Tổng quan">Năm <b>${y0}</b></span></div>
+  <div class="bar" style="margin-top:12px;align-items:center"><label>Tháng <select id="rcM" style="min-width:200px">${Array.from({length:12},(_,i)=>{const mm=String(i+1).padStart(2,'0'); return `<option value="${mm}" ${mm===m0?'selected':''}>Tháng ${i+1}</option>`;}).join('')}<option value="ALL">Cả năm (chỉ tính, không đề xuất)</option></select></label><span class="pill" title="Năm làm việc – đổi tại Tổng quan">Năm <b>${y0}</b></span></div>
   <div class="bar" style="margin-top:10px" id="rcResetWrap"><label title="Xóa Lệnh sản xuất và Cân đối NVL của riêng tháng này (lệnh đề xuất, sửa tay, nhập tay, nhập Excel) rồi đề xuất lại tháng này – các tháng khác giữ nguyên"><input type="checkbox" id="rcReset"> <b>Đề xuất lại từ đầu</b></label></div>
   <div class="small mut" id="rcState" style="margin-top:4px"></div>
   <div style="text-align:right;margin-top:12px"><button class="btn" id="mc">Hủy</button> <button class="btn p" id="rcGo">Tính</button></div>`);
   const upd = () => { const mm=$('#rcM').value; const k=`${y0}-${mm}`; const first=nextCalcMonth(y0); const blk = first && first<k && !isProposed(k); const w=$('#rcResetWrap'); const st=$('#rcState'); $('#rcGo').disabled=false; $('#rcGo').textContent='Tính';
+    if (mm==='ALL') { w.style.display='none'; $('#rcReset').checked=false; st.textContent=`Tính lại số liệu cả năm ${y0} · không đề xuất lệnh, không cân đối`; st.title='Chỉ tính lại giá thành, NXT, giá vốn cho 12 tháng theo lệnh sản xuất và cân đối NVL hiện có – không tạo / xóa lệnh nào.'; return; }
     if (blk) { w.style.display='none'; $('#rcReset').checked=false; st.innerHTML=`<span style="color:#b45309">Chưa tính tháng ${+first.slice(5,7)} · bấm Tính sẽ tính tháng ${+first.slice(5,7)} trước (tính lần lượt từng tháng)</span>`; st.title=''; return; }
     if (isLocked(k)) { w.style.display='none'; $('#rcReset').checked=false; st.textContent='🔒 Đã khóa · chỉ tính lại, không đề xuất'; st.title=''; return; }
     w.style.display=''; const ri=resetInfo(k, true); $('#rcReset').parentElement.title=`Xóa Lệnh sản xuất và Cân đối NVL của riêng tháng này rồi đề xuất lại tháng này – hiện có ${ri.ords} lệnh và ${ri.adj} dòng cân đối NVL; các tháng khác giữ nguyên`; const cm=capMonth(k);
@@ -697,7 +698,7 @@ function runCalc(){
   $('#rcM').onchange=upd; upd();
   $('#rcReset').onchange=()=>{ const mm=$('#rcM').value; if (mm==='ALL') return; const ri=resetInfo(`${y0}-${mm}`, true); const st=$('#rcState'); if ($('#rcReset').checked) st.innerHTML = ri.locked.length ? `<span style="color:var(--bad)">⚠ ${ri.locked.map(fmtKy).join(', ')} đã khóa – mở khóa trước khi đề xuất lại.</span>` : `<span style="color:var(--bad)">⚠ Sẽ xóa <b>${ri.ords}</b> lệnh sản xuất và <b>${ri.adj}</b> dòng cân đối NVL của <b>tháng ${+mm}</b> rồi đề xuất lại riêng tháng ${+mm} – các tháng khác giữ nguyên (nên Sao lưu trước).</span>`; else upd(); };
   $('#mc').onclick=()=>closeModal();
-  $('#rcGo').onclick=()=>{ const mm=$('#rcM').value; const k=`${y0}-${mm}`; const first=nextCalcMonth(y0); const blk = first && first<k && !isProposed(k); const reset=$('#rcReset').checked; closeModal(); if (blk) { selKy=first; runCalcFor({}); return; } selKy = k; runCalcFor({reset}); };
+  $('#rcGo').onclick=()=>{ const mm=$('#rcM').value; if (mm==='ALL') { closeModal(); selKy=String(y0); runCalcFor({}); return; } const k=`${y0}-${mm}`; const first=nextCalcMonth(y0); const blk = first && first<k && !isProposed(k); const reset=$('#rcReset').checked; closeModal(); if (blk) { selKy=first; runCalcFor({}); return; } selKy = k; runCalcFor({reset}); };
 }
 function runCalcFor(opt){ opt=opt||{};
   const kys=periodList(); const target = selKy; const tEnd = isRange(target) ? rangeOf(target).to.slice(0,7) : (target.length===4 ? target+'-12' : target); const upto = kys.filter(k=>k<=tEnd);
