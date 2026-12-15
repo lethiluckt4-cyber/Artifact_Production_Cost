@@ -360,7 +360,7 @@ const XW = (()=>{
   const cell = (v, ref, bold) => {
     if (v==null || v==='') return '';
     if (v instanceof Date && !isNaN(v)) return `<c r="${ref}" s="1"><v>${serial(v.getFullYear(), v.getMonth()+1, v.getDate())}</v></c>`;
-    if (typeof v==='number') return isFinite(v) ? `<c r="${ref}"${bold?' s="3"':v<0?(Number.isInteger(v)?' s="4"':' s="5"'):''}><v>${v}</v></c>` : '';
+    if (typeof v==='number') return isFinite(v) ? `<c r="${ref}"${bold?' s="3"':(Number.isInteger(v)?' s="4"':' s="5"')}><v>${v}</v></c>` : ''; // 15/12/2026: mọi số có phân cách hàng nghìn, số âm (…) đỏ
     if (typeof v==='boolean') return `<c r="${ref}" t="b"><v>${v?1:0}</v></c>`;
     const s=String(v); let m;
     if ((m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/))) return `<c r="${ref}" s="1"><v>${serial(+m[1],+m[2],+m[3])}</v></c>`;
