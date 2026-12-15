@@ -309,7 +309,11 @@ Tab **⬇ Mua hàng / nhập kho** (màu xanh) và **⬆ Bán hàng / xuất kho
 ### 5.16 Tổng hợp năm (ảnh 23)
 - **Tiêu đề:** "Hiệu quả năm YYYY".
 - **Cột:** Tháng, Số lệnh, SL sản xuất (thùng TP đóng gói), Giá trị SX 154 (TP đóng gói), Doanh số bán, Tổng lãi gộp, Biên LN (= lãi ÷ doanh số), Tồn cuối kho (giá trị). Dòng Tổng cộng (Biên LN cả năm).
-- **Tệp:** `TongHop_YYYY.xlsx` (sheet Nam).
+- **2 tab:** *Theo tháng* (bảng trên) và *Tổng hợp 154 theo tháng* (15/12/2026).
+- **Tab Tổng hợp 154 theo tháng** – cột Chỉ tiêu, T1…T12, Cả năm (cột Chỉ tiêu cố định khi cuộn ngang). Dòng:
+  CP SXKD dở dang đầu kỳ (154) · CP NVL trực tiếp (621) (– NVL mua ngoài, – Bán thành phẩm xuất dùng BGK/KT/BGKT) · CP nhân công trực tiếp (622) đã phân bổ · CP sản xuất chung (627) đã phân bổ · **Cộng CP sản xuất phát sinh** · CP SXKD dở dang cuối kỳ (154) · **Tổng giá thành SP hoàn thành nhập kho (155)** (– Công đoạn 1: bán thành phẩm, – Công đoạn 2: thành phẩm đóng gói, – Trong đó SP lỗi thu hồi) · Kiểm tra (DDĐK + CP − DDCK − GT) = 0 · SL thành phẩm nhập kho (thùng) · SL quy đổi bánh gấu kem tươi đóng gói (kg) · **Giá thành bình quân / kg BGKT quy đổi** · mỗi mã TP rồi BTP (BGK, KT, BGKT): Giá thành, SL nhập kho, Giá thành BQ / ĐVT · CP 622 + 627 chưa phân bổ.
+  Dở dang 154 = lệnh xuất NVL trong tháng nhưng ngày SX thuộc tháng sau. Cả năm: DDĐK = T1, DDCK = T12, còn lại cộng; giá BQ = giá trị ÷ SL.
+- **Tệp:** `TongHop_YYYY.xlsx` (sheet Nam), tab 154: `TongHop154_YYYY.xlsx` (sheet 154).
 
 ### 5.17 File tải dữ liệu kế toán – mẫu ASP (ảnh 24, 25)
 - **Tiêu đề** có kỳ; viên "Đối tượng: …", "TK Nợ xuất … · TK Có nhập …", số dòng XK / NK. Báo nếu chưa tính lại.

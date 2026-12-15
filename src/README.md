@@ -86,7 +86,7 @@ src/
 | | Giá thành (2 tab: Chi tiết, Theo sản phẩm; nút 🗑 Xóa dữ liệu, ▶ Tính giá thành) | `screens/gia-thanh.js` (bảng Theo sản phẩm: `tpSummaryTable` trong `screens/tong-quan.js`; Xóa dữ liệu: `delCalcDialog` trong `core/chay-tinh-va-khoa-ky.js`) | `15a…`, `15b…` |
 | 4 · Báo cáo | Nhập – Xuất – Tồn, Thẻ kho | `screens/nhap-xuat-ton.js`, `screens/the-kho.js` | `14a…`, `14b…` |
 | | Tổng hợp bán hàng theo mặt hàng | `screens/tong-hop-ban-hang.js` | `16_tong-hop-ban-hang.html` |
-| | Tổng hợp năm | `screens/tong-hop-nam.js` | `17_tong-hop-nam.html` |
+| | Tổng hợp năm (tab Theo tháng, Tổng hợp 154 theo tháng – `tong154Data` / `tong154Html`) | `screens/tong-hop-nam.js` | `17a…`, `17b…` |
 | | File tải dữ liệu kế toán (XK NVL, NK TP, HĐ chuyển ngày nhập kho – 4 sheet) | `screens/xuat-phieu-ke-toan.js` | `18a…` → `18f…` |
 | Hệ thống | Thiết lập & sao lưu / Lịch nghỉ / Phân bổ 622-627 / Sản phẩm lỗi | `screens/thiet-lap/thiet-lap-sao-luu.js`, `phan-bo-622-627.js`, `san-pham-loi.js` | `19a…` → `19d…` |
 | | Hướng dẫn | `screens/huong-dan.js` | `20_huong-dan.html` |

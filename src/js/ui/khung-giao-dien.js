@@ -37,7 +37,7 @@ let lastMenu=null; const kyByMenu={};
 const menuOf = v => ({d_sales:'d_purchases', d_nhom:'d_items', thamso:'canhbao', d_cal:'thietlap', d_pb:'thietlap'})[v] || v;
 // Ô tìm riêng cho từng màn hình / tab: giá trị gõ ở tab nào chỉ hiện ở tab đó
 const searchBy={}; let lastSK=null;
-const SK_TAB={giathanh:['tab','xl'], kehoach:['ktab','kh'], xuatphieu:['ptab','xk'], canhbao:['cbt','kq'], thietlap:['tlt','tl'], d_adjustments:['cdt','ct'], nxt:['nxtTab','th']};
+const SK_TAB={giathanh:['tab','xl'], kehoach:['ktab','kh'], xuatphieu:['ptab','xk'], canhbao:['cbt','kq'], thietlap:['tlt','tl'], d_adjustments:['cdt','ct'], nxt:['nxtTab','th'], nam:['ntab','th']};
 function searchKey(){ if (view==='thamso') return 'canhbao|ng'; if (view==='d_cal') return 'thietlap|cal'; if (view==='d_pb') return 'thietlap|pb'; const t=SK_TAB[view]; const m=$('#main'); return view+'|'+(t ? ((m&&m.dataset[t[0]])||t[1]) : ''); }
 function render(){
   { const sk=searchKey(); if (sk!==lastSK) { if (lastSK==null || search===(searchBy[lastSK]||'')) search=(lastSK==null && search) ? search : (searchBy[sk]||''); lastSK=sk; } }

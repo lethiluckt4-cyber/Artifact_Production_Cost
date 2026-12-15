@@ -1,5 +1,5 @@
 // ---------- Giữ nguyên chỗ đang làm (menu, tab, kỳ xem, ô tìm, vị trí cuộn) khi tải lại / cập nhật phần mềm ----------
-const UI_KEY='gt_ui_v1'; const UI_DS=['cbt','cd','ktab','nhom','ptab','tab','tlt','khDetail','khoSel','nxtTab','hdt','cdt'];
+const UI_KEY='gt_ui_v1'; const UI_DS=['cbt','cd','ktab','nhom','ptab','tab','tlt','khDetail','khoSel','nxtTab','hdt','cdt','ntab'];
 function saveUI(){ try { const m=$('#main'); if (!m) return; const ds={}; UI_DS.forEach(k=>{ if (m.dataset[k]!=null) ds[k]=m.dataset[k]; }); const tw=m.querySelector('.tw');
   localStorage.setItem(UI_KEY, JSON.stringify({view, selKy, kyByMenu, ds, search, sb:searchBy, wy:String(state.settings.workYear||''), sy:window.scrollY||0, my:m.scrollTop||0, tx:tw?tw.scrollTop:0, tl:tw?tw.scrollLeft:0})); } catch(e){} }
 function restoreUI(){ let u=null; try { u=JSON.parse(localStorage.getItem(UI_KEY)||'null'); } catch(e){} if (!u || !u.view) return null;
