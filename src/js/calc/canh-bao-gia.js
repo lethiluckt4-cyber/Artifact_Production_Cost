@@ -1,6 +1,6 @@
 // ---------- Cảnh báo chênh lệch giá mua / bán ----------
 const PW = {mua:{}, ban:{}};
-const pctSigned = d => d==null ? '' : Math.abs(d)<0.0005 ? '0%' : (d>0?'+':'')+fmtP(d);
+const pctSigned = d => d==null ? '' : Math.abs(d)<0.0005 ? '0%' : fmtP(d);
 const pwCls = (r,t) => { const o=(PW[t]||{})[r._id]; return o&&o.lvl==='R'?'pwR':o&&o.lvl==='Y'?'pwY':''; };
 const GIANG0 = {muaV:0.10, muaD:0.30, banV:0.05, banD:0.20};
 const giaNg = () => Object.assign({}, GIANG0, state.settings.giaNg||{});
