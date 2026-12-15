@@ -20,7 +20,7 @@ function excelGiaThanh(p, isTP){ const {head, g, rows}=giaThanhExcelData(p, isTP
 function chiTietRows(p, raw){ const items=itemMap(); const gb={}; (p.sales||[]).forEach(s=>{ const x=gb[s.ma]||(gb[s.ma]={sl:0,ds:0}); x.sl+=s.sl; x.ds+=s.ds; }); const gbq=ma=>gb[ma]&&gb[ma].sl?gb[ma].ds/gb[ma].sl:''; const R0=v=>raw?num(v):round(num(v),0), R4=v=>raw?num(v):round(num(v),4); const cdOf=o=>o.cd==='TP'?'Công đoạn 2 – đóng gói':'Công đoạn 1 – làm bánh';
     const loaiVT=l=>l.prod?'Bán thành phẩm (giá thành)':(l.thayThe?'NVL thay thế':'NVL / vật tư mua');
   return p.orders.slice().sort((a,b)=>(a.ngaySX+(a.cd==='TP'?'2':'1')+a.maLenh).localeCompare(b.ngaySX+(b.cd==='TP'?'2':'1')+b.maLenh)).flatMap(o=>{ const tp=items[o.maTP]||{}; return o.lines.map(x=>{ const vt=items[x.maVT]||{}; return {
-      'Lệnh SX':o.maLenh, 'Ngày SX':o.ngaySX, 'Ngày xuất NVL':x.ngayXuatNVL||o.ngayXuatNVL, 'Công đoạn':cdOf(o), 'Mã thành phẩm':o.maTP, 'Tên thành phẩm':tp.ten||'', 'ĐVT TP':tp.dvt||'',
+      'Công đoạn':cdOf(o), 'Lệnh SX':o.maLenh, 'Ngày SX':o.ngaySX, 'Ngày xuất NVL':x.ngayXuatNVL||o.ngayXuatNVL, 'Mã thành phẩm':o.maTP, 'Tên thành phẩm':tp.ten||'', 'ĐVT TP':tp.dvt||'',
       'SL lệnh':R4(o.slKH), 'Điều chỉnh TP':R4(o.dieuChinhTP), 'SL thực hiện':R4(o.slTH), 'Số mẻ':o.bs?R4(o.soMe):'',
       'Mã NVL / VT':x.maVT, 'Tên NVL / VT':vt.ten||'', 'Nhóm':vt.nhom||'', 'ĐVT':vt.dvt||'', 'Loại':loaiVT(x),
       'Định mức':R4(x.dm), 'Mẻ / SL':R4(x.soMe), 'SL theo ĐM':R4(x.slDM), 'Cân đối':R4(x.dc), 'Tổng SL xuất':R4(x.tong), 'Đơn giá':R4(x.dg),
