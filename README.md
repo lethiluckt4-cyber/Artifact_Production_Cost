@@ -10,6 +10,7 @@ Bộ **artifact hoàn chỉnh** của Phần mềm Giá thành cho **KH Thảo V
 
 ## Cấu trúc
 ```
+CHANGELOG.md                  Nhật ký cập nhật theo từng phase (phiên bản artifact, commit, thay đổi, tệp liên quan)
 src/                          MÃ NGUỒN – sửa ở đây (chi tiết: docs/05_CAU_TRUC_MA_NGUON.md)
   khung-trang.html            Khung HTML chung (head, menu, vùng nội dung, hộp thoại)
   manifest.json               Thứ tự ghép các tệp CSS / JS
