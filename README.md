@@ -5,9 +5,12 @@ Bộ **artifact hoàn chỉnh** của Phần mềm Giá thành (bản chạy tr�
 - Phần mềm chạy là một tệp HTML duy nhất (HTML + CSS + JavaScript thuần), không cần máy chủ. Mã nguồn được tách ở `src/` theo từng phần / từng màn hình; `build.py` ghép lại thành tệp chạy.
 - Logic giá thành đối chiếu khớp file Excel gốc `Gia thanh - 26 TH.xlsx`: 10 tháng 2026, 1.172 lệnh, 24 mã, **0 chỉ tiêu lệch**. Kết quả này đo khi tắt quy tắc sản phẩm lỗi; xem mục *Lưu ý* bên dưới.
 
+> **Nhật ký cập nhật:** xem [`CHANGELOG.md`](CHANGELOG.md) – mỗi phiên bản ghi thay đổi gì, sửa ở tệp nào trong `src/`, lưu ý khi làm app.
+
 ## Cấu trúc
 
 ```
+CHANGELOG.md                  NHẬT KÝ CẬP NHẬT theo phiên bản (mới nhất ở trên)
 src/                          MÃ NGUỒN chia theo thư mục – sửa ở đây (xem src/README.md: màn hình nào nằm ở tệp nào)
   index.html                  Khung trang + thứ tự ghép (//@include)
   css/app.css                 Giao diện

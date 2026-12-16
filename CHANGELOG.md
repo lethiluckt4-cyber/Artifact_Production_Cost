@@ -1,0 +1,72 @@
+# Nhật ký cập nhật – Phần mềm Giá thành Công ty Thiên Hồng
+
+Mỗi đợt cập nhật ghi: **thay đổi gì** (nghiệp vụ / giao diện), **sửa ở đâu** (tệp trong `src/`), và **lưu ý khi làm app** (quy tắc tính, dữ liệu, hàm mới / bỏ).
+Phiên bản = mã phiên bản artifact trên claude.ai (`artifact/index.html` ghép từ `src/` bằng `python3 build.py` khớp từng byte với phiên bản đó).
+Mới nhất ở trên cùng. Chi tiết từng lần sửa: `git log` (mỗi commit một thay đổi).
+
+---
+
+## Phiên bản 1797329365-8a5e – 15/12/2026
+
+Commit: `2ddbbf0` → `a6001b8` (16 commit). **Không đổi cấu trúc dữ liệu lưu** (`F.*`, settings) – dữ liệu cũ dùng tiếp bình thường.
+
+### 1. Giá thành
+| Thay đổi | Sửa ở | Lưu ý khi làm app |
+|---|---|---|
+| **Chỉ còn 2 tab: Chi tiết (mặc định) và Theo sản phẩm.** Bỏ tab *Theo lệnh sản xuất* và *Nhật ký xuất vật tư* (tab Chi tiết đã gộp cả hai). | `screens/gia-thanh.js` | Tab mặc định `xl`; giá trị cũ `lenh` / `nvl` lưu trong UI tự chuyển về `xl` (`ui/khung-giao-dien.js` SK_TAB `giathanh:['tab','xl']`). |
+| Tab Chi tiết: cột **Công đoạn** đứng đầu, rồi Lệnh SX…; thêm 4 cột cuối **NVL tồn cuối ngày, Giá bán BQ, Tỷ lệ lãi 1 sp, Kiểm tra**; bấm 1 dòng → mở chi tiết lệnh. | `screens/gia-thanh.js` – `chiTietRows()` | Thứ tự khóa trong `chiTietRows` = thứ tự cột trên màn hình **và** sheet ChiTiet khi xuất Excel. |
+| Nút **🗑 Xóa dữ liệu**: chọn tháng, phạm vi *Tháng này đến tháng 12* / *Chỉ tháng này*; tick **Xóa chuyển kho**, **Xóa cân đối NVL**, **Xóa lệnh sản xuất**, **Xóa toàn bộ**. Tháng đã khóa không xóa. | `core/chay-tinh-va-khoa-ky.js` – `delCalcInfo()`, `delCalcDialog()`; nút ở `ui/khung-giao-dien.js` (`#delCalc`) | Xóa lệnh SX thì bỏ tháng khỏi `settings.daDeXuat`. Xóa chuyển kho dùng `applyUnmove()` (gộp dòng tách về dòng gốc). |
+| **Tính giá thành từng tháng**: tính tháng nào chỉ ra dữ liệu tháng đó. *Đề xuất lại từ đầu* xóa từ tháng chọn **đến tháng 12 cùng năm** (không đụng năm sau) rồi **chỉ đề xuất lại tháng đang tính**. | `screens/de-xuat-san-xuat.js` – `inResetRange()`, `resetMonths/resetInfo/resetProposal`; `core/chay-tinh-va-khoa-ky.js` – `runCalcFor` (`redo=[month]`) | Trước đây xóa và đề xuất lại mọi tháng sau (kể cả năm sau). |
+| Hộp **▶ Tính giá thành** gọn: bỏ đoạn giải thích; chỉ còn Tháng, Năm, ô *Đề xuất lại từ đầu*, 1 dòng trạng thái (*Đã/Chưa đề xuất · Công suất … kg* hoặc *⚠ Chưa có ước tính điện + gas*), dòng đỏ khi tick (*⚠ Xóa n lệnh, m dòng cân đối mm/yyyy – 12/yyyy*). | `core/chay-tinh-va-khoa-ky.js` – `runCalc()` | Giải thích chuyển vào Hướng dẫn. |
+| **Bảng kết quả Tính giá thành – nút chỉ hiện khi cần**: ↶ Không lưu (khi có thay đổi), 📅 Chuyển ngày nhập kho / Bỏ qua – cân đối luôn / ⚙ Cân đối theo đề xuất (còn NVL âm), Đề xuất sản xuất (tháng chưa có lệnh vì thiếu ước tính điện + gas / Năng lượng/kg), Lệnh sản xuất (n mới); luôn có Đóng. **Bỏ** nút ↩ Bỏ chuyển kho và Cân đối NVL khỏi bảng này. | `core/chay-tinh-va-khoa-ky.js` – `showCalcResult()` (`needKH`, `newOrd`) | |
+
+### 2. Dữ liệu nền & phát sinh
+| Thay đổi | Sửa ở | Lưu ý khi làm app |
+|---|---|---|
+| **Định mức**: thêm cột **ĐVT** sau Tên NVL. | `screens/nhap-lieu/cau-hinh-luoi.js` – `GRID.bom` | Cột tính, lấy `dvt` từ Danh mục – không lưu. |
+| **NVL thay thế**: thêm **ĐVT gốc** (sau Tên NVL gốc) và **ĐVT thay thế** (sau Tên NVL thay thế). | `GRID.subs` | Như trên. |
+| **Chênh lệch giá mua / bán so với giá bình quân CẢ NĂM** của mã: mua = Σ thành tiền ÷ Σ SL các dòng có **ngày hóa đơn** trong năm (phiếu chuyển ngày nhập kho vẫn theo hóa đơn); bán = Σ doanh số ÷ Σ SL các dòng bán trong năm. Không tính dòng thành tiền / doanh số 0 và SL ≤ 0. Ngưỡng giữ nguyên (mua 10%/30%, bán 5%/20%); bán dưới giá vốn luôn đỏ. | `calc/canh-bao-gia.js` – `purchaseChecks()`, `salesChecks()`, `yearOf()` | **Bỏ** cách cũ (BQ 3 tháng trước / giá giữa trong tháng – hàm `avg3` đã xóa). Giá so sánh thay đổi khi nhập thêm dòng trong năm. |
+| Cột Chênh lệch giá / Tỷ lệ chênh lệch: **số dương bình thường (bỏ dấu +), số âm (…) màu đỏ**. | `screens/nhap-lieu/cau-hinh-luoi.js`, `calc/canh-bao-gia.js` (`pctSigned`), `screens/canh-bao-kiem-tra.js` | |
+| Hộp **↩ Bỏ chuyển kho** làm lại: **Từ ngày – Đến ngày** (mặc định theo kỳ đang xem), **Lọc theo** Ngày nhập kho mới (đã chuyển) / Ngày hóa đơn / Ngày nhập kho cũ (trả về); bảng: chọn, Ngày nhập kho, Ngày hóa đơn, Số hóa đơn, Nhà cung cấp, Mã hàng, Tên hàng, ĐVT, Số lượng, Thành tiền, Ngày nhập kho cũ, Cách làm. | `calc/chuyen-ngay-nhap-kho.js` – `unmoveDialog()`; nút `#unmvDX` ở `ui/luoi-nhap-lieu.js` | `unmoveDialog(list?, after?)` giờ tự lấy **mọi** phiếu đã chuyển (`movedRows(()=>true)`), `list` chỉ dùng để tick sẵn. |
+
+### 3. Báo cáo
+| Thay đổi | Sửa ở | Lưu ý khi làm app |
+|---|---|---|
+| **Tổng hợp năm** có 2 tab: *Theo tháng* (cũ) và **Tổng hợp 154 theo tháng** (mới, thiết lập cho Thiên Hồng): T1…T12, Cả năm; DDĐK 154 · 621 (NVL mua ngoài / BTP xuất dùng) · 622 · 627 · Cộng CP · DDCK 154 · Tổng giá thành nhập kho 155 (CĐ1 bán thành phẩm, CĐ2 thành phẩm đóng gói, SP lỗi thu hồi) · Kiểm tra = 0 · SL TP nhập kho (thùng) · kg BGKT quy đổi · Giá thành BQ/kg · từng mã TP & BTP (giá trị, SL, BQ/ĐVT) · CP 622+627 chưa phân bổ. Xuất Excel `TongHop154_YYYY.xlsx`. | `screens/tong-hop-nam.js` – `tong154Data()`, `tong154Html()`; CSS `table.t154`, `tr.b154` trong `css/app.css`; tab lưu ở `ntab` (`ui/giu-cho-dang-lam.js`, SK_TAB) | Dở dang 154 = lệnh xuất NVL trong tháng nhưng ngày SX thuộc tháng sau. Cả năm: DDĐK = T1, DDCK = T12, còn lại cộng; giá BQ = giá trị ÷ SL. |
+| **File tải HĐ chuyển ngày nhập kho – sheet Mua hàng trong nước**: *Hình thức mua hàng* = **"Mua hàng trong nước nhập kho"** (Phương thức thanh toán vẫn "Chưa thanh toán"); diễn giải phiếu = `Tên mặt hàng đầu tiên - Số HĐ <số> (dd/mm/yyyy)`. | `screens/xuat-phieu-ke-toan.js` – `buildHDChuyen()` | |
+| **Sheet Nghiệp vụ khác: mỗi hóa đơn 1 phiếu NVK** – cộng dồn thuế + giá trị HHDV chưa thuế của mọi lần chuyển ngày nhập kho; khác thuế suất thì mỗi thuế suất 1 dòng cùng số chứng từ `NVK-NK<yymmdd>-<số HĐ>`. Diễn giải / Diễn giải (Hạch toán) / Diễn giải thuế = **"Thuế GTGT hàng nhập kho trước hóa đơn - Số HĐ <số> (dd/mm/yyyy)"**. | `buildHDChuyen()` (biến `nv`, `dgT`) | Sheet Đối chiếu HĐ vẫn phải lệch 0. |
+
+### 4. Xuất Excel (mọi file)
+| Thay đổi | Sửa ở | Lưu ý khi làm app |
+|---|---|---|
+| Số có **phân cách hàng nghìn**: số nguyên `#,##0;[Red](#,##0)`, số lẻ `#,##0.0###;[Red](#,##0.0###)`, % giữ `0.0%;[Red](0.0%)`. Excel hiện dấu theo máy (tiếng Việt: 1.234.567,5). | `core/ghi-excel.js` – numFmt 166 / 168, style 8–11 (nguyên) và 14–17 (số lẻ) | Ô vẫn là số thật. |
+
+### 5. Tài liệu đi kèm đã cập nhật
+Hướng dẫn trong phần mềm (`screens/huong-dan.js`), `docs/01_DAC_TA_CHUC_NANG_VA_MAN_HINH.md`, `docs/02_QUY_DINH_NGHIEP_VU_VA_CONG_THUC.md` (mục 8 – chênh lệch giá), `docs/05_NHAT_KY_YEU_CAU_DA_CHOT.md`, `src/README.md`, `screens-preview/` (Giá thành 15a/15b, Tổng hợp năm 17a/17b).
+
+---
+
+## Phiên bản 1794991309-ef64 – 21/11/2026 (sửa trong 12/11 → 18/11)
+
+Commit: `4803ce1`. **Tách mã nguồn** sang `src/` (core / calc / ui / screens), `build.py` ghép lại; `screens-preview/` bản xem tĩnh từng màn hình; dữ liệu thật `data/SaoLuu_GiaThanh_2026-11-16.json`.
+
+**Đổi cấu trúc dữ liệu:** `F.purchases` thêm cuối `thueGTGT, maNCC, mauSo, kyHieu` (dữ liệu cũ không có thì để trống).
+
+Các tính năng có trong bản này (so với 12/11):
+- **↩ Bỏ chuyển kho** (trả phiếu đã chuyển ngày nhập kho về như cũ, dòng tách gộp lại dòng gốc) – ở Cân đối NVL.
+- **Ô tìm riêng theo từng tab**.
+- Cân đối NVL thêm tab **Tổng hợp CĐ theo mặt hàng** (bấm mã → sang NXT).
+- **Số âm (…) màu đỏ** ở mọi màn hình.
+- Hộp đề xuất chuyển ngày nhập kho: cột Tháng âm, Mã NVL, Tên NVL, SL thiếu (đỏ), SL chuyển, SL phiếu, Ngày nhập kho mới, Ngày HĐ, Ngày nhập kho, Số HĐ, NCC, Ghi chú.
+- **Xuất Excel theo đúng bảng đang xem** (cột đang hiện, dòng đang lọc).
+- **File tải hóa đơn chuyển ngày nhập kho** (4 sheet: Mua hàng trong nước, Nghiệp vụ khác, DS HĐ chuyển ngày, Đối chiếu HĐ); kèm / không kèm hóa đơn theo cột *Mua hàng chưa HĐ*.
+- Mua hàng thêm cột **Mẫu số HĐ, Ký hiệu HĐ, Mã NCC, % thuế GTGT, Tiền thuế GTGT**; cột *Mua hàng chưa HĐ* sau Tiền thuế GTGT.
+- Số dư đầu kỳ 2026 lấy từ số cuối năm 2025 (đã làm lại theo cách tính 2026).
+
+---
+
+## 12/11/2026 – `b75f5fa`
+Sao lưu dữ liệu của artifact ngày 12/11/2026 (`data/SaoLuu_GiaThanh_2026-11-12.json`).
+
+## 04/11/2026 – `07330c5`, `9a95acd`
+Bản đầu: artifact, dữ liệu đầy đủ, tài liệu gói mẫu (`docs/00`–`05`), kiểm thử; database schema PostgreSQL (`database/`).
