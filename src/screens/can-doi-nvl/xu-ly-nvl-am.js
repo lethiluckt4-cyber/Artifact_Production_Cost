@@ -33,26 +33,32 @@ function applyTransfer(sel){ let n=0;
     n++; });
   return n; }
 // bỏ chuyển ngày nhập kho: trả phiếu về ngày nhập gốc, dòng tách thì gộp lại vào dòng gốc
-function movedRows(inK){ return state.purchases.filter(r=>r.nkGoc && r.nkGoc!==r.ngayNhap && inK(r.ngayNhap) && !isLocked(kyOf(r.ngayNhap)) && !isLocked(kyOf(r.nkGoc))); }
+function movedRows(inK, by){ return state.purchases.filter(r=>r.nkGoc && r.nkGoc!==r.ngayNhap && inK(by==='goc'?r.nkGoc:r.ngayNhap) && !isLocked(kyOf(r.ngayNhap)) && !isLocked(kyOf(r.nkGoc))); }
+// Khoảng ngày mặc định của một kỳ (tháng / năm / khoảng ngày) cho hộp Bỏ chuyển kho
+function kyRange(k){ if (!k) { const y=workYear(); return {from:y+'-01-01', to:y+'-12-31'}; } if (isRange(k)) return rangeOf(k); if (k.length===4) return {from:k+'-01-01', to:k+'-12-31'}; return {from:k+'-01', to:`${k}-${String(daysInMonth(k)).padStart(2,'0')}`}; }
 function movedOrig(m){ return state.purchases.find(r=>r!==m && !r.nkGoc && r.ma===m.ma && (r.hoaDon||'')===(m.hoaDon||'') && (r.ncc||'')===(m.ncc||'') && r.ngayNhap===m.nkGoc && Math.abs(num(r.donGia)-num(m.donGia))<1e-6); }
 const TR_NOTE=/;?\s*PM chuyển ngày nhập kho từ [0-9/]+(\s*\(tách [^)]*\))?/g;
 function undoTransfer(sel){ let n=0; sel.forEach(m=>{ if (!state.purchases.includes(m)) return; const o=/\(tách /.test(m.ghiChu||'') ? movedOrig(m) : null;
     if (o) { o.sl=round(num(o.sl)+num(m.sl),6); o.tt=num(o.tt)+num(m.tt); o.tienThue=num(o.tienThue)+num(m.tienThue); state.purchases.splice(state.purchases.indexOf(m),1); }
     else { m.ngayNhap=m.nkGoc; delete m.nkGoc; m.ghiChu=(m.ghiChu||'').replace(TR_NOTE,'').replace(/^;\s*/,'').trim(); }
     n++; }); return n; }
-function undoTransferDialog(inK, after){ const rows=movedRows(inK).sort((a,b)=>(a.ngayNhap+a.ma).localeCompare(b.ngayNhap+b.ma)); const on=new Set(rows);
-  const draw=()=>{ const nOn=on.size;
-    modal(`<h3>↩ Bỏ chuyển ngày nhập kho</h3>
-    ${rows.length ? `<div class="tw" style="max-height:56vh"><table id="cdUT"><thead><tr><th class="ckth"><input type="checkbox" id="cdAll" ${nOn===rows.length?'checked':''}></th><th>Mã</th><th>Tên NVL</th><th>Hóa đơn</th><th>Nhà cung cấp</th><th class="n">SL</th><th>Ngày nhập hiện tại → trả về</th><th>Cách làm</th></tr></thead><tbody>
-      ${rows.map((r,i)=>{ const o=/\(tách /.test(r.ghiChu||'')?movedOrig(r):null; return `<tr class="${on.has(r)?'':'mut'}"><td class="ck"><input type="checkbox" data-ci="${i}" ${on.has(r)?'checked':''}></td><td><b>${esc(r.ma)}</b></td><td>${esc((itemMap()[r.ma]||{}).ten||'')}</td><td>${esc(r.hoaDon||'')}</td><td>${esc(r.ncc||'')}</td><td class="n">${fmtQ(num(r.sl))}</td><td>${fmtD(r.ngayNhap)} → <b>${fmtD(r.nkGoc)}</b></td><td>${o?'Gộp lại vào dòng gốc':'Trả cả phiếu về ngày gốc'}</td></tr>`; }).join('')}
-      </tbody></table></div>` : `<div class="box" style="text-align:center;padding:18px"><span class="pill ok" style="font-size:var(--fs);padding:6px 14px">✓ Không có phiếu nào đã chuyển ngày nhập kho</span></div>`}
+function undoTransferDialog(ky, after){ const f=Object.assign({by:'moi'}, kyRange(ky)); let rows=[], on=new Set();
+  const load=()=>{ rows=movedRows(d=>!!d && d>=f.from && d<=f.to, f.by).sort((a,b)=>((f.by==='goc'?a.nkGoc:a.ngayNhap)+a.ma).localeCompare((f.by==='goc'?b.nkGoc:b.ngayNhap)+b.ma)); on=new Set(rows); };
+  const draw=()=>{ const nOn=on.size; const it=itemMap();
+    modal(`<h3>↩ Bỏ chuyển kho</h3>
+    <div class="toolbar" style="flex-wrap:wrap;gap:10px;margin:0 0 10px"><label>Từ ngày <input type="date" id="utFrom" value="${f.from}"></label> <label>Đến ngày <input type="date" id="utTo" value="${f.to}"></label> <label>Lọc theo <select id="utBy"><option value="moi" ${f.by==='moi'?'selected':''}>Ngày nhập kho mới (đã chuyển)</option><option value="goc" ${f.by==='goc'?'selected':''}>Ngày nhập kho gốc</option></select></label> <span class="small mut">${rows.length} dòng đã chuyển</span></div>
+    ${rows.length ? `<div class="tw" style="max-height:52vh"><table id="cdUT"><thead><tr><th class="ckth"><input type="checkbox" id="cdAll" ${nOn===rows.length?'checked':''}></th><th>Mã</th><th>Tên NVL</th><th>ĐVT</th><th>Hóa đơn</th><th>Nhà cung cấp</th><th class="n">SL</th><th>Ngày nhập hiện tại → trả về</th><th>Cách làm</th></tr></thead><tbody>
+      ${rows.map((r,i)=>{ const o=/\(tách /.test(r.ghiChu||'')?movedOrig(r):null; return `<tr class="${on.has(r)?'':'mut'}"><td class="ck"><input type="checkbox" data-ci="${i}" ${on.has(r)?'checked':''}></td><td><b>${esc(r.ma)}</b></td><td>${esc((it[r.ma]||{}).ten||'')}</td><td>${esc((it[r.ma]||{}).dvt||'')}</td><td>${esc(r.hoaDon||'')}</td><td>${esc(r.ncc||'')}</td><td class="n">${fmtQ(num(r.sl))}</td><td>${fmtD(r.ngayNhap)} → <b>${fmtD(r.nkGoc)}</b></td><td>${o?'Gộp lại vào dòng gốc':'Trả cả phiếu về ngày gốc'}</td></tr>`; }).join('')}
+      </tbody></table></div>` : `<div class="box" style="text-align:center;padding:18px"><span class="pill ok" style="font-size:var(--fs);padding:6px 14px">✓ Không có phiếu nào đã chuyển ngày nhập kho trong khoảng ngày này</span></div>`}
     <div style="text-align:right;margin-top:10px"><button class="btn" id="cdX">Đóng</button>${rows.length?` <button class="btn d" id="cdGo" ${nOn?'':'disabled'}>Bỏ chuyển kho ${nOn} dòng${after?' & tính lại':''}</button>`:''}</div>`);
     $('#modal .in').classList.add('wide');
     $('#cdX').onclick=()=>{ closeModal(); render(); };
+    const upd=()=>{ const a=$('#utFrom').value, b=$('#utTo').value; if (!a||!b) return toast('Chọn đủ Từ ngày và Đến ngày'); if (a>b) return toast('Từ ngày phải trước Đến ngày'); f.from=a; f.to=b; f.by=$('#utBy').value; load(); draw(); };
+    $('#utFrom').addEventListener('change', upd); $('#utTo').addEventListener('change', upd); $('#utBy').onchange=upd;
     const all=$('#cdAll'); if (all) all.onchange=()=>{ rows.forEach(r=>all.checked?on.add(r):on.delete(r)); draw(); };
     document.querySelectorAll('#cdUT [data-ci]').forEach(c=>c.onchange=()=>{ const r=rows[+c.dataset.ci]; c.checked?on.add(r):on.delete(r); draw(); });
     const go=$('#cdGo'); if (go) go.onclick=()=>{ const n=undoTransfer(rows.filter(r=>on.has(r))); changed(); closeModal(); if (after) { toast(`Đã bỏ chuyển kho ${n} dòng – đang tính lại…`); after(); return; } render(); toast(`Đã bỏ chuyển kho ${n} dòng – trả phiếu về ngày nhập gốc`, 5000); }; };
-  draw(); }
+  load(); draw(); }
 // đề xuất cân đối theo từng tháng đã kết thúc, chưa khóa
 function balRows(k, a, rows, p){ const why={}; a.analysis.forEach(x=>why[x.ma]=x); const gv={}; ((p&&p.nxt)||[]).forEach(x=>gv[x.ma]=x.gv||0); a.rows.forEach(r=>rows.push({k, ...r, gt:gv[r.maVT]?Math.round(r.deXuat*gv[r.maVT])||0:null, close:(why[r.maVT]||{}).close, why:(why[r.maVT]||{}).why||'', sau:round(r.hienXuat+r.deXuat,6), key:`${k}|${r.maLenh}|${r.maVT}`, on:true})); }
 function buildBalance(only){ const c=calcLive(); const rows=[]; const notEnded=[];

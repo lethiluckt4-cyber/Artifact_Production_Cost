@@ -16,14 +16,24 @@ function hideBusy(){ if(busyEl){ busyEl.remove(); busyEl=null; } }
 function runCalcStatus(){ if (!recalcPending) return; recalcPending=false; runCalc(); }
 function runCalc(){
   if (editRow) return guardEdit(runCalc);
-  const y0 = curYear(), m0 = selKy && !isRange(selKy) && selKy.length===7 ? selKy.slice(5,7) : 'ALL';
-  modal(`<h3>▶ Tính giá thành</h3><div class="small mut">Chọn kỳ cần tính. Phần mềm chạy tuần tự từng tháng từ kỳ bắt đầu (${esc(fmtKy(state.settings.startKy)||'–')}) đến kỳ đã chọn, kiểm tra giá xuất kho, rồi hiển thị kết quả của kỳ đó.</div>
-  <div class="bar" style="margin-top:12px"><label>Tháng <select id="rcM"><option value="ALL" ${m0==='ALL'?'selected':''}>Cả năm (từng tháng)</option>${Array.from({length:12},(_,i)=>{const mm=String(i+1).padStart(2,'0');return `<option value="${mm}" ${mm===m0?'selected':''}>Tháng ${i+1}</option>`;}).join('')}</select></label><span class="pill">Năm làm việc: <b>${y0}</b> (đổi tại Tổng quan)</span></div>
-  <div class="bar" style="margin-top:10px"><label id="rcResetWrap"><input type="checkbox" id="rcReset"> <b>Đề xuất lại từ đầu</b> – từ tháng này trở về sau: xóa mẻ PM đã xếp, sửa tay mẻ, lệnh thêm (PM hoặc thêm tay) và toàn bộ Cân đối NVL (kể cả nhập tay), rồi chạy lại đề xuất</label></div>
+  const y0 = curYear(); /* tính từng tháng: chọn tháng nào tính tháng đó (các tháng trước chỉ chạy lại để lấy tồn đầu kỳ) */
+  const lastK = [...new Set(state.orders.map(o=>kyOf(o.ngayXuatNVL||'')))].filter(k=>k.startsWith(y0+'-')).sort().pop();
+  const m0 = selKy && !isRange(selKy) && selKy.length===7 && selKy.startsWith(y0+'-') ? selKy.slice(5,7) : (lastK ? lastK.slice(5,7) : String(new Date().getMonth()+1).padStart(2,'0'));
+  modal(`<h3>▶ Tính giá thành</h3>
+  <div class="bar" style="margin-top:8px;align-items:center;gap:8px"><label>Tháng <select id="rcM" style="min-width:220px"><option value="ALL" ${m0==='ALL'?'selected':''}>Cả năm (chỉ tính, không đề xuất)</option>${Array.from({length:12},(_,i)=>{const mm=String(i+1).padStart(2,'0');return `<option value="${mm}" ${mm===m0?'selected':''}>Tháng ${i+1}${isLocked(`${y0}-${mm}`)?' 🔒':''}</option>`;}).join('')}</select></label><span class="pill" title="Đổi năm làm việc tại Tổng quan">Năm <b>${y0}</b></span></div>
+  <div class="bar" style="margin-top:10px"><label id="rcResetWrap" title="Từ tháng này đến hết tháng 12 cùng năm tài chính: xóa mẻ PM đã xếp, sửa tay mẻ, lệnh thêm (PM hoặc thêm tay) và toàn bộ Cân đối NVL (kể cả nhập tay), rồi chạy lại đề xuất"><input type="checkbox" id="rcReset"> <b>Đề xuất lại từ đầu</b></label></div>
+  <div class="small mut" id="rcInfo" style="margin-top:6px"></div>
   <div style="text-align:right;margin-top:12px"><button class="btn" id="mc">Hủy</button> <button class="btn p" id="rcGo">Tính</button></div>`);
-  const updReset = () => { const mm=$('#rcM').value; const w=$('#rcResetWrap'); if (mm==='ALL' || isLocked(`${y0}-${mm}`)) { w.style.display='none'; $('#rcReset').checked=false; } else w.style.display=''; }; $('#rcM').onchange=updReset; updReset();
+  $('#modal .in').style.maxWidth='480px';
+  // Trạng thái tháng: đã khóa / đã đề xuất / chưa đề xuất + công suất (tổng SL sản xuất theo lệnh = Σ mẻ × SL TP/mẻ)
+  const rcInfo = mm => { const inK = mm==='ALL' ? (d=>(d||'').startsWith(y0+'-')) : (d=>kyOf(d||'')===`${y0}-${mm}`); const os=state.orders.filter(o=>inK(o.ngayXuatNVL||o.ngaySX)); const it=itemMap();
+    if (!os.length) return 'Chưa có lệnh sản xuất';
+    const sl=sum(os,o=>(num(o.soMeKH)+num(o.dieuChinhMe))*bomInfo(o.maTP,o.loaiDM||'DM').slTP); const us=[...new Set(os.map(o=>(it[o.maTP]||{}).dvt||''))]; const dv=us.length===1&&us[0]?' '+us[0]:'';
+    const st = mm==='ALL' ? 'Cả năm – chỉ tính, không đề xuất' : isLocked(`${y0}-${mm}`) ? '🔒 Đã khóa' : (os.some(o=>num(o.dcPM)||(!num(o.soMeKH) && /Đề xuất/.test(o.ghiChu||''))) ? 'Đã đề xuất' : 'Chưa đề xuất');
+    return `${st} · Công suất ${fmtN(sl,0)}${dv}`; };
+  const updReset = () => { const mm=$('#rcM').value; const w=$('#rcResetWrap'); if (mm==='ALL' || isLocked(`${y0}-${mm}`)) { w.style.display='none'; $('#rcReset').checked=false; } else w.style.display=''; $('#rcInfo').textContent=rcInfo(mm); }; $('#rcM').onchange=updReset; updReset();
   $('#mc').onclick=()=>closeModal();
-  $('#rcGo').onclick=()=>{ const mm=$('#rcM').value, yy=y0; const reset=$('#rcReset').checked && mm!=='ALL'; closeModal(); selKy = mm==='ALL' ? yy : `${yy}-${mm}`; if (reset) { const r=undoCore(selKy); toast(`Từ ${fmtKy(selKy)} trở về sau: về lệnh kế hoạch gốc (${r.ords} lệnh), xóa ${r.created} lệnh thêm, ${r.adj} dòng cân đối NVL – tính lần lượt các tháng sau`, 7000); changed(); } runCalcFor(); };
+  $('#rcGo').onclick=()=>{ const mm=$('#rcM').value, yy=y0; const reset=$('#rcReset').checked && mm!=='ALL'; closeModal(); selKy = mm==='ALL' ? yy : `${yy}-${mm}`; if (reset) { const r=undoCore(selKy); toast(`Từ ${fmtKy(selKy)} đến 12/${yy}: về lệnh kế hoạch gốc (${r.ords} lệnh), xóa ${r.created} lệnh thêm, ${r.adj} dòng cân đối NVL – tính lại tháng ${fmtKy(selKy)}`, 7000); changed(); } runCalcFor(); };
 }
 function runCalcFor(){
   const kys=periodList(); const target = selKy; const tEnd = isRange(target) ? rangeOf(target).to.slice(0,7) : (target.length===4 ? target+'-12' : target); const upto = kys.filter(k=>k<=tEnd);
@@ -61,7 +71,7 @@ function showCalcResult(c, ms, log){ log=log||{steps:[]};
       return !am.length ? `<div>${ok()}</div>` : (a1.length?`<div>${bad(`${a1.length} mã âm trong tháng`)} ${li(a1)}</div>`:'') + (a2.length?`<div style="margin-top:6px">${bad(`${a2.length} mã âm từ tháng trước`)} <span class="small mut">– chuyển kho / cân đối ở tháng trước</span> ${li(a2)}</div>`:''); })()}
   </div>
   <div style="text-align:right;margin-top:8px">${pp.mv?`<button class="btn" id="rsUn" title="Trả các phiếu đã chuyển ngày nhập kho về ngày nhập gốc">↩ Bỏ chuyển kho (${pp.mv})</button> `:''}${(pp.dc||pp.tr) && selKy.length===7 && !isLocked(selKy)?`<button class="btn ${pp.tr?'btn-pend':'btn-done'}" id="rsTr" ${pp.tr?'':'disabled'} title="Bước 1: lùi ngày nhập kho phiếu mua tháng sau về tháng đang âm">${pp.tr?'① 📅 Chuyển ngày nhập kho':'① ✓ Không còn phiếu chuyển kho'}</button> <button class="btn ${pp.dc?'btn-pend':'btn-done'}" id="rsAdj" ${pp.dc?'':'disabled'} title="Bước 2: giảm tiêu hao NVL ở các lệnh làm tồn âm (theo số hiện tại)">${pp.dc?'② ⚙ Cân đối NVL':'② ✓ Không còn NVL âm'}</button> `:''}<button class="btn" id="rsGoLT">Lệnh SX thực tế</button> <button class="btn ${pp.dc||pp.tr?'':'p'}" id="mclose">Đóng</button></div>`);
-  $('#mclose').onclick=()=>{ closeModal(); }; if ($('#rsUn')) $('#rsUn').onclick=()=>{ closeModal(); const k=selKy; undoTransferDialog(d=>kyOf(d)===k, ()=>runCalcFor()); }; if ($('#rsTr')) $('#rsTr').onclick=()=>{ closeModal(); transferDialog(selKy, ()=>runCalcFor()); }; if ($('#rsAdj')) $('#rsAdj').onclick=()=>{ closeModal(); balanceDialog(selKy, ()=>runCalcFor()); }; $('#rsGoLT').onclick=()=>{ closeModal(); goView('lsxtt'); render(); };
+  $('#mclose').onclick=()=>{ closeModal(); }; if ($('#rsUn')) $('#rsUn').onclick=()=>{ closeModal(); undoTransferDialog(selKy, ()=>runCalcFor()); }; if ($('#rsTr')) $('#rsTr').onclick=()=>{ closeModal(); transferDialog(selKy, ()=>runCalcFor()); }; if ($('#rsAdj')) $('#rsAdj').onclick=()=>{ closeModal(); balanceDialog(selKy, ()=>runCalcFor()); }; $('#rsGoLT').onclick=()=>{ closeModal(); goView('lsxtt'); render(); };
 }
 function calcStatHtml(){ return (calcDirty ? '<span style="color:#fcd34d">⚠ Dữ liệu đã thay đổi – chưa tính</span><br>' : '') + (lastCalc ? `Tính lần cuối ${lastCalc.at.toLocaleTimeString('vi-VN')} · ${lastCalc.n} kỳ · ${lastCalc.ms} ms` : 'Chưa tính'); }
 function lockedList(){ return (state.settings.locked||[]).slice().sort(); }

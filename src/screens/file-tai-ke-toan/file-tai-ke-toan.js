@@ -22,7 +22,9 @@ function aspRate(k, L){ const m=state.settings.aspVatHD||{}; if (k in m) { const
 const isMovedHD = r => r.nkGoc && r.nkGoc!==r.ngayNhap && r.ngayMua && r.ngayNhap<r.ngayMua;
 // Hóa đơn có dòng chuyển ngày nhập kho về trước HĐ (dòng chuyển nằm trong kỳ đang xem): dòng chuyển (x / x - SHĐ) → Mua hàng trong nước "Không kèm hóa đơn", thuế khai ở Nghiệp vụ khác;
 // các dòng còn lại của cùng hóa đơn → Mua hàng trong nước "Nhận kèm hóa đơn" (có thuế). Tổng 2 sheet = giá trị + thuế của tờ hóa đơn.
-function buildASP(){ const it=itemMap(); const keys=[...new Set(aspMoved().map(hdKey))].sort();
+// Mỗi hóa đơn có chuyển ngày nhập kho: phiếu nhập (Mua hàng trong nước) xuất theo tháng của ngày nhập kho;
+// Nghiệp vụ khác (thuế) gộp MỌI phiếu đã chuyển của hóa đơn thành 1 chứng từ NVK, ghi ở tháng của ngày hóa đơn (không lặp lại ở tháng khác).
+function buildASP(){ const it=itemMap(); const keys=[...new Set([...aspMoved(), ...state.purchases.filter(r=>!r._new && isMovedHD(r) && selHas(r.ngayMua))].map(hdKey))].sort();
   const invs=keys.map(k=>{ const all=state.purchases.filter(r=>!r._new && hdKey(r)===k); const rate=aspRate(k, all); const ov=(state.settings.aspVatHD||{})[k];
     const tax=r=>{ if (ov===undefined && num(r.tienThue)) return Math.round(num(r.tienThue)); return rate==null ? null : Math.round(Math.round(num(r.tt))*rate/100); };
     const mv=all.filter(isMovedHD), kem=all.filter(r=>!isMovedHD(r)); const S=(L,f)=>sum(L,f); const tnull=L=>L.some(r=>tax(r)==null);
@@ -35,14 +37,14 @@ function buildASP(){ const it=itemMap(); const keys=[...new Set(aspMoved().map(h
   lines.sort((a,b)=>(a.r.ngayNhap+a.x.ncc+a.x.so+(a.kem?1:0)+a.r.ma).localeCompare(b.r.ngayNhap+b.x.ncc+b.x.so+(b.kem?1:0)+b.r.ma));
   const soPhieu={}, cnt={}; lines.forEach(l=>{ const g=`${l.r.ngayNhap}|${l.x.k}|${l.kem}`; if (soPhieu[g]) return; const d=l.r.ngayNhap; cnt[d]=(cnt[d]||0)+1; soPhieu[g]=`NK${d.slice(0,4)}-${d.slice(5,7)}.${d.slice(8,10)}-${String(cnt[d]).padStart(2,'0')}`; l.first=true; });
   const firstTen={}; lines.forEach(l=>{ const g=`${l.r.ngayNhap}|${l.x.k}|${l.kem}`; if (!firstTen[g]) firstTen[g]=(it[l.r.ma]||{}).ten||l.r.ma; });
-  const mh=lines.map((l,i)=>{ const r=l.r, x=l.x, t=it[r.ma]||{}; const g=`${r.ngayNhap}|${x.k}|${l.kem}`; const sl=num(r.sl), tt=Math.round(num(r.tt)); const tx=l.kem?x.tax(r):null;
-    return [i+1,'Chưa thanh toán','Chưa thanh toán', l.kem?'Nhận kèm hóa đơn':'Không kèm hóa đơn', r.ngayNhap, r.ngayNhap, soPhieu[g], l.kem?x.mauSo:'', l.kem?x.kyHieu:'', l.kem?x.so:'', l.kem?x.d:'', x.maNCC, x.ncc,
-      l.kem ? `Mua ${firstTen[g]} theo HĐ ${x.so}` : `Mua ${firstTen[g]} (nhập kho trước HĐ ${x.so} ngày ${fmtD(x.d)})`, r.ma, t.ten||'', r.kho||t.kho||'152', t.kho||r.kho||'152', 331, t.dvt||'', sl, sl?round(tt/sl,4):0, tt,
+  const mh=lines.filter(l=>selHas(l.r.ngayNhap)).map((l,i)=>{ const r=l.r, x=l.x, t=it[r.ma]||{}; const g=`${r.ngayNhap}|${x.k}|${l.kem}`; const sl=num(r.sl), tt=Math.round(num(r.tt)); const tx=l.kem?x.tax(r):null;
+    return [i+1,'Mua hàng trong nước nhập kho','Chưa thanh toán', l.kem?'Nhận kèm hóa đơn':'Không kèm hóa đơn', r.ngayNhap, r.ngayNhap, soPhieu[g], l.kem?x.mauSo:'', l.kem?x.kyHieu:'', l.kem?x.so:'', l.kem?x.d:'', x.maNCC, x.ncc,
+      l.kem ? `Mua ${firstTen[g]} theo HĐ ${x.so}` : `Mua ${firstTen[g]} (HĐ ${x.so} ngày ${fmtD(x.d)})`, r.ma, t.ten||'', r.kho||t.kho||'152', t.kho||r.kho||'152', 331, t.dvt||'', sl, sl?round(tt/sl,4):0, tt,
       l.kem ? (x.rate==null?'':x.rate) : '', l.kem ? (tx==null?'':tx) : '', 1331, 1, l.kem]; });
   const c2={}; const inv=invs.map(x=>{ c2[x.d]=(c2[x.d]||0)+1; return {...x, soNVK:`NVK${x.d.slice(0,4)}-${x.d.slice(5,7)}.${x.d.slice(8,10)}-${String(c2[x.d]).padStart(2,'0')}`,
       pnCu:x.goc.map(g=>`NK${g.slice(2,4)}${g.slice(5,7)}${g.slice(8,10)}-${hdNo(x.so)}`).join(', '), pnMoi:[...new Set(x.mv.map(r=>soPhieu[`${r.ngayNhap}|${x.k}|false`]))].join(', '),
       gt:x.gtMv+x.gtKem, thue:(x.txMv==null||x.txKem==null)?null:x.txMv+x.txKem}; });
-  const nvk=inv.map((x,i)=>[i+1, x.d, x.d, x.soNVK, `Thuế GTGT HĐ ${x.so} – ${x.ncc} (hàng đã nhập kho ${x.moi.map(fmtD).join(', ')})`, `Thuế GTGT đầu vào HĐ ${x.so}`, 1331, 331, x.txMv==null?'':x.txMv, x.maNCC, `Thuế GTGT ${x.ten}`, x.gtMv, x.rate==null?'':x.rate, '', x.txMv==null?'':x.txMv, 1331, x.d, x.so, x.mauSo, x.kyHieu, 1, x.maNCC, x.ncc]);
+  const nvk=inv.filter(x=>selHas(x.d)).map((x,i)=>[i+1, x.d, x.d, x.soNVK, `Thuế GTGT HĐ ${x.so} ngày ${fmtD(x.d)}`, `Thuế GTGT HĐ ${x.so} ngày ${fmtD(x.d)}`, 1331, 331, x.txMv==null?'':x.txMv, x.maNCC, `Thuế GTGT HĐ ${x.so} ngày ${fmtD(x.d)}`, x.gtMv, x.rate==null?'':x.rate, '', x.txMv==null?'':x.txMv, 1331, x.d, x.so, x.mauSo, x.kyHieu, 1, x.maNCC, x.ncc]);
   const E=v=>v==null?'':v;
   const ds=inv.map(x=>[x.pnCu, x.so, x.gt, x.rate==null?'':x.rate, E(x.thue), x.gt+(x.thue||0), x.d, x.ncc, x.gtMv, E(x.txMv), x.gtKem, E(x.txKem), x.goc.map(fmtD).join(', '), x.moi.map(fmtD).join(', '), x.pnMoi, x.soNVK]);
   const dc=inv.map(x=>{ const sGt=x.gtMv+x.gtKem; const dGt=x.gt-sGt; const dTx=x.thue==null?'':x.thue-((x.txMv||0)+(x.txKem||0));

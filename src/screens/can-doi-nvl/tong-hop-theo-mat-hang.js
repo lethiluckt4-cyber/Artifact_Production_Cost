@@ -2,7 +2,7 @@
 let cdTab = 'lenh';
 const cdTabs = () => `<div class="tabs"><button data-cdt="lenh" class="${cdTab==='lenh'?'act':''}">Cân đối theo lệnh</button><button data-cdt="th" class="${cdTab==='th'?'act':''}">Tổng hợp CĐ theo mặt hàng</button></div>`;
 function bindCd(m){ m.querySelectorAll('[data-cdt]').forEach(b=>b.onclick=()=>guardEdit(()=>{ cdTab=b.dataset.cdt; render(); }));
-  const t=$('#cdT'); if (t) t.onclick=()=>guardEdit(()=>transferDialog()); const b=$('#cdB'); if (b) b.onclick=()=>guardEdit(()=>balanceDialog()); const u=$('#cdU'); if (u) u.onclick=()=>guardEdit(()=>undoTransferDialog(d=>selHas(d))); }
+  const t=$('#cdT'); if (t) t.onclick=()=>guardEdit(()=>transferDialog()); const b=$('#cdB'); if (b) b.onclick=()=>guardEdit(()=>balanceDialog()); const u=$('#cdU'); if (u) u.onclick=()=>guardEdit(()=>undoTransferDialog(selKy)); }
 // Tổng hợp cân đối NVL theo mặt hàng (kỳ đang xem)
 function vCdSum(m){ const g=GRID.adjustments; const it=itemMap(); const c=calcLive(); const om={}; state.orders.forEach(o=>om[o.maLenh]=o);
   const kyR=r=>{ const o=om[r.maLenh]; return o?kyOf(o.ngayXuatNVL):kyOf(r.ngaySX||''); };

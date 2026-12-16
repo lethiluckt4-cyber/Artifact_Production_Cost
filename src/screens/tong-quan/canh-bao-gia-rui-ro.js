@@ -3,17 +3,28 @@
 function devCfg(kind){ const d=(state.settings.dev||{})[kind]||{}; return { cb: d.cb!=null ? num(d.cb) : (num(state.settings.devCb)>0 ? num(state.settings.devCb) : 0.10), cao: d.cao!=null ? num(d.cao) : (num(state.settings.devCao)>0 ? num(state.settings.devCao) : 0.20) }; }
 function devCb(kind){ return devCfg(kind||'mua').cb; }
 function devCao(kind){ return devCfg(kind||'mua').cao; }
+// Đơn giá dùng để so sánh: = Thành tiền (Doanh số) ÷ Số lượng; bỏ dòng có SL ≤ 0 hoặc thành tiền ≤ 0 (trả hàng, khuyến mãi, chưa có giá).
+// Mua hàng xếp kỳ theo NGÀY HÓA ĐƠN (chưa có thì lấy ngày nhập kho); bán hàng theo ngày hóa đơn.
+// Giá bình quân để so = bình quân gia quyền CẢ NĂM của cùng mã: Σ thành tiền ÷ Σ số lượng các dòng hợp lệ trong năm.
+function pxDate(kind,r){ return kind==='mua' ? (r.ngayMua||r.ngayNhap||'') : (r.ngay||''); }
+function pxTT(kind,r){ return kind==='mua' ? (num(r.tt) || num(r.sl)*num(r.donGia)) : num(r.doanhSo); }
+function pxVal(kind,r){ const sl=num(r.sl), tt=pxTT(kind,r); return (sl>0 && tt>0) ? tt/sl : 0; }
+function priceRef(kind){
+  const acc={}; (kind==='mua'?state.purchases:state.sales).forEach(r=>{ if (r._new || !r.ma || !pxVal(kind,r)) return; const d=pxDate(kind,r); if (!d) return;
+    const a=acc[d.slice(0,4)+'|'+r.ma]||(acc[d.slice(0,4)+'|'+r.ma]={sl:0,tt:0,n:0}); a.sl+=num(r.sl); a.tt+=pxTT(kind,r); a.n++; });
+  return r=>{ const d=pxDate(kind,r), a=d && acc[d.slice(0,4)+'|'+r.ma]; return a && a.sl ? {bq:a.tt/a.sl, n:a.n} : null; };
+}
+// Chênh lệch = Đơn giá dòng − Giá BQ năm; Tỷ lệ = Chênh lệch ÷ Giá BQ năm (dương = cao hơn bình quân, âm = thấp hơn)
+function priceDiff(kind, ref, r){ const g=pxVal(kind,r), x=g && ref(r); return x && x.bq ? {gia:g, bq:x.bq, n:x.n, cl:g-x.bq, tl:(g-x.bq)/x.bq} : null; }
 function priceDevRows(kind, inK){
-  const out=[]; const items=itemMap();
-  if (kind==='mua') { const src=state.purchases.filter(r=>!r._new && r.ma && num(r.donGia)>0 && inK(r.ngayNhap)); const acc={}; src.forEach(r=>(acc[r.ma]=acc[r.ma]||[]).push(num(r.donGia)));
-    src.forEach(r=>{ const a=acc[r.ma]; if (a.length<2) return; const bq=sum(a)/a.length, gia=num(r.donGia); out.push({ngay:r.ngayNhap, ct:r.hoaDon, doiTac:r.ncc, ma:r.ma, ten:(items[r.ma]||{}).ten||'', gia, bq, cl:gia-bq, tl:bq?(gia-bq)/bq:0}); }); }
-  else { const src=state.sales.filter(r=>!r._new && r.ma && num(r.sl)>0 && num(r.doanhSo)>0 && inK(r.ngay)); const acc={}; src.forEach(r=>(acc[r.ma]=acc[r.ma]||[]).push(num(r.doanhSo)/num(r.sl)));
-    src.forEach(r=>{ const a=acc[r.ma]; if (a.length<2) return; const bq=sum(a)/a.length, gia=num(r.doanhSo)/num(r.sl); out.push({ngay:r.ngay, ct:'', doiTac:'', ma:r.ma, ten:(items[r.ma]||{}).ten||'', gia, bq, cl:gia-bq, tl:bq?(gia-bq)/bq:0}); }); }
+  const out=[]; const items=itemMap(); const ref=priceRef(kind);
+  (kind==='mua'?state.purchases:state.sales).forEach(r=>{ if (r._new || !r.ma || !inK(pxDate(kind,r))) return; const x=priceDiff(kind, ref, r); if (!x || x.n<2) return;
+    out.push({ngay:pxDate(kind,r), ct:kind==='mua'?r.hoaDon:'', doiTac:kind==='mua'?r.ncc:'', ma:r.ma, ten:(items[r.ma]||{}).ten||'', gia:x.gia, bq:x.bq, cl:x.cl, tl:x.tl}); });
   return out;
 }
 const RISK0 = [
-  {k:'giamua', t:'Số dòng mua có đơn giá lệch bất thường so với bình quân tháng', dir:'≥', cb:1, cao:5, fmt:'n0', f:p=>priceDevRows('mua', d=>kyOf(d)===p.ky).filter(x=>Math.abs(x.tl)>=devCb('mua')).length},
-  {k:'giaban', t:'Số dòng bán có đơn giá lệch bất thường so với bình quân tháng', dir:'≥', cb:1, cao:5, fmt:'n0', f:p=>priceDevRows('ban', d=>kyOf(d)===p.ky).filter(x=>Math.abs(x.tl)>=devCb('ban')).length},
+  {k:'giamua', t:'Số dòng mua có đơn giá lệch bất thường so với bình quân năm', dir:'≥', cb:1, cao:5, fmt:'n0', f:p=>priceDevRows('mua', d=>kyOf(d)===p.ky).filter(x=>Math.abs(x.tl)>=devCb('mua')).length},
+  {k:'giaban', t:'Số dòng bán có đơn giá lệch bất thường so với bình quân năm', dir:'≥', cb:1, cao:5, fmt:'n0', f:p=>priceDevRows('ban', d=>kyOf(d)===p.ky).filter(x=>Math.abs(x.tl)>=devCb('ban')).length},
   {k:'sxban', t:'Tỷ lệ SL sản xuất / SL bán (thành phẩm)', dir:'≥', cb:1.15, cao:1.30, fmt:'p', f:p=>{ const ban=sum(p.sales,s=>num(s.sl)); return ban?p.slSX/ban:null; }},
   {k:'tonTP', t:'Số ngày tồn thành phẩm (tồn cuối ÷ bán BQ ngày)', dir:'≥', cb:45, cao:60, fmt:'n1', f:p=>{ const tp=p.nxt.filter(x=>x.nhom==='Thành phẩm'); const ton=sum(tp,x=>Math.max(0,x.closeSL)), bq=sum(tp,x=>x.bq||0); return bq?ton/bq:(ton>0?999:null); }},
   {k:'cp627', t:'Chi phí 622 + 627 / đơn vị sản xuất (đ)', dir:'≥', cb:3500, cao:5000, fmt:'n0', f:p=>p.slSX?(p.sum622+p.sum627)/p.slSX:null},

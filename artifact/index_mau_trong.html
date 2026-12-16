@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Phần mềm Giá thành – [TÊN CÔNG TY]</title>
+<meta name="claude:search" content="Phần mềm tính giá thành sản xuất cho doanh nghiệp chế biến thực phẩm: nhập danh mục, định mức, mua bán, lệnh sản xuất, rồi tính giá thành, nhập – xuất – tồn và cân đối nguyên vật liệu. Giao diện bảng kiểu Excel với menu bên trái, lọc cột và xuất file Excel. Còn gọi là phần mềm giá thành, kế toán chi phí sản xuất.">
 <script type="application/json" id="seed">{}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
@@ -538,14 +539,24 @@ function hideBusy(){ if(busyEl){ busyEl.remove(); busyEl=null; } }
 function runCalcStatus(){ if (!recalcPending) return; recalcPending=false; runCalc(); }
 function runCalc(){
   if (editRow) return guardEdit(runCalc);
-  const y0 = curYear(), m0 = selKy && !isRange(selKy) && selKy.length===7 ? selKy.slice(5,7) : 'ALL';
-  modal(`<h3>▶ Tính giá thành</h3><div class="small mut">Chọn kỳ cần tính. Phần mềm chạy tuần tự từng tháng từ kỳ bắt đầu (${esc(fmtKy(state.settings.startKy)||'–')}) đến kỳ đã chọn, kiểm tra giá xuất kho, rồi hiển thị kết quả của kỳ đó.</div>
-  <div class="bar" style="margin-top:12px"><label>Tháng <select id="rcM"><option value="ALL" ${m0==='ALL'?'selected':''}>Cả năm (từng tháng)</option>${Array.from({length:12},(_,i)=>{const mm=String(i+1).padStart(2,'0');return `<option value="${mm}" ${mm===m0?'selected':''}>Tháng ${i+1}</option>`;}).join('')}</select></label><span class="pill">Năm làm việc: <b>${y0}</b> (đổi tại Tổng quan)</span></div>
-  <div class="bar" style="margin-top:10px"><label id="rcResetWrap"><input type="checkbox" id="rcReset"> <b>Đề xuất lại từ đầu</b> – từ tháng này trở về sau: xóa mẻ PM đã xếp, sửa tay mẻ, lệnh thêm (PM hoặc thêm tay) và toàn bộ Cân đối NVL (kể cả nhập tay), rồi chạy lại đề xuất</label></div>
+  const y0 = curYear(); /* tính từng tháng: chọn tháng nào tính tháng đó (các tháng trước chỉ chạy lại để lấy tồn đầu kỳ) */
+  const lastK = [...new Set(state.orders.map(o=>kyOf(o.ngayXuatNVL||'')))].filter(k=>k.startsWith(y0+'-')).sort().pop();
+  const m0 = selKy && !isRange(selKy) && selKy.length===7 && selKy.startsWith(y0+'-') ? selKy.slice(5,7) : (lastK ? lastK.slice(5,7) : String(new Date().getMonth()+1).padStart(2,'0'));
+  modal(`<h3>▶ Tính giá thành</h3>
+  <div class="bar" style="margin-top:8px;align-items:center;gap:8px"><label>Tháng <select id="rcM" style="min-width:220px"><option value="ALL" ${m0==='ALL'?'selected':''}>Cả năm (chỉ tính, không đề xuất)</option>${Array.from({length:12},(_,i)=>{const mm=String(i+1).padStart(2,'0');return `<option value="${mm}" ${mm===m0?'selected':''}>Tháng ${i+1}${isLocked(`${y0}-${mm}`)?' 🔒':''}</option>`;}).join('')}</select></label><span class="pill" title="Đổi năm làm việc tại Tổng quan">Năm <b>${y0}</b></span></div>
+  <div class="bar" style="margin-top:10px"><label id="rcResetWrap" title="Từ tháng này đến hết tháng 12 cùng năm tài chính: xóa mẻ PM đã xếp, sửa tay mẻ, lệnh thêm (PM hoặc thêm tay) và toàn bộ Cân đối NVL (kể cả nhập tay), rồi chạy lại đề xuất"><input type="checkbox" id="rcReset"> <b>Đề xuất lại từ đầu</b></label></div>
+  <div class="small mut" id="rcInfo" style="margin-top:6px"></div>
   <div style="text-align:right;margin-top:12px"><button class="btn" id="mc">Hủy</button> <button class="btn p" id="rcGo">Tính</button></div>`);
-  const updReset = () => { const mm=$('#rcM').value; const w=$('#rcResetWrap'); if (mm==='ALL' || isLocked(`${y0}-${mm}`)) { w.style.display='none'; $('#rcReset').checked=false; } else w.style.display=''; }; $('#rcM').onchange=updReset; updReset();
+  $('#modal .in').style.maxWidth='480px';
+  // Trạng thái tháng: đã khóa / đã đề xuất / chưa đề xuất + công suất (tổng SL sản xuất theo lệnh = Σ mẻ × SL TP/mẻ)
+  const rcInfo = mm => { const inK = mm==='ALL' ? (d=>(d||'').startsWith(y0+'-')) : (d=>kyOf(d||'')===`${y0}-${mm}`); const os=state.orders.filter(o=>inK(o.ngayXuatNVL||o.ngaySX)); const it=itemMap();
+    if (!os.length) return 'Chưa có lệnh sản xuất';
+    const sl=sum(os,o=>(num(o.soMeKH)+num(o.dieuChinhMe))*bomInfo(o.maTP,o.loaiDM||'DM').slTP); const us=[...new Set(os.map(o=>(it[o.maTP]||{}).dvt||''))]; const dv=us.length===1&&us[0]?' '+us[0]:'';
+    const st = mm==='ALL' ? 'Cả năm – chỉ tính, không đề xuất' : isLocked(`${y0}-${mm}`) ? '🔒 Đã khóa' : (os.some(o=>num(o.dcPM)||(!num(o.soMeKH) && /Đề xuất/.test(o.ghiChu||''))) ? 'Đã đề xuất' : 'Chưa đề xuất');
+    return `${st} · Công suất ${fmtN(sl,0)}${dv}`; };
+  const updReset = () => { const mm=$('#rcM').value; const w=$('#rcResetWrap'); if (mm==='ALL' || isLocked(`${y0}-${mm}`)) { w.style.display='none'; $('#rcReset').checked=false; } else w.style.display=''; $('#rcInfo').textContent=rcInfo(mm); }; $('#rcM').onchange=updReset; updReset();
   $('#mc').onclick=()=>closeModal();
-  $('#rcGo').onclick=()=>{ const mm=$('#rcM').value, yy=y0; const reset=$('#rcReset').checked && mm!=='ALL'; closeModal(); selKy = mm==='ALL' ? yy : `${yy}-${mm}`; if (reset) { const r=undoCore(selKy); toast(`Từ ${fmtKy(selKy)} trở về sau: về lệnh kế hoạch gốc (${r.ords} lệnh), xóa ${r.created} lệnh thêm, ${r.adj} dòng cân đối NVL – tính lần lượt các tháng sau`, 7000); changed(); } runCalcFor(); };
+  $('#rcGo').onclick=()=>{ const mm=$('#rcM').value, yy=y0; const reset=$('#rcReset').checked && mm!=='ALL'; closeModal(); selKy = mm==='ALL' ? yy : `${yy}-${mm}`; if (reset) { const r=undoCore(selKy); toast(`Từ ${fmtKy(selKy)} đến 12/${yy}: về lệnh kế hoạch gốc (${r.ords} lệnh), xóa ${r.created} lệnh thêm, ${r.adj} dòng cân đối NVL – tính lại tháng ${fmtKy(selKy)}`, 7000); changed(); } runCalcFor(); };
 }
 function runCalcFor(){
   const kys=periodList(); const target = selKy; const tEnd = isRange(target) ? rangeOf(target).to.slice(0,7) : (target.length===4 ? target+'-12' : target); const upto = kys.filter(k=>k<=tEnd);
@@ -583,7 +594,7 @@ function showCalcResult(c, ms, log){ log=log||{steps:[]};
       return !am.length ? `<div>${ok()}</div>` : (a1.length?`<div>${bad(`${a1.length} mã âm trong tháng`)} ${li(a1)}</div>`:'') + (a2.length?`<div style="margin-top:6px">${bad(`${a2.length} mã âm từ tháng trước`)} <span class="small mut">– chuyển kho / cân đối ở tháng trước</span> ${li(a2)}</div>`:''); })()}
   </div>
   <div style="text-align:right;margin-top:8px">${pp.mv?`<button class="btn" id="rsUn" title="Trả các phiếu đã chuyển ngày nhập kho về ngày nhập gốc">↩ Bỏ chuyển kho (${pp.mv})</button> `:''}${(pp.dc||pp.tr) && selKy.length===7 && !isLocked(selKy)?`<button class="btn ${pp.tr?'btn-pend':'btn-done'}" id="rsTr" ${pp.tr?'':'disabled'} title="Bước 1: lùi ngày nhập kho phiếu mua tháng sau về tháng đang âm">${pp.tr?'① 📅 Chuyển ngày nhập kho':'① ✓ Không còn phiếu chuyển kho'}</button> <button class="btn ${pp.dc?'btn-pend':'btn-done'}" id="rsAdj" ${pp.dc?'':'disabled'} title="Bước 2: giảm tiêu hao NVL ở các lệnh làm tồn âm (theo số hiện tại)">${pp.dc?'② ⚙ Cân đối NVL':'② ✓ Không còn NVL âm'}</button> `:''}<button class="btn" id="rsGoLT">Lệnh SX thực tế</button> <button class="btn ${pp.dc||pp.tr?'':'p'}" id="mclose">Đóng</button></div>`);
-  $('#mclose').onclick=()=>{ closeModal(); }; if ($('#rsUn')) $('#rsUn').onclick=()=>{ closeModal(); const k=selKy; undoTransferDialog(d=>kyOf(d)===k, ()=>runCalcFor()); }; if ($('#rsTr')) $('#rsTr').onclick=()=>{ closeModal(); transferDialog(selKy, ()=>runCalcFor()); }; if ($('#rsAdj')) $('#rsAdj').onclick=()=>{ closeModal(); balanceDialog(selKy, ()=>runCalcFor()); }; $('#rsGoLT').onclick=()=>{ closeModal(); goView('lsxtt'); render(); };
+  $('#mclose').onclick=()=>{ closeModal(); }; if ($('#rsUn')) $('#rsUn').onclick=()=>{ closeModal(); undoTransferDialog(selKy, ()=>runCalcFor()); }; if ($('#rsTr')) $('#rsTr').onclick=()=>{ closeModal(); transferDialog(selKy, ()=>runCalcFor()); }; if ($('#rsAdj')) $('#rsAdj').onclick=()=>{ closeModal(); balanceDialog(selKy, ()=>runCalcFor()); }; $('#rsGoLT').onclick=()=>{ closeModal(); goView('lsxtt'); render(); };
 }
 function calcStatHtml(){ return (calcDirty ? '<span style="color:#fcd34d">⚠ Dữ liệu đã thay đổi – chưa tính</span><br>' : '') + (lastCalc ? `Tính lần cuối ${lastCalc.at.toLocaleTimeString('vi-VN')} · ${lastCalc.n} kỳ · ${lastCalc.ms} ms` : 'Chưa tính'); }
 function lockedList(){ return (state.settings.locked||[]).slice().sort(); }
@@ -1014,17 +1025,28 @@ function table(cols, rows, opts={}){
 function devCfg(kind){ const d=(state.settings.dev||{})[kind]||{}; return { cb: d.cb!=null ? num(d.cb) : (num(state.settings.devCb)>0 ? num(state.settings.devCb) : 0.10), cao: d.cao!=null ? num(d.cao) : (num(state.settings.devCao)>0 ? num(state.settings.devCao) : 0.20) }; }
 function devCb(kind){ return devCfg(kind||'mua').cb; }
 function devCao(kind){ return devCfg(kind||'mua').cao; }
+// Đơn giá dùng để so sánh: = Thành tiền (Doanh số) ÷ Số lượng; bỏ dòng có SL ≤ 0 hoặc thành tiền ≤ 0 (trả hàng, khuyến mãi, chưa có giá).
+// Mua hàng xếp kỳ theo NGÀY HÓA ĐƠN (chưa có thì lấy ngày nhập kho); bán hàng theo ngày hóa đơn.
+// Giá bình quân để so = bình quân gia quyền CẢ NĂM của cùng mã: Σ thành tiền ÷ Σ số lượng các dòng hợp lệ trong năm.
+function pxDate(kind,r){ return kind==='mua' ? (r.ngayMua||r.ngayNhap||'') : (r.ngay||''); }
+function pxTT(kind,r){ return kind==='mua' ? (num(r.tt) || num(r.sl)*num(r.donGia)) : num(r.doanhSo); }
+function pxVal(kind,r){ const sl=num(r.sl), tt=pxTT(kind,r); return (sl>0 && tt>0) ? tt/sl : 0; }
+function priceRef(kind){
+  const acc={}; (kind==='mua'?state.purchases:state.sales).forEach(r=>{ if (r._new || !r.ma || !pxVal(kind,r)) return; const d=pxDate(kind,r); if (!d) return;
+    const a=acc[d.slice(0,4)+'|'+r.ma]||(acc[d.slice(0,4)+'|'+r.ma]={sl:0,tt:0,n:0}); a.sl+=num(r.sl); a.tt+=pxTT(kind,r); a.n++; });
+  return r=>{ const d=pxDate(kind,r), a=d && acc[d.slice(0,4)+'|'+r.ma]; return a && a.sl ? {bq:a.tt/a.sl, n:a.n} : null; };
+}
+// Chênh lệch = Đơn giá dòng − Giá BQ năm; Tỷ lệ = Chênh lệch ÷ Giá BQ năm (dương = cao hơn bình quân, âm = thấp hơn)
+function priceDiff(kind, ref, r){ const g=pxVal(kind,r), x=g && ref(r); return x && x.bq ? {gia:g, bq:x.bq, n:x.n, cl:g-x.bq, tl:(g-x.bq)/x.bq} : null; }
 function priceDevRows(kind, inK){
-  const out=[]; const items=itemMap();
-  if (kind==='mua') { const src=state.purchases.filter(r=>!r._new && r.ma && num(r.donGia)>0 && inK(r.ngayNhap)); const acc={}; src.forEach(r=>(acc[r.ma]=acc[r.ma]||[]).push(num(r.donGia)));
-    src.forEach(r=>{ const a=acc[r.ma]; if (a.length<2) return; const bq=sum(a)/a.length, gia=num(r.donGia); out.push({ngay:r.ngayNhap, ct:r.hoaDon, doiTac:r.ncc, ma:r.ma, ten:(items[r.ma]||{}).ten||'', gia, bq, cl:gia-bq, tl:bq?(gia-bq)/bq:0}); }); }
-  else { const src=state.sales.filter(r=>!r._new && r.ma && num(r.sl)>0 && num(r.doanhSo)>0 && inK(r.ngay)); const acc={}; src.forEach(r=>(acc[r.ma]=acc[r.ma]||[]).push(num(r.doanhSo)/num(r.sl)));
-    src.forEach(r=>{ const a=acc[r.ma]; if (a.length<2) return; const bq=sum(a)/a.length, gia=num(r.doanhSo)/num(r.sl); out.push({ngay:r.ngay, ct:'', doiTac:'', ma:r.ma, ten:(items[r.ma]||{}).ten||'', gia, bq, cl:gia-bq, tl:bq?(gia-bq)/bq:0}); }); }
+  const out=[]; const items=itemMap(); const ref=priceRef(kind);
+  (kind==='mua'?state.purchases:state.sales).forEach(r=>{ if (r._new || !r.ma || !inK(pxDate(kind,r))) return; const x=priceDiff(kind, ref, r); if (!x || x.n<2) return;
+    out.push({ngay:pxDate(kind,r), ct:kind==='mua'?r.hoaDon:'', doiTac:kind==='mua'?r.ncc:'', ma:r.ma, ten:(items[r.ma]||{}).ten||'', gia:x.gia, bq:x.bq, cl:x.cl, tl:x.tl}); });
   return out;
 }
 const RISK0 = [
-  {k:'giamua', t:'Số dòng mua có đơn giá lệch bất thường so với bình quân tháng', dir:'≥', cb:1, cao:5, fmt:'n0', f:p=>priceDevRows('mua', d=>kyOf(d)===p.ky).filter(x=>Math.abs(x.tl)>=devCb('mua')).length},
-  {k:'giaban', t:'Số dòng bán có đơn giá lệch bất thường so với bình quân tháng', dir:'≥', cb:1, cao:5, fmt:'n0', f:p=>priceDevRows('ban', d=>kyOf(d)===p.ky).filter(x=>Math.abs(x.tl)>=devCb('ban')).length},
+  {k:'giamua', t:'Số dòng mua có đơn giá lệch bất thường so với bình quân năm', dir:'≥', cb:1, cao:5, fmt:'n0', f:p=>priceDevRows('mua', d=>kyOf(d)===p.ky).filter(x=>Math.abs(x.tl)>=devCb('mua')).length},
+  {k:'giaban', t:'Số dòng bán có đơn giá lệch bất thường so với bình quân năm', dir:'≥', cb:1, cao:5, fmt:'n0', f:p=>priceDevRows('ban', d=>kyOf(d)===p.ky).filter(x=>Math.abs(x.tl)>=devCb('ban')).length},
   {k:'sxban', t:'Tỷ lệ SL sản xuất / SL bán (thành phẩm)', dir:'≥', cb:1.15, cao:1.30, fmt:'p', f:p=>{ const ban=sum(p.sales,s=>num(s.sl)); return ban?p.slSX/ban:null; }},
   {k:'tonTP', t:'Số ngày tồn thành phẩm (tồn cuối ÷ bán BQ ngày)', dir:'≥', cb:45, cao:60, fmt:'n1', f:p=>{ const tp=p.nxt.filter(x=>x.nhom==='Thành phẩm'); const ton=sum(tp,x=>Math.max(0,x.closeSL)), bq=sum(tp,x=>x.bq||0); return bq?ton/bq:(ton>0?999:null); }},
   {k:'cp627', t:'Chi phí 622 + 627 / đơn vị sản xuất (đ)', dir:'≥', cb:3500, cao:5000, fmt:'n0', f:p=>p.slSX?(p.sum622+p.sum627)/p.slSX:null},
@@ -1280,7 +1302,7 @@ function ctExport(p){
 }
 function vGiaThanh(m){
   const p=P(); if(!p) return noData(m); const IM=itemMap();
-  const tab = m.dataset.tab||'lenh';
+  const tab = m.dataset.tab==='ct' ? 'ct' : 'tp'; m.dataset.tab=tab; /* chỉ còn 2 tab: Theo thành phẩm, Chi tiết */
   let body='';
   if (tab==='tp') body = tpSummaryTable(p);
   else if (tab==='ct') body = table(ctCols(p).map(c=>({t:c.t, n:c.n, d:c.d===1?undefined:c.d, sum:c.sum, f:c.f, fmt:c.pct?fmtP:(c.d===1?(v=>fmtD(v)):undefined)})), p.lines.filter(x=>matchSearch(search,[x.maLenh,x.maVT,x.maTP,(IM[x.maVT]||{}).ten,(IM[x.maTP]||{}).ten,dTxt(x.ngaySX),dTxt(x.ngayXuatNVL)])), {total:true});
@@ -1290,21 +1312,19 @@ function vGiaThanh(m){
   else body = table([
     {t:'Mã lệnh',f:x=>x.maLenh},{t:'Tháng SX',f:x=>x.ngaySX?String(+x.ngaySX.slice(5,7)):''},{t:'Ngày nhập kho TP',f:x=>fmtD(x.ngaySX)},{t:'Mã TP',f:x=>x.maTP},{t:'Tên thành phẩm',f:x=>(IM[x.maTP]||{}).ten||''},{t:'ĐVT TP',f:x=>(IM[x.maTP]||{}).dvt||''},{t:'Loại ĐM',f:x=>x.loaiDM},{t:'Tổng loại NVL',n:1,f:x=>x.nLoai},{t:'SL sản xuất',n:1,d:2,f:x=>x.slTH},{t:'Tỷ lệ hao hụt',n:1,f:x=>x.haoHut,fmt:v=>v?fmtP(v):''},{t:'Tháng xuất VT',f:x=>x.ngayXuatNVL?String(+x.ngayXuatNVL.slice(5,7)):''},{t:'Ngày xuất kho NVL',f:x=>fmtD(x.ngayXuatNVL)},{t:'Mã VT',f:x=>x.maVT+(x.thayThe?' (thay thế)':'')},{t:'Tên vật tư',f:x=>(IM[x.maVT]||{}).ten||''},{t:'ĐVT',f:x=>(IM[x.maVT]||{}).dvt||''},{t:'Định mức/mẻ',n:1,d:4,f:x=>x.dm},{t:'Số lần SX',n:1,d:2,f:x=>x.soMe},{t:'SL theo ĐM',n:1,d:2,f:x=>x.slDM},{t:'Điều chỉnh',n:1,d:2,f:x=>x.dc},{t:'Tổng SL xuất',n:1,d:2,f:x=>x.tong},{t:'Đơn giá',n:1,f:x=>x.dg},{t:'Thành tiền',n:1,f:x=>x.tt,sum:1},{t:'NVL tồn cuối ngày',n:1,d:2,f:x=>x.tonNgay},{t:'621',n:1,f:x=>x.tt,sum:1},{t:'622',n:1,f:x=>x.c622,sum:1},{t:'627',n:1,f:x=>x.c627,sum:1},{t:'154',n:1,f:x=>x.c154,sum:1}
   ], p.lines.filter(x=>matchSearch(search,[x.maLenh,x.maVT,x.maTP,(IM[x.maVT]||{}).ten,(IM[x.maTP]||{}).ten,dTxt(x.ngaySX),dTxt(x.ngayXuatNVL),x.loaiDM])), {total:true});
-  m.innerHTML = head(`Giá thành ${isRange(selKy)||selKy.length===4?'':'tháng '}${fmtKy(selKy)}`, `<button class="btn" id="xl">${IC('xlOut')}Xuất Excel</button>`) +
-  `<div class="tabs"><button data-t="lenh" class="${tab==='lenh'?'act':''}">Theo lệnh sản xuất</button><button data-t="nvl" class="${tab==='nvl'?'act':''}">Nhật ký xuất vật tư</button><button data-t="tp" class="${tab==='tp'?'act':''}">Theo thành phẩm</button><button data-t="ct" class="${tab==='ct'?'act':''}">Chi tiết</button></div>
+  m.innerHTML = head(`Giá thành ${isRange(selKy)||selKy.length===4?'':'tháng '}${fmtKy(selKy)}`, `<button class="btn d" id="gtDel" title="Xóa chuyển kho / cân đối NVL / lệnh sản xuất của một tháng để tính lại">${IC('trash')}Xóa dữ liệu</button><button class="btn" id="xl">${IC('xlOut')}Xuất Excel</button>`) +
+  `<div class="tabs"><button data-t="tp" class="${tab==='tp'?'act':''}">Theo thành phẩm</button><button data-t="ct" class="${tab==='ct'?'act':''}">Chi tiết</button></div>
   <div class="bar">${tab!=='tp'?`<input type="text" id="q" placeholder="Lọc theo lệnh / mã" value="${esc(search)}">`:''}</div>` + body;
   bindKy(); m.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>guardEdit(()=>{ m.dataset.tab=b.dataset.t; render(); }));
   if ($('#q')) bindSearch();
   if (tab==='lenh') m.querySelectorAll('tbody tr[data-i]').forEach(tr=>tr.onclick=()=>orderDetail(p.orders[+tr.dataset.i]));
+  $('#gtDel').onclick=()=>guardEdit(()=>deleteCalcDialog());
   $('#xl').onclick=()=>{
     if (typeof XLSX==='undefined') return toast('Thư viện Excel chưa tải được');
     const wb = XLSX.utils.book_new();
     if (tab==='ct') { XLSX.utils.book_append_sheet(wb, ctExport(p), 'ChiTiet'); saveWb(wb, `GiaThanh_ChiTiet_${selKy}.xlsx`); return; }
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(p.orders.map(x=>({'Mã lệnh':x.maLenh,'Tháng SX':x.ngaySX?+x.ngaySX.slice(5,7):'','Ngày nhập kho TP':x.ngaySX,'Mã TP':x.maTP,'Tên thành phẩm':(IM[x.maTP]||{}).ten||'','ĐVT':(IM[x.maTP]||{}).dvt||'','Loại ĐM':x.loaiDM,'Tổng loại NVL':x.lines.length,'Số mẻ':x.soMe,'SL sản xuất':x.slTH,'621':x.c621,'622':x.c622,'627':x.c627,'154':x.c154,'Giá thành/đv':x.slTH?x.c154/x.slTH:0,'Kiểm tra':x.status}))), 'TheoLenh');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(p.lines.map(x=>({'Mã lệnh':x.maLenh,'Tháng SX':x.ngaySX?+x.ngaySX.slice(5,7):'','Ngày nhập kho TP':x.ngaySX,'Mã TP':x.maTP,'Tên thành phẩm':(IM[x.maTP]||{}).ten||'','ĐVT TP':(IM[x.maTP]||{}).dvt||'','Loại ĐM':x.loaiDM,'Tổng loại NVL':x.nLoai,'SL sản xuất':x.slTH,'Tỷ lệ hao hụt':x.haoHut,'Tháng xuất VT':x.ngayXuatNVL?+x.ngayXuatNVL.slice(5,7):'','Ngày xuất kho NVL':x.ngayXuatNVL,'Mã VT':x.maVT,'Tên vật tư':(IM[x.maVT]||{}).ten||'','ĐVT':(IM[x.maVT]||{}).dvt||'','Định mức/mẻ':x.dm,'Số lần SX':x.soMe,'SL theo ĐM':x.slDM,'Điều chỉnh':x.dc,'Tổng SL xuất':x.tong,'Đơn giá':x.dg,'Thành tiền':x.tt,'NVL tồn cuối ngày':x.tonNgay,'621':x.tt,'622':x.c622,'627':x.c627,'154':x.c154}))), 'XuatVatTu');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(tpSummary(p).map(x=>({'Mã TP':x.ma,'Tên':x.ten,'SL SX':x.sl,'621':x.c621,'622':x.c622,'627':x.c627,'154':x.c154,'Giá thành/đv':x.gtdv,'Giá vốn BQ':x.gv,'SL bán':x.slBan,'Doanh số':x.ds,'Giá bán BQ':x.gb,'Lãi gộp':x.lai,'Tỷ lệ lãi':x.tl}))), 'TheoTP');
-    XLSX.utils.book_append_sheet(wb, ctExport(p), 'ChiTiet');
-    saveWb(wb, `GiaThanh_${selKy}.xlsx`);
+    saveWb(wb, `GiaThanh_TheoTP_${selKy}.xlsx`);
   };
 }
 function orderDetail(o){
@@ -1320,6 +1340,48 @@ function orderDetail(o){
   $('#adjAdd').onclick=()=>{ if (isLocked(kyOf(o.ngayXuatNVL))) return toast('Kỳ đã khóa – mở khóa để điều chỉnh'); const sl=num($('#adjSL').value); if(!sl) return toast('Nhập số lượng điều chỉnh'); state.adjustments.push({_id:uid(), maLenh:o.maLenh, maVT:$('#adjVT').value, dieuChinh:sl, lyDo:$('#adjLy').value}); changed(); const p=P(); const no=p.orders.find(x=>x.maLenh===o.maLenh); orderDetail(no); };
   document.querySelectorAll('#adjList [data-del]').forEach(b=>b.onclick=()=>{ state.adjustments = state.adjustments.filter(a=>a._id!==b.dataset.del); changed(); const p=P(); orderDetail(p.orders.find(x=>x.maLenh===o.maLenh)); });
   $('#mclose').onclick=()=>{ closeModal(); render(); };
+}
+
+// ---- Xóa dữ liệu tính giá thành: chuyển kho / cân đối NVL / lệnh sản xuất của một tháng (hoặc tháng đó và các tháng sau) ----
+function deleteCalcDialog(){
+  const kys=[...new Set([...allKys(), ...state.orders.map(o=>kyOf(o.ngayXuatNVL||'')).filter(Boolean)])].sort();
+  if (!kys.length) return toast('Chưa có dữ liệu để xóa');
+  const f={k: (selKy && selKy.length===7 && kys.includes(selKy)) ? selKy : kys[kys.length-1], mode:'sau', tr:false, cd:false, ls:false};
+  const sets=()=>{ const inK=k=>!!k && (f.mode==='sau' ? k>=f.k : k===f.k) && !isLocked(k); const om={}; state.orders.forEach(o=>om[o.maLenh]=o);
+    const tr=movedRows(d=>inK(kyOf(d||'')), 'moi');
+    const ls=state.orders.filter(o=>inK(kyOf(o.ngayXuatNVL||'')));
+    const cd=state.adjustments.filter(a=>inK(kyOf(((om[a.maLenh]||{}).ngayXuatNVL)||a.ngaySX||'')));
+    const lk=kys.filter(k=>(f.mode==='sau' ? k>=f.k : k===f.k) && isLocked(k));
+    return {tr, ls, cd, lk}; };
+  const draw=()=>{ const s=sets(); const all=f.tr&&f.cd&&f.ls; const any=f.tr||f.cd||f.ls;
+    modal(`<h3>${IC('trash')} Xóa dữ liệu tính giá thành</h3>
+    <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:4px 0 12px"><label>Tháng <select id="dlK">${kys.map(k=>`<option value="${k}" ${k===f.k?'selected':''}>Tháng ${+k.slice(5,7)}/${k.slice(0,4)}${isLocked(k)?' 🔒':''}</option>`).join('')}</select></label>
+      <label><input type="radio" name="dlM" value="sau" ${f.mode==='sau'?'checked':''}> Tháng này và các tháng sau</label><label><input type="radio" name="dlM" value="chi" ${f.mode==='chi'?'checked':''}> Chỉ tháng này</label></div>
+    <div style="display:grid;gap:8px">
+      <label title="Trả phiếu về ngày nhập kho gốc"><input type="checkbox" id="dlTr" ${f.tr?'checked':''}> <b>Xóa chuyển kho</b> <span class="mut">(${s.tr.length} phiếu)</span></label>
+      <label title="Kể cả dòng nhập tay"><input type="checkbox" id="dlCd" ${f.cd?'checked':''}> <b>Xóa cân đối NVL</b> <span class="mut">(${s.cd.length} dòng)</span></label>
+      <label title="Kể cả lệnh kế hoạch đã nhập; cân đối NVL của các lệnh này bị xóa theo"><input type="checkbox" id="dlLs" ${f.ls?'checked':''}> <b>Xóa lệnh sản xuất</b> <span class="mut">(${s.ls.length} lệnh)</span></label>
+      <div style="border-top:1px solid var(--line,#e5e7eb);padding-top:8px"><label><input type="checkbox" id="dlAll" ${all?'checked':''}> <b>Xóa toàn bộ</b></label></div>
+    </div>
+    ${s.lk.length?`<div class="small mut" style="margin-top:8px">🔒 Bỏ qua tháng đã khóa: ${s.lk.map(k=>fmtKy(k)).join(', ')}</div>`:''}
+    <div style="text-align:right;margin-top:14px"><button class="btn" id="dlX">Hủy</button> <button class="btn d" id="dlGo" ${any?'':'disabled'}>Xóa</button></div>`);
+    $('#modal .in').style.maxWidth='560px';
+    $('#dlX').onclick=()=>closeModal();
+    $('#dlK').onchange=e=>{ f.k=e.target.value; draw(); };
+    document.querySelectorAll('input[name="dlM"]').forEach(r=>r.onchange=()=>{ f.mode=r.value; draw(); });
+    $('#dlTr').onchange=e=>{ f.tr=e.target.checked; draw(); }; $('#dlCd').onchange=e=>{ f.cd=e.target.checked; draw(); }; $('#dlLs').onchange=e=>{ f.ls=e.target.checked; draw(); };
+    $('#dlAll').onchange=e=>{ f.tr=f.cd=f.ls=e.target.checked; draw(); };
+    $('#dlGo').onclick=()=>{ const s=sets(); const codes=new Set(f.ls?s.ls.map(o=>o.maLenh):[]); const cdDel=new Set([...(f.cd?s.cd:[]), ...state.adjustments.filter(a=>codes.has(a.maLenh))]);
+      const parts=[f.tr?`${s.tr.length} phiếu chuyển kho (trả về ngày nhập gốc)`:'', cdDel.size?`${cdDel.size} dòng cân đối NVL`:'', f.ls?`${s.ls.length} lệnh sản xuất`:''].filter(Boolean);
+      if (!parts.length) return toast('Không có dữ liệu nào để xóa');
+      const pham=f.mode==='sau'?`từ tháng ${fmtKy(f.k)} trở về sau`:`tháng ${fmtKy(f.k)}`;
+      confirmBox(`Xóa dữ liệu ${pham}:<br>• ${parts.join('<br>• ')}<br><span class="small mut">Không hoàn tác được – nên sao lưu (.json) trước ở Thiết lập & sao lưu nếu cần giữ lại.</span>`, ()=>{
+        let nT=0; if (f.tr) nT=undoTransfer(s.tr);
+        state.adjustments=state.adjustments.filter(a=>!cdDel.has(a));
+        if (f.ls) { const ids=new Set(s.ls.map(o=>o._id)); state.orders=state.orders.filter(o=>!ids.has(o._id)); }
+        changed(); closeModal(); render(); toast(`Đã xóa ${parts.join(', ')} – bấm ▶ Tính giá thành để tính lại`, 6000); }); };
+  };
+  draw();
 }
 function modal(html){ $('#modal').innerHTML = `<div class="modal"><div class="in">${html}</div></div>`; try { enhanceTables($('#modal')); } catch(e){} $('#modal .modal').onclick=e=>{ if(e.target.classList.contains('modal')) { closeModal(); render(); } }; }
 function closeModal(){ $('#modal').innerHTML=''; }
@@ -1368,7 +1430,7 @@ function priceIssues(p){
   state.purchases.filter(r=>!r._new && r.ma && selHas(r.ngayNhap) && num(r.sl)>0 && !num(r.tt) && !num(r.donGia)).forEach(r=>out.push({ngay:r.ngayNhap, nv:'Mua hàng', ct:r.hoaDon||'', dt:r.ncc||'', ma:r.ma, ten:(it[r.ma]||{}).ten||'', gia:0, cb:'Thiếu đơn giá', note:`Có số lượng ${fmtQ(num(r.sl))} nhưng chưa có đơn giá / thành tiền`, muc:'cao'}));
   [['mua','Mua hàng','Giá mua'],['ban','Bán hàng','Giá bán']].forEach(([k,nv,lb])=>{ const cf=devCfg(k);
     priceDevRows(k, selHas).forEach(x=>{ const lech=x.tl; const a=Math.abs(x.tl); if (a<cf.cb) return;
-      out.push({ngay:x.ngay, nv, ct:x.ct||'', dt:x.doiTac||'', ma:x.ma, ten:x.ten, gia:x.gia, cb:`${lb} ${x.gia>x.bq?'cao':'thấp'}`, note:`${x.gia>x.bq?'Cao':'Thấp'} hơn ${fmtP(Math.abs(lech))} so với giá BQ kỳ ${fmtN(x.bq)}${dv((it[x.ma]||{}).dvt)}`, muc:a>=cf.cao?'cao':'cb'}); }); });
+      out.push({ngay:x.ngay, nv, ct:x.ct||'', dt:x.doiTac||'', ma:x.ma, ten:x.ten, gia:x.gia, cb:`${lb} ${x.gia>x.bq?'cao':'thấp'}`, note:`${x.gia>x.bq?'Cao':'Thấp'} hơn ${fmtP(Math.abs(lech))} so với giá BQ năm ${fmtN(x.bq)}${dv((it[x.ma]||{}).dvt)}`, muc:a>=cf.cao?'cao':'cb'}); }); });
   state.sales.filter(r=>!r._new && r.ma && selHas(r.ngay) && num(r.sl)>0 && !num(r.doanhSo)).forEach(r=>out.push({ngay:r.ngay, nv:'Bán hàng', ct:'', dt:'', ma:r.ma, ten:(it[r.ma]||{}).ten||'', gia:0, cb:'Doanh số = 0', note:`Bán ${fmtQ(num(r.sl))} ${(it[r.ma]||{}).dvt||''} nhưng doanh số bằng 0`, muc:'cao'}));
   (p?p.sales:[]).filter(x=>x.gv>0 && x.gb>0 && x.gb<x.gv).forEach(x=>out.push({ngay:x.ngay, nv:'Bán hàng', ct:'', dt:'', ma:x.ma, ten:(it[x.ma]||{}).ten||'', gia:x.gb, cb:'Bán dưới giá vốn', note:`Giá vốn ${fmtN(x.gv)} – lỗ ${fmtN(x.gv-x.gb)}${dv((it[x.ma]||{}).dvt)}`, muc:'cao'}));
   return out.sort((a,b)=>(a.ngay||'').localeCompare(b.ngay||'')||a.ma.localeCompare(b.ma));
@@ -1465,13 +1527,41 @@ function vCanhBao(m){
 }
 // ---- Năm ----
 function vNam(m){
-  const c=calc(); const y=curYear();
-  const rows = Array.from({length:12},(_,i)=>{ const ky=`${y}-${String(i+1).padStart(2,'0')}`; const p=c.periods[ky]; return {ky, slSX:p?p.slSX:0, s154:p?p.sum154:0, ds:p?p.doanhSo:0, lai:p?p.lai:0, ton:p?p.tonCuoi:0, lenh:p?p.orders.length:0, has:!!p}; });
-  m.innerHTML = head(`Hiệu quả năm ${y}`, `<button class="btn" id="xl">${IC('xlOut')}Xuất Excel</button>`) + '' +
-  table([{t:'Tháng',f:x=>fmtKy(x.ky)},{t:'Số lệnh',n:1,f:x=>x.lenh,sum:1},{t:'SL sản xuất',n:1,d:2,f:x=>x.slSX,sum:1},{t:'Giá trị SX 154',n:1,f:x=>x.s154,sum:1},{t:'Doanh số bán',n:1,f:x=>x.ds,sum:1},{t:'Tổng lãi gộp',n:1,f:x=>x.lai,sum:1},{t:'Biên LN',n:1,f:x=>x.ds?x.lai/x.ds:0,fmt:fmtP},{t:'Tồn cuối kho',n:1,f:x=>x.ton}], rows, {total:true});
-  bindKy(); $('#xl').onclick=()=>exportDomTable(m.querySelector('.tw table'), `TongHop_${y}.xlsx`, 'Nam');
+  const c=calc(); const y=curYear(); const tab = m.dataset.tab==='c154' ? 'c154' : 'thang'; m.dataset.tab=tab;
+  const kys = Array.from({length:12},(_,i)=>`${y}-${String(i+1).padStart(2,'0')}`);
+  const tabs = `<div class="tabs"><button data-t="thang" class="${tab==='thang'?'act':''}">Theo tháng</button><button data-t="c154" class="${tab==='c154'?'act':''}">Tổng hợp 154 theo tháng</button></div>`;
+  let body='';
+  if (tab==='thang') {
+    const rows = kys.map(ky=>{ const p=c.periods[ky]; return {ky, slSX:p?p.slSX:0, s154:p?p.sum154:0, ds:p?p.doanhSo:0, lai:p?p.lai:0, ton:p?p.tonCuoi:0, lenh:p?p.orders.length:0, has:!!p}; });
+    body = table([{t:'Tháng',f:x=>fmtKy(x.ky)},{t:'Số lệnh',n:1,f:x=>x.lenh,sum:1},{t:'SL sản xuất',n:1,d:2,f:x=>x.slSX,sum:1},{t:'Giá trị SX 154',n:1,f:x=>x.s154,sum:1},{t:'Doanh số bán',n:1,f:x=>x.ds,sum:1},{t:'Tổng lãi gộp',n:1,f:x=>x.lai,sum:1},{t:'Biên LN',n:1,f:x=>x.ds?x.lai/x.ds:0,fmt:fmtP},{t:'Tồn cuối kho',n:1,f:x=>x.ton}], rows, {total:true});
+  } else {
+    // Tổng hợp TK 154 theo tháng: dở dang đầu kỳ + chi phí phát sinh (621 + 622 + 627) − dở dang cuối kỳ = giá thành thành phẩm nhập kho.
+    // Phần mềm tính giá thành theo lệnh hoàn thành trong tháng nên không có sản phẩm dở dang (đầu kỳ / cuối kỳ = 0).
+    const P = kys.map(k=>{ const p=c.periods[k]; return p && (p.orders.length || p.sum621) ? p : null; });
+    const v = f => P.map(p=>p?f(p):null);
+    const R = [
+      {t:'CP SXKD dở dang đầu kỳ (154)', v:v(p=>0), sum:'first'},
+      {t:'CP NVL trực tiếp (621)', v:v(p=>p.sum621)},
+      {t:'CP nhân công trực tiếp (622)', v:v(p=>p.sum622)},
+      {t:'CP sản xuất chung (627)', v:v(p=>p.sum627)},
+      {t:'Tổng chi phí phát sinh trong kỳ', v:v(p=>p.sum621+p.sum622+p.sum627), b:1},
+      {t:'CP SXKD dở dang cuối kỳ (154)', v:v(p=>0), sum:'last'},
+      {t:'Giá thành thành phẩm nhập kho (154 → 155)', v:v(p=>p.sum154), b:1},
+      {t:'Sản lượng nhập kho', v:v(p=>p.slSX), d:2},
+      {t:'Giá thành bình quân / đơn vị', v:v(p=>p.slSX?p.sum154/p.slSX:0), avg:1},
+      {t:'Số lệnh sản xuất', v:v(p=>p.orders.length)},
+      {t:'Kiểm tra chênh lệch (phải bằng 0)', v:v(p=>Math.round(p.sum621+p.sum622+p.sum627-p.sum154))},
+    ];
+    const yr = r => { const xs=r.v.filter(x=>x!=null); if (!xs.length) return null; if (r.sum==='first') return xs[0]; if (r.sum==='last') return xs[xs.length-1]; if (r.avg) { const sl=sum(P.filter(Boolean),p=>p.slSX); return sl?sum(P.filter(Boolean),p=>p.sum154)/sl:0; } return sum(xs); };
+    const cell = (x,d,b) => x==null ? '<td class="n"></td>' : `<td class="n ${x<0?'neg':''}" ${b?'style="font-weight:600"':''}>${esc(fmtN(x,d||0))}</td>`;
+    body = `<div class="tw"><table><thead><tr><th style="min-width:330px">Chỉ tiêu</th>${kys.map((k,i)=>`<th class="n">T${i+1}</th>`).join('')}<th class="n">Cả năm</th></tr></thead><tbody>
+      ${R.map(r=>`<tr><td ${r.b?'style="font-weight:600"':''}>${esc(r.t)}</td>${r.v.map(x=>cell(x,r.d,r.b)).join('')}${cell(yr(r),r.d,1)}</tr>`).join('')}
+    </tbody></table></div><div class="small mut" style="margin-top:6px">Giá thành tính theo lệnh sản xuất hoàn thành trong tháng nên không có sản phẩm dở dang. Tháng trống = chưa có lệnh sản xuất.</div>`;
+  }
+  m.innerHTML = head(`Tổng hợp năm ${y}`, `<button class="btn" id="xl">${IC('xlOut')}Xuất Excel</button>`) + tabs + body;
+  bindKy(); m.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ m.dataset.tab=b.dataset.t; render(); });
+  $('#xl').onclick=()=>exportDomTable(m.querySelector('.tw table'), tab==='c154' ? `TongHop154_${y}.xlsx` : `TongHop_${y}.xlsx`, tab==='c154' ? 'TongHop154' : 'Nam');
 }
-
 // ---- Lưới nhập liệu ----
 const GRID = {
   cal:{t:'Lịch nghỉ sản xuất / nghỉ chờ việc / tăng ca', cols:[{k:'ngay',t:'Ngày',d:1},{k:'loai',t:'Loại',sel:CAL_TYPES},{k:'ghiChu',t:'Lý do / ghi chú',w:300}], sortKey:r=>r.ngay||'9999', noKy:true, req:['ngay','loai'], unique:'ngay', after:{ngay:['Thứ']}, extra:()=>({'Thứ':r=>thuOf(r.ngay)})},
@@ -1481,17 +1571,17 @@ const GRID = {
     canDel:r=>{ if (SYS_GROUPS.includes(r.ma)) return `Nhóm ${r.ma} là nhóm hệ thống – không xóa được`; const n=state.items.filter(i=>i.nhom===r.ma).length; return n ? `Nhóm ${r.ma} đang dùng cho ${n} mã hàng – chuyển các mã sang nhóm khác trước khi xóa` : ''; }},
   items:{t:'Danh mục hàng hóa', cols:[{k:'ma',t:'Mã'},{k:'ten',t:'Tên hàng',w:260},{k:'nhom',t:'Nhóm hàng',get sel(){ return groupCodes(); }},{k:'dvt',t:'ĐVT'},{k:'kho',t:'Kho'}], key:'ma', sortKey:r=>r.ma, noKy:true, req:['ma','ten','nhom','dvt','kho'], unique:'ma',
     extra:()=>{ const tp=new Set(state.bom.map(b=>b.maTP)); const nv=new Set(); state.bom.forEach(b=>{ if(b.maNVL) nv.add(b.maNVL); if(b.maThayThe) nv.add(b.maThayThe); }); state.subs.forEach(s=>{ if(s.maNVL) nv.add(s.maNVL); if(s.maThayThe) nv.add(s.maThayThe); }); return {'Có định mức':r=>{ if(!r.ma) return ''; return r.nhom==='Thành phẩm' ? (tp.has(r.ma)?'Có':'⚠ Chưa') : (nv.has(r.ma)?'Có':'Chưa dùng'); }}; }},
-  bom:{t:'Định mức nguyên vật liệu', freeze:3, cols:[{k:'loai',t:'Loại ĐM'},{k:'maTP',t:'Mã TP'},{k:'maNVL',t:'Mã NVL'},{k:'slTP',t:'SL TP/lần',n:1},{k:'slNVL',t:'SL NVL/lần',n:1},{k:'lanNgay',t:'Lần/ngày',n:1},{k:'haoHut',t:'Hao hụt %',n:1},{k:'tuNgay',t:'Hiệu lực từ',d:1},{k:'denNgay',t:'Hiệu lực đến',d:1},{k:'ghiChu',t:'Ghi chú'}], sortKey:r=>(r.maTP||'')+'|'+(r.loai||'')+'|'+String(1e12-Math.round(num(r.slNVL)*1e4)).padStart(13,'0')+'|'+(r.maNVL||'')+(r.tuNgay||''), noKy:true, req:['loai','maTP','maNVL','slTP','slNVL'], codes:['maTP','maNVL'], after:{maTP:['Tên TP'], maNVL:['Tên NVL','Nhóm'], denNgay:['Trạng thái']},
+  bom:{t:'Định mức nguyên vật liệu', freeze:3, cols:[{k:'loai',t:'Loại ĐM'},{k:'maTP',t:'Mã TP'},{k:'maNVL',t:'Mã NVL'},{k:'slTP',t:'SL TP/lần',n:1},{k:'slNVL',t:'SL NVL/lần',n:1},{k:'lanNgay',t:'Lần/ngày',n:1},{k:'haoHut',t:'Hao hụt %',n:1},{k:'tuNgay',t:'Hiệu lực từ',d:1},{k:'denNgay',t:'Hiệu lực đến',d:1},{k:'ghiChu',t:'Ghi chú'}], sortKey:r=>(r.maTP||'')+'|'+(r.loai||'')+'|'+String(1e12-Math.round(num(r.slNVL)*1e4)).padStart(13,'0')+'|'+(r.maNVL||'')+(r.tuNgay||''), noKy:true, req:['loai','maTP','maNVL','slTP','slNVL'], codes:['maTP','maNVL'], after:{maTP:['Tên TP'], maNVL:['Tên NVL','ĐVT','Nhóm'], denNgay:['Trạng thái']},
     rowBtn: r => `<button class="btn s" data-ins="${r._id}" title="Thêm một NVL mới cho thành phẩm này, chen ngay tại đây">+ NVL</button>`,
-    extra:()=>{ const it=itemMap(); const pe=periodEnd(); return {'Tên TP':r=>(it[r.maTP]||{}).ten||'', 'Tên NVL':r=>(it[r.maNVL]||{}).ten||(r.maNVL?'⚠ thiếu mã':''), 'Nhóm':r=>(it[r.maNVL]||{}).nhom||'', 'Trạng thái':r=> (r.denNgay && r.denNgay<pe) ? `Hết hiệu lực từ ${fmtD(r.denNgay)}` : (r.tuNgay && r.tuNgay>pe ? `Áp dụng từ ${fmtD(r.tuNgay)}` : 'Đang áp dụng')}; }},
-  subs:{t:'NVL thay thế theo thời kỳ', cols:[{k:'maTP',t:'Mã TP (trống = mọi TP)'},{k:'maNVL',t:'Mã NVL gốc'},{k:'maThayThe',t:'Mã NVL thay thế'},{k:'tuNgay',t:'Từ ngày',d:1},{k:'denNgay',t:'Đến ngày',d:1},{k:'tyLe',t:'Tỷ lệ TT',n:1},{k:'ghiChu',t:'Ghi chú'}], sortKey:r=>r.maNVL+r.tuNgay, noKy:true, req:['maNVL','maThayThe'], codes:['maTP','maNVL','maThayThe'], after:{maNVL:['Tên NVL gốc'], maThayThe:['Tên NVL thay thế'], tyLe:['Cách áp dụng','Hiệu lực tại kỳ đang chọn']},
-    extra:()=>{ const it=itemMap(); const k0 = isRange(selKy)?rangeOf(selKy).from:(selKy.length===4 ? selKy+'-01-01' : selKy+'-01'); const k1 = periodEnd(); return {'Tên NVL gốc':r=>(it[r.maNVL]||{}).ten||(r.maNVL?'⚠ thiếu mã':''), 'Tên NVL thay thế':r=>(it[r.maThayThe]||{}).ten||(r.maThayThe?'⚠ thiếu mã':''), 'Cách áp dụng':r=>{ let rr=num(r.tyLe); if(rr>1) rr/=100; return (!rr||rr>=1) ? 'Thay toàn bộ' : `Gốc ${fmtP(1-rr)} + thay thế ${fmtP(rr)}`; }, 'Hiệu lực tại kỳ đang chọn':r=>{ if(!r.tuNgay) return 'Không tự đổi – ghi bằng Cân đối NVL'; const den=r.denNgay||'9999-12-31'; return (r.tuNgay<=k1 && den>=k0) ? 'Đang áp dụng' : (r.tuNgay>k1 ? 'Chưa đến' : 'Đã hết'); }}; }},
+    extra:()=>{ const it=itemMap(); const pe=periodEnd(); return {'Tên TP':r=>(it[r.maTP]||{}).ten||'', 'Tên NVL':r=>(it[r.maNVL]||{}).ten||(r.maNVL?'⚠ thiếu mã':''), 'ĐVT':r=>(it[r.maNVL]||{}).dvt||'', 'Nhóm':r=>(it[r.maNVL]||{}).nhom||'', 'Trạng thái':r=> (r.denNgay && r.denNgay<pe) ? `Hết hiệu lực từ ${fmtD(r.denNgay)}` : (r.tuNgay && r.tuNgay>pe ? `Áp dụng từ ${fmtD(r.tuNgay)}` : 'Đang áp dụng')}; }},
+  subs:{t:'NVL thay thế theo thời kỳ', cols:[{k:'maTP',t:'Mã TP (trống = mọi TP)'},{k:'maNVL',t:'Mã NVL gốc'},{k:'maThayThe',t:'Mã NVL thay thế'},{k:'tuNgay',t:'Từ ngày',d:1},{k:'denNgay',t:'Đến ngày',d:1},{k:'tyLe',t:'Tỷ lệ TT',n:1},{k:'ghiChu',t:'Ghi chú'}], sortKey:r=>r.maNVL+r.tuNgay, noKy:true, req:['maNVL','maThayThe'], codes:['maTP','maNVL','maThayThe'], after:{maNVL:['Tên NVL gốc','ĐVT gốc'], maThayThe:['Tên NVL thay thế','ĐVT thay thế'], tyLe:['Cách áp dụng','Hiệu lực tại kỳ đang chọn']},
+    extra:()=>{ const it=itemMap(); const k0 = isRange(selKy)?rangeOf(selKy).from:(selKy.length===4 ? selKy+'-01-01' : selKy+'-01'); const k1 = periodEnd(); return {'Tên NVL gốc':r=>(it[r.maNVL]||{}).ten||(r.maNVL?'⚠ thiếu mã':''), 'Tên NVL thay thế':r=>(it[r.maThayThe]||{}).ten||(r.maThayThe?'⚠ thiếu mã':''), 'ĐVT gốc':r=>(it[r.maNVL]||{}).dvt||'', 'ĐVT thay thế':r=>(it[r.maThayThe]||{}).dvt||'', 'Cách áp dụng':r=>{ let rr=num(r.tyLe); if(rr>1) rr/=100; return (!rr||rr>=1) ? 'Thay toàn bộ' : `Gốc ${fmtP(1-rr)} + thay thế ${fmtP(rr)}`; }, 'Hiệu lực tại kỳ đang chọn':r=>{ if(!r.tuNgay) return 'Không tự đổi – ghi bằng Cân đối NVL'; const den=r.denNgay||'9999-12-31'; return (r.tuNgay<=k1 && den>=k0) ? 'Đang áp dụng' : (r.tuNgay>k1 ? 'Chưa đến' : 'Đã hết'); }}; }},
   caps:{t:'Năng lực sản xuất theo thời kỳ', cols:[{k:'maTP',t:'Mã TP'},{k:'tuNgay',t:'Từ ngày',d:1},{k:'denNgay',t:'Đến ngày',d:1},{k:'lanNgay',t:'Mẻ/ngày',n:1},{k:'meThang',t:'Tổng mẻ tối đa/tháng',n:1},{k:'ghiChu',t:'Ghi chú'}], sortKey:r=>r.maTP+r.tuNgay, noKy:true, req:['maTP','tuNgay','lanNgay'], codes:['maTP'], after:{maTP:['Tên TP','Mặc định (Định mức)']},
     extra:()=>{ const it=itemMap(); return {'Tên TP':r=>(it[r.maTP]||{}).ten||(r.maTP?'⚠ thiếu mã':''), 'Mặc định (Định mức)':r=>{ const rows=bomFor(r.maTP,'DM'); return rows.length?`${fmtQ(num(rows[0].lanNgay))} mẻ/ngày`:'chưa có ĐM'; }, 'Hiệu lực':r=>{ if(!r.tuNgay) return '⚠ thiếu Từ ngày'; const k0 = isRange(selKy)?rangeOf(selKy).from:(selKy.length===4 ? selKy+'-01-01' : selKy+'-01'); const k1 = periodEnd(); const den=r.denNgay||'9999-12-31'; return (r.tuNgay<=k1 && den>=k0) ? 'Đang áp dụng' : (r.tuNgay>k1 ? 'Chưa đến' : 'Đã hết'); }}; }},
   purchases:{t:'Mua hàng & Bán hàng', cols:[{k:'ngayNhap',t:'Ngày nhập kho',d:1},{k:'ngayMua',t:'Ngày hóa đơn',d:1},{k:'mauSo',t:'Mẫu số HĐ'},{k:'kyHieu',t:'Ký hiệu HĐ'},{k:'hoaDon',t:'Hóa đơn'},{k:'maNCC',t:'Mã NCC'},{k:'ncc',t:'Nhà cung cấp',w:220},{k:'ma',t:'Mã hàng'},{k:'kho',t:'Kho'},{k:'sl',t:'Số lượng',n:1},{k:'donGia',t:'Đơn giá',n:1},{k:'tt',t:'Thành tiền',n:1},{k:'thueSuat',t:'Thuế suất GTGT (%)'},{k:'tienThue',t:'Tiền thuế GTGT',n:1},{k:'ghiChu',t:'Ghi chú'}], sortKey:r=>r.ngayNhap+r.hoaDon, kyf:'ngayNhap', onEdit:(r,k)=>{ if (k==='thueSuat') r.thueSuat=String(r.thueSuat??'').replace('%','').trim(); if ((k==='thueSuat'||k==='tt') && hasTS(r)) r.tienThue=Math.round(num(r.tt)*num(r.thueSuat)/100); }, after:{ma:['Tên hàng','ĐVT'], tienThue:['Mua hàng chưa HĐ','Chênh lệch ĐG mua','Tỷ lệ'], ghiChu:['Kiểm tra']}, req:['ngayNhap','ngayMua','ma','kho','sl','tt'], codes:['ma'], sumCols:['tt','tienThue'],
     rowBtn:r=>num(r.sl)>0 ? `<button class="btn s" data-split="${r._id}" title="Tách dòng khi một hóa đơn mà hàng về nhiều đợt">✂ Tách</button>` : '',
-    extra:()=>{ const it=itemMap(); const acc={}; state.purchases.filter(r=>selHas(r.ngayNhap) && num(r.donGia)).forEach(r=>{ const a=acc[r.ma]||(acc[r.ma]={s:0,n:0}); a.s+=num(r.donGia); a.n++; }); const avg=ma=>acc[ma]?acc[ma].s/acc[ma].n:0; const grpAll={}, grpMv={}; state.purchases.forEach(r=>{ if (r.hoaDon) { const k=`${r.hoaDon}|${r.ncc}|${r.ma}`; grpAll[k]=(grpAll[k]||0)+1; if (r.nkGoc) grpMv[k]=(grpMv[k]||0)+1; } });
-      return {'Tên hàng':r=>(it[r.ma]||{}).ten||(r.ma?'⚠ thiếu mã':''), 'ĐVT':r=>(it[r.ma]||{}).dvt||'', 'Chênh lệch ĐG mua':r=>num(r.donGia)?fmtN(avg(r.ma)-num(r.donGia)):'', 'Tỷ lệ':r=>num(r.donGia)?fmtP((avg(r.ma)-num(r.donGia))/num(r.donGia)):'', 'Mua hàng chưa HĐ':r=>{ /* chỉ ghi khi phiếu đã được chuyển ngày nhập kho / tách dòng (có ngày nhập kho gốc) */ const k=`${r.hoaDon}|${r.ncc}|${r.ma}`; if (r.nkGoc) return (r.hoaDon && (grpAll[k]||0)>(grpMv[k]||0)) ? 'x - '+r.hoaDon : 'x'; if (r.hoaDon && (grpMv[k]||0)>0) return r.hoaDon; return ''; }, 'Kiểm tra':r=>!r.ma?'Thiếu mã':(!it[r.ma]?'Chưa có trong danh mục':(!num(r.sl)||!num(r.tt)?'Thiếu dữ liệu':'Hợp lệ'))}; }, onEdit:(r,k)=>{ if (k==='sl'||k==='donGia') { if (num(r.donGia)) r.tt = round(num(r.sl)*num(r.donGia),0); } else if (k==='tt' && num(r.sl)) r.donGia = num(r.tt)/num(r.sl); if (k==='ngayNhap' && !r.ngayMua) r.ngayMua=r.ngayNhap; }},
+    extra:()=>{ const it=itemMap(); const ref=priceRef('mua'); const grpAll={}, grpMv={}; state.purchases.forEach(r=>{ if (r.hoaDon) { const k=`${r.hoaDon}|${r.ncc}|${r.ma}`; grpAll[k]=(grpAll[k]||0)+1; if (r.nkGoc) grpMv[k]=(grpMv[k]||0)+1; } });
+      return {'Tên hàng':r=>(it[r.ma]||{}).ten||(r.ma?'⚠ thiếu mã':''), 'ĐVT':r=>(it[r.ma]||{}).dvt||'', 'Chênh lệch ĐG mua':r=>{ const x=priceDiff('mua',ref,r); return x?fmtN(x.cl):''; }, 'Tỷ lệ':r=>{ const x=priceDiff('mua',ref,r); return x?fmtP(x.tl):''; }, 'Mua hàng chưa HĐ':r=>{ /* chỉ ghi khi phiếu đã được chuyển ngày nhập kho / tách dòng (có ngày nhập kho gốc) */ const k=`${r.hoaDon}|${r.ncc}|${r.ma}`; if (r.nkGoc) return (r.hoaDon && (grpAll[k]||0)>(grpMv[k]||0)) ? 'x - '+r.hoaDon : 'x'; if (r.hoaDon && (grpMv[k]||0)>0) return r.hoaDon; return ''; }, 'Kiểm tra':r=>!r.ma?'Thiếu mã':(!it[r.ma]?'Chưa có trong danh mục':(!num(r.sl)||!num(r.tt)?'Thiếu dữ liệu':'Hợp lệ'))}; }, onEdit:(r,k)=>{ if (k==='sl'||k==='donGia') { if (num(r.donGia)) r.tt = round(num(r.sl)*num(r.donGia),0); } else if (k==='tt' && num(r.sl)) r.donGia = num(r.tt)/num(r.sl); if (k==='ngayNhap' && !r.ngayMua) r.ngayMua=r.ngayNhap; }},
   orders:{t:'Lệnh sản xuất (kế hoạch)', cols:[{k:'ngayXuatNVL',t:'Ngày xuất NVL',d:1},{k:'maTP',t:'Mã TP'},{k:'loaiDM',t:'Loại ĐM'},{k:'soMeKH',t:'Mẻ kế hoạch',n:1},{k:'ghiChu',t:'Ghi chú'}], sortKey:r=>r.ngayXuatNVL+r.maLenh, kyf:'ngayXuatNVL', before:{ngayXuatNVL:['Mã lệnh']}, after:{ngayXuatNVL:['Ngày SX'], maTP:['Tên TP'], soMeKH:['SL/mẻ','SL kế hoạch']}, req:['ngayXuatNVL','maTP'], codes:['maTP'], sumCols:['soMeKH'], sumExtra:['SL kế hoạch'],
     extra:p=>{ const it=itemMap(); const om={}; if(p) p.orders.forEach(o=>om[o.maLenh]=o); return {'Mã lệnh':r=>r.maLenh||'(tự sinh khi lưu)', 'Ngày SX':r=>fmtD(r.ngayXuatNVL||r.ngaySX), 'Tên TP':r=>(it[r.maTP]||{}).ten||'', 'SL/mẻ':r=>fmtQ(bomInfo(r.maTP,r.loaiDM).slTP), 'SL kế hoạch':r=>fmtQ(num(r.soMeKH)*bomInfo(r.maTP,r.loaiDM).slTP), 'Trạng thái':r=>om[r.maLenh]?om[r.maLenh].status:(selHas(r.ngayXuatNVL)?'chưa tính':'kỳ khác')}; },
     onEdit:(r,k)=>{ if (r.ngayXuatNVL) r.ngaySX=r.ngayXuatNVL; if (!r.loaiDM) r.loaiDM='DM'; if (!r.maLenh && r.ngaySX) r.maLenh = genMaLenh(r.ngaySX); }},
@@ -1504,8 +1594,8 @@ const GRID = {
     extra:p=>{ const it=itemMap(); return {'Số chứng từ':r=>r.maPhieu||'(tự sinh khi lưu)', 'Tên VT':r=>(it[r.maVT]||{}).ten||'', 'ĐVT':r=>(it[r.maVT]||{}).dvt||'', 'Đơn giá':r=>p?fmtN(p.giaVon[r.maVT]||0):'', 'Thành tiền':r=>p?fmtN((p.giaVon[r.maVT]||0)*num(r.sl)):''}; }},
   sales:{t:'Mua hàng & Bán hàng', cols:[{k:'ngay',t:'Ngày hóa đơn',d:1},{k:'ma',t:'Mã hàng'},{k:'kho',t:'Kho'},{k:'sl',t:'Số lượng',n:1},{k:'doanhSo',t:'Doanh số',n:1},{k:'ghiChu',t:'Ghi chú'}], sortKey:r=>r.ngay+r.ma, kyf:'ngay', after:{ma:['Tên hàng','ĐVT'], sl:['Đơn giá bán'], doanhSo:['Chênh lệch ĐG bán','Giá vốn','Giá vốn hàng bán','Lãi gộp','Tỷ lệ lãi'], ghiChu:['Kiểm tra']}, req:['ngay','ma','kho','sl','doanhSo'], codes:['ma'], sumCols:['sl','doanhSo'], sumExtra:['Giá vốn hàng bán','Lãi gộp'],
     onEdit:(r,k)=>{ r.donGia = num(r.sl) ? round(num(r.doanhSo)/num(r.sl),2) : 0; },
-    extra:p=>{ const it=itemMap(); const acc={}, dup={}; state.sales.filter(r=>selHas(r.ngay)).forEach(r=>{ if (num(r.sl)) { const a=acc[r.ma]||(acc[r.ma]={s:0,n:0}); a.s+=num(r.doanhSo)/num(r.sl); a.n++; } const k=r.ngay+'|'+r.ma; dup[k]=(dup[k]||0)+1; }); const avg=ma=>acc[ma]?acc[ma].s/acc[ma].n:0;
-      return {'Tên hàng':r=>(it[r.ma]||{}).ten||(r.ma?'⚠ thiếu mã':''), 'ĐVT':r=>(it[r.ma]||{}).dvt||'', 'Đơn giá bán':r=>num(r.sl)?fmtN(num(r.doanhSo)/num(r.sl)):'', 'Chênh lệch ĐG bán':r=>{ const g=num(r.sl)?num(r.doanhSo)/num(r.sl):0; return g?fmtP((avg(r.ma)-g)/g):''; }, 'Kiểm tra':r=>(!r.ngay||!r.ma||!num(r.sl)||!num(r.doanhSo))?'Thiếu dữ liệu':(!it[r.ma]?'Chưa có trong danh mục':(dup[r.ngay+'|'+r.ma]>1?'Trùng ngày–mã':'Hợp lệ')), 'Giá vốn':r=>p?fmtN(p.giaVon[r.ma]||0):'', 'Giá vốn hàng bán':r=>p?fmtN(num(r.sl)*(p.giaVon[r.ma]||0)):'', 'Lãi gộp':r=>p?fmtN(num(r.doanhSo)-num(r.sl)*(p.giaVon[r.ma]||0)):'', 'Tỷ lệ lãi':r=>(p&&num(r.doanhSo))?fmtP((num(r.doanhSo)-num(r.sl)*(p.giaVon[r.ma]||0))/num(r.doanhSo)):''}; }},
+    extra:p=>{ const it=itemMap(); const ref=priceRef('ban'), dup={}; state.sales.filter(r=>selHas(r.ngay)).forEach(r=>{ const k=r.ngay+'|'+r.ma; dup[k]=(dup[k]||0)+1; });
+      return {'Tên hàng':r=>(it[r.ma]||{}).ten||(r.ma?'⚠ thiếu mã':''), 'ĐVT':r=>(it[r.ma]||{}).dvt||'', 'Đơn giá bán':r=>num(r.sl)?fmtN(num(r.doanhSo)/num(r.sl)):'', 'Chênh lệch ĐG bán':r=>{ const x=priceDiff('ban',ref,r); return x?fmtP(x.tl):''; }, 'Kiểm tra':r=>(!r.ngay||!r.ma||!num(r.sl)||!num(r.doanhSo))?'Thiếu dữ liệu':(!it[r.ma]?'Chưa có trong danh mục':(dup[r.ngay+'|'+r.ma]>1?'Trùng ngày–mã':'Hợp lệ')), 'Giá vốn':r=>p?fmtN(p.giaVon[r.ma]||0):'', 'Giá vốn hàng bán':r=>p?fmtN(num(r.sl)*(p.giaVon[r.ma]||0)):'', 'Lãi gộp':r=>p?fmtN(num(r.doanhSo)-num(r.sl)*(p.giaVon[r.ma]||0)):'', 'Tỷ lệ lãi':r=>(p&&num(r.doanhSo))?fmtP((num(r.doanhSo)-num(r.sl)*(p.giaVon[r.ma]||0))/num(r.doanhSo)):''}; }},
 };
 function genMaPhieu(ngay){
   const [y,mm,dd]=ngay.split('-'); let n = state.issues.filter(o=>o.ngay===ngay && o.maPhieu).length; let code; do { n++; code=`XC${y}-${mm}.${dd}-${String(n).padStart(2,'0')}`; } while (state.issues.some(o=>o.maPhieu===code)); return code;
@@ -1524,7 +1614,7 @@ function vCalEmbed(host){
 let cdTab = 'lenh';
 const cdTabs = () => `<div class="tabs"><button data-cdt="lenh" class="${cdTab==='lenh'?'act':''}">Cân đối theo lệnh</button><button data-cdt="th" class="${cdTab==='th'?'act':''}">Tổng hợp CĐ theo mặt hàng</button></div>`;
 function bindCd(m){ m.querySelectorAll('[data-cdt]').forEach(b=>b.onclick=()=>guardEdit(()=>{ cdTab=b.dataset.cdt; render(); }));
-  const t=$('#cdT'); if (t) t.onclick=()=>guardEdit(()=>transferDialog()); const b=$('#cdB'); if (b) b.onclick=()=>guardEdit(()=>balanceDialog()); const u=$('#cdU'); if (u) u.onclick=()=>guardEdit(()=>undoTransferDialog(d=>selHas(d))); }
+  const t=$('#cdT'); if (t) t.onclick=()=>guardEdit(()=>transferDialog()); const b=$('#cdB'); if (b) b.onclick=()=>guardEdit(()=>balanceDialog()); const u=$('#cdU'); if (u) u.onclick=()=>guardEdit(()=>undoTransferDialog(selKy)); }
 // Tổng hợp cân đối NVL theo mặt hàng (kỳ đang xem)
 function vCdSum(m){ const g=GRID.adjustments; const it=itemMap(); const c=calcLive(); const om={}; state.orders.forEach(o=>om[o.maLenh]=o);
   const kyR=r=>{ const o=om[r.maLenh]; return o?kyOf(o.ngayXuatNVL):kyOf(r.ngaySX||''); };
@@ -1619,7 +1709,7 @@ function vGrid(ent, host, embed){
   const delRow = id => { const r=state[ent].find(x=>x._id===id); if(!r) return; if (r._new) return cancelRow(id); if (g.canDel) { const er=g.canDel(r); if (er) return toast(er, 5000); } confirmBox(`Xóa dòng này?<br><span class="mut small">${esc(g.cols.map(c=>r[c.k]).filter(Boolean).slice(0,5).join(' · '))}</span>`, ()=>{ state[ent]=state[ent].filter(x=>x._id!==id); if (ent==='orders') state.adjustments = state.adjustments.filter(a=>a.maLenh!==r.maLenh); editRow=null; changed(); render(); }); };
   m.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>guardEdit(()=>delRow(b.dataset.del)));
   { const ci=$('#chkItems'); if (ci) ci.onclick=()=>guardEdit(()=>checkItemsDialog()); }
-  { const t=$('#cdT'); if (t) t.onclick=()=>guardEdit(()=>transferDialog()); const b=$('#cdB'); if (b) b.onclick=()=>guardEdit(()=>balanceDialog()); const u=$('#cdU'); if (u) u.onclick=()=>guardEdit(()=>undoTransferDialog(d=>selHas(d))); }
+  { const t=$('#cdT'); if (t) t.onclick=()=>guardEdit(()=>transferDialog()); const b=$('#cdB'); if (b) b.onclick=()=>guardEdit(()=>balanceDialog()); const u=$('#cdU'); if (u) u.onclick=()=>guardEdit(()=>undoTransferDialog(selKy)); }
   m.querySelectorAll('[data-ck]').forEach(c=>c.onchange=()=>{ if (c.checked) gridSel.add(c.dataset.ck); else gridSel.delete(c.dataset.ck); render(); });
   { const ca=$('#ckAll'); if (ca) ca.onchange=()=>{ const ids=shown.filter(r=>!rowLocked(r)&&!r._new).map(r=>r._id); if (ca.checked) ids.forEach(id=>gridSel.add(id)); else ids.forEach(id=>gridSel.delete(id)); render(); }; }
   { const ds=$('#delSel'); if (ds) ds.onclick=()=>guardEdit(()=>{ const sel=state[ent].filter(r=>gridSel.has(r._id) && !rowLocked(r)); if (!sel.length) return; const blk=g.canDel ? sel.map(r=>g.canDel(r)).filter(Boolean) : []; if (blk.length) return toast(blk[0], 5000);
@@ -2219,7 +2309,7 @@ function vHuongDan(m){
   <tr><td>Sai <b>Danh mục / Số dư đầu kỳ / Định mức</b></td><td>Sửa trực tiếp (Sửa dòng, Nhập Excel chế độ thay thế). Định mức đổi NVL vĩnh viễn: đặt <i>Hiệu lực đến</i> dòng cũ + thêm dòng mới có <i>Hiệu lực từ</i>; đổi tạm thời: bảng NVL thay thế. Rồi Tính giá thành lại (tick <i>Đề xuất lại từ đầu</i> nếu muốn PM xếp lại mẻ).</td></tr>
   <tr><td>Thiếu / sai <b>Mua hàng, Bán hàng, Xuất dùng chung</b></td><td>Bổ sung hoặc sửa dòng ở nhóm 2 (Nhập Excel cùng tháng chọn <i>Thay thế các kỳ có trong tệp</i> để không trùng). Sau đó Tính giá thành lại. Bán hàng không đổi giá thành, chỉ đổi tồn TP, lãi và số liệu đề xuất.</td></tr>
   <tr><td>Sai <b>Lệnh sản xuất kế hoạch</b></td><td>Sửa ở <i>Lệnh sản xuất (kế hoạch)</i>. Vì lệnh thực tế = kế hoạch + điều chỉnh mẻ, nên nếu kỳ đã có mẻ PM xếp, hãy Tính giá thành với <i>Đề xuất lại từ đầu</i> để PM xếp lại trên lệnh kế hoạch đúng.</td></tr>
-  <tr><td>Đã chạy <b>Tính giá thành</b> (PM đã xếp mẻ tăng/giảm) nhưng muốn <b>đề xuất lại</b></td><td>Tick <b>Đề xuất lại từ đầu</b> trong hộp Tính giá thành. PM xóa toàn bộ <b>từ tháng đó trở về sau</b> (tháng chưa khóa): mẻ tăng/giảm (kể cả sửa tay), lệnh do PM/bạn thêm ở Lệnh SX thực tế, mọi dòng Cân đối NVL (kể cả nhập tay) → về đúng lệnh kế hoạch rồi chạy lại 3 bước. Các tháng sau tính lần lượt lại.</td></tr>
+  <tr><td>Đã chạy <b>Tính giá thành</b> (PM đã xếp mẻ tăng/giảm) nhưng muốn <b>đề xuất lại</b></td><td>Tick <b>Đề xuất lại từ đầu</b> trong hộp Tính giá thành. PM xóa toàn bộ <b>từ tháng đó đến hết tháng 12 cùng năm tài chính</b> (tháng chưa khóa): mẻ tăng/giảm (kể cả sửa tay), lệnh do PM/bạn thêm ở Lệnh SX thực tế, mọi dòng Cân đối NVL (kể cả nhập tay) → về đúng lệnh kế hoạch rồi chạy lại 3 bước. Các tháng sau tính lần lượt lại.</td></tr>
   <tr><td>Đã chốt lệnh thực tế, chỉ muốn <b>chỉnh vài lệnh</b></td><td>Sửa cột <i>Điều chỉnh mẻ</i> hoặc thêm lệnh tay ở Lệnh SX thực tế → Tính giá thành lại (không tick Đề xuất lại). PM giữ nguyên lệnh thực tế, chỉ tính lại và lập lại đề xuất NVL.</td></tr>
   <tr><td>Sai <b>Cân đối NVL</b> (đã áp dụng)</td><td>Vào Cân đối NVL: Sửa / Xóa từng dòng (lọc cột Lý do = "Đề xuất PM" để thấy các dòng PM ghi) → Tính giá thành lại; PM lập đề xuất NVL mới ở bước 3 cho phần còn âm. Muốn xóa sạch điều chỉnh của kỳ: Tính giá thành với tick Đề xuất lại từ đầu (lưu ý xóa cả mẻ PM đã xếp).</td></tr>
   <tr><td>Sai <b>Chi phí 622/627</b></td><td>Sửa số tháng đó → Tính giá thành lại. Chỉ ảnh hưởng 622/627/154, không ảnh hưởng mẻ hay NVL.</td></tr>
@@ -2310,13 +2400,13 @@ function vHuongDan(m){
   <li><b>Tháng chưa kết thúc:</b> không chuyển ngày nhập kho, không cân đối, vì NVL âm thường do chưa nhập đủ phiếu mua. Cuối tháng nhập đủ chứng từ rồi tính lại. Tháng đã khóa cũng không được chuyển / cân đối.</li>
   <li><b>Sau khi chuyển ngày / cân đối:</b> số lượng ở Nhập – Xuất – Tồn cập nhật ngay; giá vốn, giá thành và File Misa cập nhật khi vào Giá thành bấm <b>▶ Tính giá thành</b>. Dòng cân đối có thể Sửa / Xóa từng dòng ở Cân đối NVL (lọc cột Lý do = "PM cân đối").</li>
   <li><b>Cách khác:</b> hộp kết quả ▶ Tính giá thành có 2 nút riêng: <b>① 📅 Chuyển ngày nhập kho</b> (làm trước) và <b>② ⚙ Cân đối NVL</b> (làm sau). Mỗi nút mở bảng chi tiết của tháng đó; tick dòng muốn nhận rồi bấm <b>Áp dụng … & tính lại</b>. Đã chuyển kho thì cân đối tính theo số sau chuyển kho; không cần chuyển kho thì bấm thẳng ② – cân đối theo số hiện tại. Đã chuyển kho mà muốn bỏ: bấm <b>↩ Bỏ chuyển kho</b> (có ở bảng kết quả Tính giá thành và menu Cân đối NVL) – phiếu được trả về ngày nhập gốc, phiếu bị tách được gộp lại như cũ.</li>
-  <li><b>Làm lại từ đầu:</b> Tính giá thành với tick <b>Đề xuất lại từ đầu</b> – từ tháng đó trở về sau: xóa toàn bộ Cân đối NVL (kể cả dòng nhập tay), mẻ PM đã xếp, sửa tay mẻ và lệnh thêm. Phiếu đã chuyển ngày nhập kho <i>không</i> tự trả lại – muốn trả lại thì bấm <b>↩ Bỏ chuyển kho</b>.</li>
+  <li><b>Làm lại từ đầu:</b> Tính giá thành với tick <b>Đề xuất lại từ đầu</b> – từ tháng đó đến hết tháng 12 cùng năm tài chính: xóa toàn bộ Cân đối NVL (kể cả dòng nhập tay), mẻ PM đã xếp, sửa tay mẻ và lệnh thêm. Phiếu đã chuyển ngày nhập kho <i>không</i> tự trả lại – muốn trả lại thì bấm <b>↩ Bỏ chuyển kho</b>.</li>
   </ol></div></div>
   <div class="box"><h3>Ngưỡng cảnh báo – cách đặt</h3><div class="small" style="line-height:1.7">
   Vào <b>Cảnh báo & kiểm tra</b> → tab <b>Ngưỡng cảnh báo</b>. Bảng ngưỡng mặc định bị khóa (ô xám); bấm <b>Sửa</b> để mở, sửa số rồi bấm <b>Lưu ngưỡng</b> (hoặc <b>Hủy</b> để giữ số cũ).<br>
   <b>Chỉ tiêu đánh giá rủi ro:</b> mỗi chỉ tiêu có 2 ngưỡng. Giá trị tháng ≥ ngưỡng <i>Cảnh báo</i> thì ô tháng tô vàng nhạt, ≥ ngưỡng <i>Rủi ro cao</i> thì tô đỏ (tab Cảnh báo số liệu). Chỉ tiêu tính theo % thì nhập số phần trăm (ví dụ 115 = 115%).<br>
   Không cần theo dõi chỉ tiêu nào thì bấm thùng rác đỏ cuối dòng – phần mềm hỏi lại rồi xóa và lưu ngay. Muốn dùng lại: bấm Sửa → chọn chỉ tiêu → <b>+ Thêm dòng</b> → Lưu ngưỡng.<br>
-  <b>Ngưỡng đơn giá mua / bán:</b> mỗi dòng mua (bán) được so với đơn giá bình quân của cùng mã hàng trong kỳ đang xem (mã cần có ít nhất 2 dòng). Lệch ≥ ngưỡng Cảnh báo thì đưa vào bảng <i>Đơn giá mua / bán bất thường</i> ở tab Kiểm tra số liệu (Giá mua cao / thấp, Giá bán cao / thấp); lệch ≥ ngưỡng Rủi ro cao thì nhãn tô đỏ. Bảng này cố định 2 dòng Giá mua và Giá bán.<br>
+  <b>Ngưỡng đơn giá mua / bán:</b> đơn giá mỗi dòng = Thành tiền (Doanh số) ÷ Số lượng, so với <b>giá bình quân gia quyền cả năm</b> của cùng mã hàng (Σ thành tiền ÷ Σ số lượng các dòng trong năm; mã cần có ít nhất 2 dòng). Chênh lệch = Đơn giá dòng − Giá BQ năm; Tỷ lệ = Chênh lệch ÷ Giá BQ năm (dương: cao hơn bình quân, âm: thấp hơn). Dòng mua xếp tháng / năm theo <b>Ngày hóa đơn</b>; dòng có số lượng ≤ 0 hoặc thành tiền ≤ 0 (trả hàng, hàng tặng) không đưa vào so sánh. Cột <i>Chênh lệch ĐG mua</i>, <i>Tỷ lệ</i> (tab Mua hàng) và <i>Chênh lệch ĐG bán</i> (tab Bán hàng) dùng cùng công thức. Lệch ≥ ngưỡng Cảnh báo thì đưa vào bảng <i>Đơn giá mua / bán bất thường</i> ở tab Kiểm tra số liệu (Giá mua cao / thấp, Giá bán cao / thấp); lệch ≥ ngưỡng Rủi ro cao thì nhãn tô đỏ. Bảng này cố định 2 dòng Giá mua và Giá bán.<br>
   Ngoài ra bảng đơn giá bất thường luôn báo: <i>Bán dưới giá vốn</i>, <i>Doanh số = 0</i>, <i>Thiếu đơn giá</i> (dòng mua có số lượng nhưng chưa có đơn giá / thành tiền) – không phụ thuộc ngưỡng.<br>
   <b>Trạng thái tồn kho</b> (cột Trạng thái ở Nhập – Xuất – Tồn và bảng Rủi ro tồn kho) dựa trên <i>số ngày còn dùng</i> = tồn cuối ÷ xuất bình quân ngày (ngưỡng cố định, không sửa ở bảng ngưỡng): tồn cuối âm → Âm kho; thành phẩm dưới 7 ngày → Tồn TP thấp, trên 30 ngày → Giảm SX TP; NVL có tồn dưới nhu cầu 5 ngày → Tồn thấp – cần mua; NVL chính (NVLC) trên 90 ngày → quá dư; NVL khác trên 30 ngày → hạn chế mua; nhóm PG / GV / BB trên 180 ngày → rủi ro tồn lâu, trên 365 ngày → quá dư.</div></div>
   <div class="box"><h3>Sang năm mới & mở sổ lại</h3><div class="small" style="line-height:1.7">
@@ -2431,26 +2521,32 @@ function applyTransfer(sel){ let n=0;
     n++; });
   return n; }
 // bỏ chuyển ngày nhập kho: trả phiếu về ngày nhập gốc, dòng tách thì gộp lại vào dòng gốc
-function movedRows(inK){ return state.purchases.filter(r=>r.nkGoc && r.nkGoc!==r.ngayNhap && inK(r.ngayNhap) && !isLocked(kyOf(r.ngayNhap)) && !isLocked(kyOf(r.nkGoc))); }
+function movedRows(inK, by){ return state.purchases.filter(r=>r.nkGoc && r.nkGoc!==r.ngayNhap && inK(by==='goc'?r.nkGoc:r.ngayNhap) && !isLocked(kyOf(r.ngayNhap)) && !isLocked(kyOf(r.nkGoc))); }
+// Khoảng ngày mặc định của một kỳ (tháng / năm / khoảng ngày) cho hộp Bỏ chuyển kho
+function kyRange(k){ if (!k) { const y=workYear(); return {from:y+'-01-01', to:y+'-12-31'}; } if (isRange(k)) return rangeOf(k); if (k.length===4) return {from:k+'-01-01', to:k+'-12-31'}; return {from:k+'-01', to:`${k}-${String(daysInMonth(k)).padStart(2,'0')}`}; }
 function movedOrig(m){ return state.purchases.find(r=>r!==m && !r.nkGoc && r.ma===m.ma && (r.hoaDon||'')===(m.hoaDon||'') && (r.ncc||'')===(m.ncc||'') && r.ngayNhap===m.nkGoc && Math.abs(num(r.donGia)-num(m.donGia))<1e-6); }
 const TR_NOTE=/;?\s*PM chuyển ngày nhập kho từ [0-9/]+(\s*\(tách [^)]*\))?/g;
 function undoTransfer(sel){ let n=0; sel.forEach(m=>{ if (!state.purchases.includes(m)) return; const o=/\(tách /.test(m.ghiChu||'') ? movedOrig(m) : null;
     if (o) { o.sl=round(num(o.sl)+num(m.sl),6); o.tt=num(o.tt)+num(m.tt); o.tienThue=num(o.tienThue)+num(m.tienThue); state.purchases.splice(state.purchases.indexOf(m),1); }
     else { m.ngayNhap=m.nkGoc; delete m.nkGoc; m.ghiChu=(m.ghiChu||'').replace(TR_NOTE,'').replace(/^;\s*/,'').trim(); }
     n++; }); return n; }
-function undoTransferDialog(inK, after){ const rows=movedRows(inK).sort((a,b)=>(a.ngayNhap+a.ma).localeCompare(b.ngayNhap+b.ma)); const on=new Set(rows);
-  const draw=()=>{ const nOn=on.size;
-    modal(`<h3>↩ Bỏ chuyển ngày nhập kho</h3>
-    ${rows.length ? `<div class="tw" style="max-height:56vh"><table id="cdUT"><thead><tr><th class="ckth"><input type="checkbox" id="cdAll" ${nOn===rows.length?'checked':''}></th><th>Mã</th><th>Tên NVL</th><th>Hóa đơn</th><th>Nhà cung cấp</th><th class="n">SL</th><th>Ngày nhập hiện tại → trả về</th><th>Cách làm</th></tr></thead><tbody>
-      ${rows.map((r,i)=>{ const o=/\(tách /.test(r.ghiChu||'')?movedOrig(r):null; return `<tr class="${on.has(r)?'':'mut'}"><td class="ck"><input type="checkbox" data-ci="${i}" ${on.has(r)?'checked':''}></td><td><b>${esc(r.ma)}</b></td><td>${esc((itemMap()[r.ma]||{}).ten||'')}</td><td>${esc(r.hoaDon||'')}</td><td>${esc(r.ncc||'')}</td><td class="n">${fmtQ(num(r.sl))}</td><td>${fmtD(r.ngayNhap)} → <b>${fmtD(r.nkGoc)}</b></td><td>${o?'Gộp lại vào dòng gốc':'Trả cả phiếu về ngày gốc'}</td></tr>`; }).join('')}
-      </tbody></table></div>` : `<div class="box" style="text-align:center;padding:18px"><span class="pill ok" style="font-size:var(--fs);padding:6px 14px">✓ Không có phiếu nào đã chuyển ngày nhập kho</span></div>`}
+function undoTransferDialog(ky, after){ const f=Object.assign({by:'moi'}, kyRange(ky)); let rows=[], on=new Set();
+  const load=()=>{ rows=movedRows(d=>!!d && d>=f.from && d<=f.to, f.by).sort((a,b)=>((f.by==='goc'?a.nkGoc:a.ngayNhap)+a.ma).localeCompare((f.by==='goc'?b.nkGoc:b.ngayNhap)+b.ma)); on=new Set(rows); };
+  const draw=()=>{ const nOn=on.size; const it=itemMap();
+    modal(`<h3>↩ Bỏ chuyển kho</h3>
+    <div class="toolbar" style="flex-wrap:wrap;gap:10px;margin:0 0 10px"><label>Từ ngày <input type="date" id="utFrom" value="${f.from}"></label> <label>Đến ngày <input type="date" id="utTo" value="${f.to}"></label> <label>Lọc theo <select id="utBy"><option value="moi" ${f.by==='moi'?'selected':''}>Ngày nhập kho mới (đã chuyển)</option><option value="goc" ${f.by==='goc'?'selected':''}>Ngày nhập kho gốc</option></select></label> <span class="small mut">${rows.length} dòng đã chuyển</span></div>
+    ${rows.length ? `<div class="tw" style="max-height:52vh"><table id="cdUT"><thead><tr><th class="ckth"><input type="checkbox" id="cdAll" ${nOn===rows.length?'checked':''}></th><th>Mã</th><th>Tên NVL</th><th>ĐVT</th><th>Hóa đơn</th><th>Nhà cung cấp</th><th class="n">SL</th><th>Ngày nhập hiện tại → trả về</th><th>Cách làm</th></tr></thead><tbody>
+      ${rows.map((r,i)=>{ const o=/\(tách /.test(r.ghiChu||'')?movedOrig(r):null; return `<tr class="${on.has(r)?'':'mut'}"><td class="ck"><input type="checkbox" data-ci="${i}" ${on.has(r)?'checked':''}></td><td><b>${esc(r.ma)}</b></td><td>${esc((it[r.ma]||{}).ten||'')}</td><td>${esc((it[r.ma]||{}).dvt||'')}</td><td>${esc(r.hoaDon||'')}</td><td>${esc(r.ncc||'')}</td><td class="n">${fmtQ(num(r.sl))}</td><td>${fmtD(r.ngayNhap)} → <b>${fmtD(r.nkGoc)}</b></td><td>${o?'Gộp lại vào dòng gốc':'Trả cả phiếu về ngày gốc'}</td></tr>`; }).join('')}
+      </tbody></table></div>` : `<div class="box" style="text-align:center;padding:18px"><span class="pill ok" style="font-size:var(--fs);padding:6px 14px">✓ Không có phiếu nào đã chuyển ngày nhập kho trong khoảng ngày này</span></div>`}
     <div style="text-align:right;margin-top:10px"><button class="btn" id="cdX">Đóng</button>${rows.length?` <button class="btn d" id="cdGo" ${nOn?'':'disabled'}>Bỏ chuyển kho ${nOn} dòng${after?' & tính lại':''}</button>`:''}</div>`);
     $('#modal .in').classList.add('wide');
     $('#cdX').onclick=()=>{ closeModal(); render(); };
+    const upd=()=>{ const a=$('#utFrom').value, b=$('#utTo').value; if (!a||!b) return toast('Chọn đủ Từ ngày và Đến ngày'); if (a>b) return toast('Từ ngày phải trước Đến ngày'); f.from=a; f.to=b; f.by=$('#utBy').value; load(); draw(); };
+    $('#utFrom').addEventListener('change', upd); $('#utTo').addEventListener('change', upd); $('#utBy').onchange=upd;
     const all=$('#cdAll'); if (all) all.onchange=()=>{ rows.forEach(r=>all.checked?on.add(r):on.delete(r)); draw(); };
     document.querySelectorAll('#cdUT [data-ci]').forEach(c=>c.onchange=()=>{ const r=rows[+c.dataset.ci]; c.checked?on.add(r):on.delete(r); draw(); });
     const go=$('#cdGo'); if (go) go.onclick=()=>{ const n=undoTransfer(rows.filter(r=>on.has(r))); changed(); closeModal(); if (after) { toast(`Đã bỏ chuyển kho ${n} dòng – đang tính lại…`); after(); return; } render(); toast(`Đã bỏ chuyển kho ${n} dòng – trả phiếu về ngày nhập gốc`, 5000); }; };
-  draw(); }
+  load(); draw(); }
 // đề xuất cân đối theo từng tháng đã kết thúc, chưa khóa
 function balRows(k, a, rows, p){ const why={}; a.analysis.forEach(x=>why[x.ma]=x); const gv={}; ((p&&p.nxt)||[]).forEach(x=>gv[x.ma]=x.gv||0); a.rows.forEach(r=>rows.push({k, ...r, gt:gv[r.maVT]?Math.round(r.deXuat*gv[r.maVT])||0:null, close:(why[r.maVT]||{}).close, why:(why[r.maVT]||{}).why||'', sau:round(r.hienXuat+r.deXuat,6), key:`${k}|${r.maLenh}|${r.maVT}`, on:true})); }
 function buildBalance(only){ const c=calcLive(); const rows=[]; const notEnded=[];
@@ -2592,8 +2688,8 @@ function undoProposal(){
     undoCore(); changed(); render(); toast('Đã hoàn tác – kỳ trở về lệnh kế hoạch gốc');
   });
 }
-// fromK (YYYY-MM): xóa từ tháng đó trở về sau (các tháng chưa khóa); không truyền: chỉ kỳ đang xem
-function undoCore(fromK){ const inKy = fromK ? (o => { const k=kyOf(o.ngayXuatNVL||''); return k>=fromK && !isLocked(k); }) : (o => selHas(o.ngayXuatNVL)); const ords = state.orders.filter(inKy); const codes = new Set(ords.map(o=>o.maLenh)); const created = new Set(ords.filter(o=>!num(o.soMeKH)).map(o=>o._id)); ords.forEach(o=>{ o.dieuChinhMe=0; o.dcPM=0; }); state.orders = state.orders.filter(o=>!created.has(o._id)); const om=new Set(state.orders.map(o=>o.maLenh)); const nA=state.adjustments.length; state.adjustments = state.adjustments.filter(a=>!codes.has(a.maLenh) && !(fromK && !om.has(a.maLenh) && kyOf(a.ngaySX||'')>=fromK && !isLocked(kyOf(a.ngaySX||'')))); return {ords:ords.length, created:created.size, adj:nA-state.adjustments.length}; }
+// fromK (YYYY-MM): xóa từ tháng đó đến hết tháng 12 cùng năm tài chính (các tháng chưa khóa); không truyền: chỉ kỳ đang xem
+function undoCore(fromK){ const toK = fromK ? fromK.slice(0,4)+'-12' : ''; const inFY = k => k>=fromK && k<=toK && !isLocked(k); const inKy = fromK ? (o => inFY(kyOf(o.ngayXuatNVL||''))) : (o => selHas(o.ngayXuatNVL)); const ords = state.orders.filter(inKy); const codes = new Set(ords.map(o=>o.maLenh)); const created = new Set(ords.filter(o=>!num(o.soMeKH)).map(o=>o._id)); ords.forEach(o=>{ o.dieuChinhMe=0; o.dcPM=0; }); state.orders = state.orders.filter(o=>!created.has(o._id)); const om=new Set(state.orders.map(o=>o.maLenh)); const nA=state.adjustments.length; state.adjustments = state.adjustments.filter(a=>!codes.has(a.maLenh) && !(fromK && !om.has(a.maLenh) && inFY(kyOf(a.ngaySX||'')))); return {ords:ords.length, created:created.size, adj:nA-state.adjustments.length}; }
 function proposalDirty(){ const inKy = o => selHas(o.ngayXuatNVL); const ords=state.orders.filter(inKy); return ords.some(o=>num(o.dieuChinhMe)||!num(o.soMeKH)); }
 function nextPlanDate(){ const ds=[...state.orders.map(o=>o.ngaySX), ...state.plan.map(r=>r.ngaySX)].filter(Boolean).sort(); const last = ds.length?ds[ds.length-1]:new Date().toISOString().slice(0,10); const d=new Date(last+'T00:00:00'); d.setDate(d.getDate()+1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 
@@ -2790,7 +2886,9 @@ function aspRate(k, L){ const m=state.settings.aspVatHD||{}; if (k in m) { const
 const isMovedHD = r => r.nkGoc && r.nkGoc!==r.ngayNhap && r.ngayMua && r.ngayNhap<r.ngayMua;
 // Hóa đơn có dòng chuyển ngày nhập kho về trước HĐ (dòng chuyển nằm trong kỳ đang xem): dòng chuyển (x / x - SHĐ) → Mua hàng trong nước "Không kèm hóa đơn", thuế khai ở Nghiệp vụ khác;
 // các dòng còn lại của cùng hóa đơn → Mua hàng trong nước "Nhận kèm hóa đơn" (có thuế). Tổng 2 sheet = giá trị + thuế của tờ hóa đơn.
-function buildASP(){ const it=itemMap(); const keys=[...new Set(aspMoved().map(hdKey))].sort();
+// Mỗi hóa đơn có chuyển ngày nhập kho: phiếu nhập (Mua hàng trong nước) xuất theo tháng của ngày nhập kho;
+// Nghiệp vụ khác (thuế) gộp MỌI phiếu đã chuyển của hóa đơn thành 1 chứng từ NVK, ghi ở tháng của ngày hóa đơn (không lặp lại ở tháng khác).
+function buildASP(){ const it=itemMap(); const keys=[...new Set([...aspMoved(), ...state.purchases.filter(r=>!r._new && isMovedHD(r) && selHas(r.ngayMua))].map(hdKey))].sort();
   const invs=keys.map(k=>{ const all=state.purchases.filter(r=>!r._new && hdKey(r)===k); const rate=aspRate(k, all); const ov=(state.settings.aspVatHD||{})[k];
     const tax=r=>{ if (ov===undefined && num(r.tienThue)) return Math.round(num(r.tienThue)); return rate==null ? null : Math.round(Math.round(num(r.tt))*rate/100); };
     const mv=all.filter(isMovedHD), kem=all.filter(r=>!isMovedHD(r)); const S=(L,f)=>sum(L,f); const tnull=L=>L.some(r=>tax(r)==null);
@@ -2803,14 +2901,14 @@ function buildASP(){ const it=itemMap(); const keys=[...new Set(aspMoved().map(h
   lines.sort((a,b)=>(a.r.ngayNhap+a.x.ncc+a.x.so+(a.kem?1:0)+a.r.ma).localeCompare(b.r.ngayNhap+b.x.ncc+b.x.so+(b.kem?1:0)+b.r.ma));
   const soPhieu={}, cnt={}; lines.forEach(l=>{ const g=`${l.r.ngayNhap}|${l.x.k}|${l.kem}`; if (soPhieu[g]) return; const d=l.r.ngayNhap; cnt[d]=(cnt[d]||0)+1; soPhieu[g]=`NK${d.slice(0,4)}-${d.slice(5,7)}.${d.slice(8,10)}-${String(cnt[d]).padStart(2,'0')}`; l.first=true; });
   const firstTen={}; lines.forEach(l=>{ const g=`${l.r.ngayNhap}|${l.x.k}|${l.kem}`; if (!firstTen[g]) firstTen[g]=(it[l.r.ma]||{}).ten||l.r.ma; });
-  const mh=lines.map((l,i)=>{ const r=l.r, x=l.x, t=it[r.ma]||{}; const g=`${r.ngayNhap}|${x.k}|${l.kem}`; const sl=num(r.sl), tt=Math.round(num(r.tt)); const tx=l.kem?x.tax(r):null;
-    return [i+1,'Chưa thanh toán','Chưa thanh toán', l.kem?'Nhận kèm hóa đơn':'Không kèm hóa đơn', r.ngayNhap, r.ngayNhap, soPhieu[g], l.kem?x.mauSo:'', l.kem?x.kyHieu:'', l.kem?x.so:'', l.kem?x.d:'', x.maNCC, x.ncc,
-      l.kem ? `Mua ${firstTen[g]} theo HĐ ${x.so}` : `Mua ${firstTen[g]} (nhập kho trước HĐ ${x.so} ngày ${fmtD(x.d)})`, r.ma, t.ten||'', r.kho||t.kho||'152', t.kho||r.kho||'152', 331, t.dvt||'', sl, sl?round(tt/sl,4):0, tt,
+  const mh=lines.filter(l=>selHas(l.r.ngayNhap)).map((l,i)=>{ const r=l.r, x=l.x, t=it[r.ma]||{}; const g=`${r.ngayNhap}|${x.k}|${l.kem}`; const sl=num(r.sl), tt=Math.round(num(r.tt)); const tx=l.kem?x.tax(r):null;
+    return [i+1,'Mua hàng trong nước nhập kho','Chưa thanh toán', l.kem?'Nhận kèm hóa đơn':'Không kèm hóa đơn', r.ngayNhap, r.ngayNhap, soPhieu[g], l.kem?x.mauSo:'', l.kem?x.kyHieu:'', l.kem?x.so:'', l.kem?x.d:'', x.maNCC, x.ncc,
+      l.kem ? `Mua ${firstTen[g]} theo HĐ ${x.so}` : `Mua ${firstTen[g]} (HĐ ${x.so} ngày ${fmtD(x.d)})`, r.ma, t.ten||'', r.kho||t.kho||'152', t.kho||r.kho||'152', 331, t.dvt||'', sl, sl?round(tt/sl,4):0, tt,
       l.kem ? (x.rate==null?'':x.rate) : '', l.kem ? (tx==null?'':tx) : '', 1331, 1, l.kem]; });
   const c2={}; const inv=invs.map(x=>{ c2[x.d]=(c2[x.d]||0)+1; return {...x, soNVK:`NVK${x.d.slice(0,4)}-${x.d.slice(5,7)}.${x.d.slice(8,10)}-${String(c2[x.d]).padStart(2,'0')}`,
       pnCu:x.goc.map(g=>`NK${g.slice(2,4)}${g.slice(5,7)}${g.slice(8,10)}-${hdNo(x.so)}`).join(', '), pnMoi:[...new Set(x.mv.map(r=>soPhieu[`${r.ngayNhap}|${x.k}|false`]))].join(', '),
       gt:x.gtMv+x.gtKem, thue:(x.txMv==null||x.txKem==null)?null:x.txMv+x.txKem}; });
-  const nvk=inv.map((x,i)=>[i+1, x.d, x.d, x.soNVK, `Thuế GTGT HĐ ${x.so} – ${x.ncc} (hàng đã nhập kho ${x.moi.map(fmtD).join(', ')})`, `Thuế GTGT đầu vào HĐ ${x.so}`, 1331, 331, x.txMv==null?'':x.txMv, x.maNCC, `Thuế GTGT ${x.ten}`, x.gtMv, x.rate==null?'':x.rate, '', x.txMv==null?'':x.txMv, 1331, x.d, x.so, x.mauSo, x.kyHieu, 1, x.maNCC, x.ncc]);
+  const nvk=inv.filter(x=>selHas(x.d)).map((x,i)=>[i+1, x.d, x.d, x.soNVK, `Thuế GTGT HĐ ${x.so} ngày ${fmtD(x.d)}`, `Thuế GTGT HĐ ${x.so} ngày ${fmtD(x.d)}`, 1331, 331, x.txMv==null?'':x.txMv, x.maNCC, `Thuế GTGT HĐ ${x.so} ngày ${fmtD(x.d)}`, x.gtMv, x.rate==null?'':x.rate, '', x.txMv==null?'':x.txMv, 1331, x.d, x.so, x.mauSo, x.kyHieu, 1, x.maNCC, x.ncc]);
   const E=v=>v==null?'':v;
   const ds=inv.map(x=>[x.pnCu, x.so, x.gt, x.rate==null?'':x.rate, E(x.thue), x.gt+(x.thue||0), x.d, x.ncc, x.gtMv, E(x.txMv), x.gtKem, E(x.txKem), x.goc.map(fmtD).join(', '), x.moi.map(fmtD).join(', '), x.pnMoi, x.soNVK]);
   const dc=inv.map(x=>{ const sGt=x.gtMv+x.gtKem; const dGt=x.gt-sGt; const dTx=x.thue==null?'':x.thue-((x.txMv||0)+(x.txKem||0));
