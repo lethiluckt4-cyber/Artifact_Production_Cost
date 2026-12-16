@@ -1,0 +1,14 @@
+const log=console.log; console.log=()=>{}; const T=require('./t1.js'); console.log=log; const {c,cfg,r11}=T;
+const SO_H=['Ngày hóa đơn','Số hóa đơn','Số đơn hàng','Mã khách hàng','Doanh số bán','Chiết khấu','Thuế GTGT','Giá trị trả lại'];
+const so12=[SO_H,['2026-12-05','3001','tiktok_58T12A','9000000084',164815,0,13185,0]];
+const tt12=[['Loại giao dịch','ID đơn hàng/điều chỉnh','Thời gian tạo đơn hàng','Thời gian quyết toán đơn hàng','Tổng phụ sau giảm giá của người bán','Tổng phụ của khoản hoàn tiền sau giảm giá của người bán'],['Đơn hàng','58T12A','2026/12/01','2026/12/06',178000,0]];
+const TH=['Số đơn hàng','Số hóa đơn','Ngày hóa đơn','Doanh số bán','Chiết khấu','Thuế GTGT','Số HĐ bị thay thế','Ngày HĐ bị thay thế','Tổng tiền HĐ bị thay thế'];
+const thay=[TH,['shopee_261117H0P491AT','TT1','2026-12-03',170370,0,13630,'2001','2026-11-19',189000],['tiktok_587000000000000001','TT2','2026-12-04',164815,0,13185,'1001','2026-10-31',178000],['tiktok_587189726071064001','TT3','2026-12-04',100000,0,8000,'2006','2026-11-17',108290]];
+const src=c.dcsGom([{ten:'So T12', aoa:so12}], [{ten:'TT12', gh:'Giày dép PN', aoa:tt12}], [], cfg, [{ten:'HD thay the', aoa:thay}]);
+console.log('loi', src.loi, src.thay.map(x=>[x.k,x.soMoi,x.vMoi,x.vCu,x.P]));
+const R=c.dcsChay(r11.C, src, cfg); console.log('chay', R.loi, R.kt, R.canh);
+['Shopee|2026-11','TikTok|2026-11','TikTok|2026-10','TikTok|2026-12'].forEach(k=>{ const r=R.C.rows[k], r0=r11.C.rows[k]||{}; console.log(k, 'Hg', r0.Hg, '->', r.Hg, 'g', [r.g1,r.g2,r.g3,r.g4,r.g5].join(','), 'lech', r.A_lech_n, r.A_lech_v, 'kt', c.dcsKT(r)); });
+R.C.s2.filter(x=>x.tt && x.tt.includes('T12')).forEach(x=>console.log(' s2', x.code, x.ma, x.tt, JSON.stringify(x.xl)));
+R.C.s2.filter(x=>!x.tt && x.ky==='2026-12').forEach(x=>console.log(' moi', x.code, x.ma));
+console.log(R.C.nk.slice(-1)[0].dong.join('\n')); R.C.log.filter(x=>x.lan===R.C.lan).forEach(x=>console.log('  log', x.san, x.m, x.g, x.v, x.ly));
+R.C.s5d.filter(x=>x.lan===R.C.lan).forEach(x=>console.log('  ⑤', x.m, x.san, x.ma, x.adj, x.v, x.ghi));
