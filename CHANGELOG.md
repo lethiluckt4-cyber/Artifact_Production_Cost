@@ -4,6 +4,44 @@ Mỗi phase ghi: ngày, phiên bản artifact trên claude.ai, commit trên nhá
 
 ---
 
+## Phase 17/12/2026 – Ưu tiên thành phẩm âm, sửa nút Xóa dữ liệu, cập nhật định mức
+
+- **Phiên bản artifact:** `1797467825-4b14` (trước đó: `1797329080-6a24`)
+- **Kiểm tra:** `node tools/build.js --check` → giống từng byte bản đang chạy; 21 màn hình + tab con không lỗi JavaScript.
+
+### 1. Đề xuất sản xuất – thứ tự ưu tiên mới
+Nguyên tắc: hàng đã bán là có thật nên **thành phẩm không được âm**; nếu phải âm thì để NVL âm rồi xử lý bằng Chuyển kho / Cân đối.
+| Thứ tự | Trường hợp | Cách xử lý |
+|---|---|---|
+| 1 | **Thành phẩm âm kho** (bán > tồn + sản xuất) | Tăng đủ mẻ = ⌈tồn âm ÷ SL/mẻ⌉, **không giới hạn bởi NVL hay năng lực** (mẻ vượt số lần/ngày xếp vào ngày cuối); ghi chú NVL thiếu → ① Chuyển ngày nhập kho / ② Cân đối NVL. NVL của các mẻ này được giữ chỗ trước. |
+| 2 | **NVL chính tồn quá mốc tồn lâu** (mặc định 75 ngày) | Tăng sản xuất để dùng bớt, tránh hết hạn; chia theo ưu tiên (TP ít ngày bán → lãi cao → dùng nhiều NVL); vẫn giới hạn bởi NVL có tỷ trọng > 10% (dự phòng 5 ngày) và năng lực. |
+| 3 | **NVL chính âm** | Giảm mẻ, không làm thành phẩm âm. |
+
+- Trước đây thành phẩm âm được xét **sau cùng** và bị chặn bởi NVL > 10% → tháng 5 NEM2 chỉ được 1 mẻ (màng nhựa sai định mức 3.102 m/mẻ chiếm ~34% giá trị) nên NEM2 âm ≈ 5.222 kg.
+- Số ngày tồn của TP khi xếp ưu tiên ở bước 2 đã tính cả mẻ vừa bù âm ở bước 1 (tránh TP âm luôn được ưu tiên số 1 và nhận thêm mẻ dư).
+- Thử: dữ liệu mẫu T10 thêm bán NEM2 20.000 kg (âm 9.271 kg) → Tính + Đề xuất lại từ đầu → NEM2 tồn cuối +205 kg, không còn TP âm.
+
+Tệp: `screens/de-xuat-san-xuat/de-xuat.js` (`buildProposal`), `screens/huong-dan/huong-dan.js`.
+
+### 2. Sửa nút 🗑 Xóa dữ liệu (Giá thành)
+- **Xóa lệnh sản xuất** trước đây xóa cả **lệnh kế hoạch** đã nhập. Nay giống "Đề xuất lại từ đầu": xóa lệnh PM đề xuất / thêm tay (không có mẻ kế hoạch, kèm cân đối của lệnh đó), **trả về mẻ kế hoạch** các lệnh kế hoạch có điều chỉnh mẻ; lệnh kế hoạch giữ nguyên. Hộp hiện "(x lệnh thêm, y lệnh điều chỉnh mẻ)".
+- **Tháng này và các tháng sau** chỉ trong **năm tài chính** (đến tháng 12 cùng năm), không đụng năm sau.
+
+Tệp: `screens/gia-thanh/gia-thanh.js` (`deleteCalcDialog`).
+
+### 3. Cập nhật định mức (dữ liệu, không phải mã nguồn)
+Ghi trực tiếp vào DB (`gt/bom`, phiên bản 15) theo file `Dinh_muc_de_xuat.xlsx` đã chốt với khách:
+- 289 dòng (bỏ PATE1 – DAHE), 44 dòng đổi số lượng – chính: MANH NEM1/NEM2 3.080/3.102 → **100 m**; Rosso C NEM 1 → **0,3**; VWG/K7/MEPL/COFI/GDL của NEM; OFP/TP8M/HUTH; các dòng chỉ có trong PM hạ theo lượng mua; GIOLUA1 THHE 14, PATE1 MOHE 120, BOMI 10,5, TBB 12, DABAONAC DAKE 1.120 (theo ĐM cũ).
+- **Hiệu lực từ** = ngày mua đầu tiên cho 12 NVL mua sau 18/05/2026 (33 dòng): CHCA 19/05, NUMA 20/05, PG_NPP 26/05, DAKE_1 29/05, PG_OFP 11/06, BOTO 27/06, NHAN_* 19/08, PG_CARAMEL & PG_NEO 07/09.
+- Giữ BB_PATE PATE2 = 720, GIOLUA2 PG_OFP = 0,39 (khách đã chốt).
+- Cần làm sau khi cập nhật: Xóa dữ liệu T5 (tick Xóa chuyển kho) → Tính giá thành T5 **tick Đề xuất lại từ đầu** → ① Chuyển kho → ② Cân đối → làm tiếp các tháng.
+
+### Ghi nhận khác
+- Kiểm tra nhập Excel Mua hàng (chế độ Thay thế) với 1.896 dòng T3–T10 theo đủ 14 cột mẫu: nhập & lưu bình thường – đang chờ khách gửi ảnh lỗi / file để tìm nguyên nhân.
+- Dữ liệu T5 hiện không có lệnh kế hoạch (26 lệnh đều do PM đề xuất) trong khi `Lenh_SX.xlsx` có kế hoạch T5 (NEM2 26 mẻ, BO 171 mẻ…).
+
+---
+
 ## Phase 16/12/2026 – Giá mua/bán, Giá thành, Tổng hợp 154, File tải ASP
 
 - **Phiên bản artifact:** `1797329080-6a24` (trước đó: `1794993741-9524`)

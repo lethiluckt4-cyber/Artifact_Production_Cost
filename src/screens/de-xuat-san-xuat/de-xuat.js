@@ -22,7 +22,7 @@ function buildProposal(p){
   const tps = state.items.filter(i=>i.nhom==='Thành phẩm').map(i=>i.ma).filter(ma=>bomFor(ma,'DM').length);
   // tỷ trọng giá trị từng NVL trong TP
   const share = {}; tps.forEach(tp=>{ const rows=bomFor(tp,'DM'); const tot=sum(rows,b=>num(b.slNVL)*(p.giaVon[b.maNVL]||0)); share[tp]={}; rows.forEach(b=>share[tp][b.maNVL]= tot? num(b.slNVL)*(p.giaVon[b.maNVL]||0)/tot : 0); });
-  const tpDays = ma => { const x=nx[ma]; return x && x.bq>0 ? x.closeSL/x.bq : (x && x.closeSL>0 ? Infinity : 0); };
+  const tpDays = ma => { const x=nx[ma]; if (!x) return 0; const cs = x.closeSL + (typeof resCap!=='undefined' ? (resCap[ma]||0) : 0)*(bomInfo(ma).slTP||0); /* tính cả mẻ đã đề xuất bù âm */ return x.bq>0 ? cs/x.bq : (cs>0 ? Infinity : 0); };
   const endDay = p.isRange ? rangeOf(p.ky).to : (p.isYear ? `${p.ky}-12-31` : `${p.ky}-${String(daysInMonth(p.ky)).padStart(2,'0')}`);
   // kỳ đang diễn ra: chỉ đề xuất / xếp mẻ đến hôm nay
   const capDay = (()=>{ const t=todayISO(); return t<endDay ? t : endDay; })();
@@ -42,6 +42,12 @@ function buildProposal(p){
   const reserve = (tp, me) => { bomFor(tp,'DM').forEach(b=>{ reserved[b.maNVL]=(reserved[b.maNVL]||0)+num(b.slNVL)*me; }); resCap[tp]=(resCap[tp]||0)+me; };
   const rankTPs = (list, nvlMa) => list.map(tp=>{ const q = nvlMa ? num((bomFor(tp,'DM').find(b=>b.maNVL===nvlMa)||{}).slNVL) : 0; return {tp, d:tpDays(tp), lai:laiKg(tp), q}; }).sort((a,b)=> (a.d-b.d) || (b.lai-a.lai) || (b.q-a.q));
   const rows=[];
+  // 1) THÀNH PHẨM ÂM – ưu tiên đầu tiên: hàng đã bán nên phải sản xuất đủ để tồn thành phẩm không âm.
+  //    Không giới hạn bởi NVL hay năng lực (NVL thiếu sẽ xử lý bằng ① Chuyển ngày nhập kho / ② Cân đối NVL); chỉ ghi chú để biết.
+  state.items.filter(i=>i.nhom==='Thành phẩm').forEach(tp=>{ const x=nx[tp.ma]; if(!x || x.closeSL>=0) return; const info=bomInfo(tp.ma); if(!info.slTP || !bomFor(tp.ma,'DM').length) return; const can=Math.ceil(-x.closeSL/info.slTP); const L=limitByNVL(tp.ma, can, null); reserve(tp.ma, can);
+    rows.push({ma:'', ten:'(Thành phẩm âm kho)', days:null, tp:tp.ma, tenTP:tp.ten, tpDays:0, bq:x.bq, slTP:info.slTP, q:0, meLT:can, meTH:meTH[tp.ma]||0, me:can, note: `Tăng ${can} mẻ bù tồn âm ${fmtQ(-x.closeSL)} (hàng đã bán)` + (L.lim<can ? ` · ${L.by.startsWith('năng lực') ? 'vượt '+L.by : 'thiếu NVL '+L.by+' → xử lý bằng Chuyển kho / Cân đối NVL'}` : ''), st:'Thành phẩm âm'}); });
+  // 2) NVL chính tồn nhiều (quá số ngày tồn lâu): tăng sản xuất để dùng bớt, tránh hết hạn – giới hạn bởi NVL > tỷ trọng bỏ qua & năng lực còn lại
+  // 3) NVL chính âm: giảm mẻ (không làm thành phẩm âm)
   state.items.filter(i=>i.nhom==='NVLC').forEach(nvl=>{
     const x=nx[nvl.ma]; if(!x) return; const users = tps.filter(tp=>bomFor(tp,'DM').some(b=>b.maNVL===nvl.ma));
     if (!users.length) { if (x.closeSL!==0) rows.push({ma:nvl.ma, ten:nvl.ten, days:x.days, tp:'', tenTP:'', note:'NVLC không có thành phẩm phù hợp', st:'Chưa thể đề xuất', me:0}); return; }
@@ -57,9 +63,6 @@ function buildProposal(p){
       if (rank===0) rows.push({ma:nvl.ma, ten:nvl.ten, days:x.days, tp:'', tenTP:'', note:'Không có thành phẩm dùng NVLC này', st:'Chưa thể đề xuất', me:0});
     }
   });
-  // thành phẩm âm
-  state.items.filter(i=>i.nhom==='Thành phẩm').forEach(tp=>{ const x=nx[tp.ma]; if(!x || x.closeSL>=0) return; const info=bomInfo(tp.ma); if(!info.slTP) return; const can=Math.ceil(-x.closeSL/info.slTP); const L=limitByNVL(tp.ma, can, null); if (L.lim>0) reserve(tp.ma, L.lim);
-    rows.push({ma:'', ten:'(Thành phẩm âm kho)', days:null, tp:tp.ma, tenTP:tp.ten, tpDays:0, bq:x.bq, slTP:info.slTP, q:0, meLT:can, meTH:meTH[tp.ma]||0, me:L.lim, note: L.lim<can ? `Chỉ tăng ${L.lim}/${can} mẻ; giới hạn bởi ${L.by||'NVL'}` : `Tăng ${can} mẻ bù tồn âm ${fmtQ(-x.closeSL)}`, st:'Thành phẩm âm'}); });
   rows.forEach((r,i)=>r.stt=i+1);
   // chốt theo TP: giảm ưu tiên, tăng lấy mức thấp nhất giữa các NVLC liên quan
   const chot={}; rows.filter(r=>r.tp).forEach(r=>{ const c=chot[r.tp]||(chot[r.tp]={tp:r.tp, ten:r.tenTP, meTH:r.meTH, giam:0, tang:null}); if (r.me<0) c.giam=Math.min(c.giam, r.me); else if (r.st==='Tăng sản xuất'||r.st==='Thành phẩm âm') c.tang = (c.tang||0) + r.me; });

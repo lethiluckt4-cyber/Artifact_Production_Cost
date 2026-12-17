@@ -70,13 +70,13 @@ function vHuongDan(m){
   <div class="box"><h3>Cách phần mềm đề xuất sản xuất (tăng / giảm mẻ)</h3><div class="small" style="line-height:1.75">
   <b>Khi nào chạy:</b> mỗi lần bấm <b>▶ Tính giá thành</b> một tháng (bước 2/3). Sau khi tính giá thành theo lệnh kế hoạch, phần mềm lập đề xuất rồi <b>tự áp dụng</b> vào <i>Lệnh sản xuất thực tế</i> và tính lại. Kỳ đã áp dụng hoặc đã sửa tay thì giữ nguyên, muốn đề xuất lại phải tick <i>Đề xuất lại từ đầu</i>. Kết quả xem và cân chỉnh ở Menu 3 → Lệnh sản xuất thực tế; thông số đề xuất ở Menu 3 → Đề xuất sản xuất.<br>
   <b>Đối tượng xét:</b> từng <b>NVL chính (nhóm NVLC)</b> và các <b>thành phẩm</b> dùng NVLC đó trong định mức (loại DM). Số liệu lấy từ tồn cuối tháng, bình quân xuất/ngày (BQ/ngày) và <i>Số ngày còn dùng</i> = tồn cuối ÷ BQ/ngày.<br>
-  <b>Ba trường hợp, xét theo từng NVLC:</b>
+  <b>Ba trường hợp, xét theo thứ tự ưu tiên:</b>
   <ol style="margin:4px 0 4px 18px">
+  <li><b>Thành phẩm âm kho → TĂNG để bù (ưu tiên đầu tiên).</b> Hàng đã bán nên phải sản xuất đủ: số mẻ = tồn âm ÷ SL/mẻ (làm tròn lên), <b>không giới hạn bởi NVL hay năng lực</b>. NVL thiếu sau đó được xử lý bằng ① Chuyển ngày nhập kho và ② Cân đối NVL. Lượng NVL của các mẻ này được giữ chỗ trước khi xét các trường hợp sau.</li>
   <li><b>NVLC âm kho → GIẢM sản xuất.</b> Chọn thành phẩm còn tồn nhiều ngày nhất trong số TP dùng NVLC đó. Số mẻ giảm = phần âm ÷ NVLC dùng/mẻ (làm tròn lên), nhưng không vượt quá <b>số mẻ đã sản xuất</b> trong kỳ và <b>số mẻ tương ứng tồn TP</b> hiện có. Nếu giảm hết mức vẫn chưa bù đủ thì ghi rõ phần còn thiếu để bạn xử lý bằng điều chỉnh NVL. Mẻ giảm được trừ vào các lệnh gần nhất của TP đó.</li>
   <li><b>NVLC còn dùng quá <i>Mốc tồn lâu</i> (mặc định 75 ngày) → TĂNG sản xuất để tiêu thụ.</b> Phần dư = tồn cuối − BQ/ngày × mốc tồn lâu. Dư này được chia lần lượt cho các TP dùng NVLC đó theo <b>thứ tự ưu tiên</b>: (1) TP còn tồn ít ngày bán nhất, (2) lãi gộp/đv cao hơn, (3) dùng nhiều NVLC/mẻ hơn. Mỗi TP được tăng tối đa số mẻ mà phần dư cho phép, rồi phần dư còn lại chuyển cho TP kế tiếp.</li>
-  <li><b>Thành phẩm âm kho → TĂNG để bù.</b> Số mẻ = tồn âm ÷ SL/mẻ (làm tròn lên), xét giới hạn như dưới đây.</li>
   </ol>
-  <b>Giới hạn khi tăng mẻ</b> (mẻ tăng chỉ được lấy mức thấp nhất của các giới hạn sau, để không tạo ra tồn âm mới):
+  <b>Giới hạn khi tăng mẻ vì NVLC tồn lâu</b> (mẻ tăng chỉ được lấy mức thấp nhất của các giới hạn sau, để không tạo ra tồn âm mới):
   <ul style="margin:4px 0 4px 18px">
   <li><b>Các NVL khác</b> trong định mức của TP (chỉ xét NVL có tỷ trọng giá trị &gt; <i>ngưỡng bỏ qua</i>, mặc định 10%; bao bì, gia vị nhỏ bị bỏ qua): lượng NVL còn lại = tồn cuối − BQ/ngày × <i>Dự phòng</i> (mặc định 5 ngày) − lượng đã giữ chỗ cho các đề xuất trước đó trong cùng lần chạy.</li>
   <li><b>Năng lực sản xuất</b>: mỗi ngày tối đa <i>Lần/ngày</i> trong Định mức; chỉ tính các ngày còn trống trong khoảng được phép xếp (dưới đây).</li>

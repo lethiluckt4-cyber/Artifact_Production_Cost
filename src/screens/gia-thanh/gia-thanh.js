@@ -87,12 +87,16 @@ function deleteCalcDialog(){
   const kys=[...new Set([...allKys(), ...state.orders.map(o=>kyOf(o.ngayXuatNVL||'')).filter(Boolean)])].sort();
   if (!kys.length) return toast('Chưa có dữ liệu để xóa');
   const f={k: (selKy && selKy.length===7 && kys.includes(selKy)) ? selKy : kys[kys.length-1], mode:'sau', tr:false, cd:false, ls:false};
-  const sets=()=>{ const inK=k=>!!k && (f.mode==='sau' ? k>=f.k : k===f.k) && !isLocked(k); const om={}; state.orders.forEach(o=>om[o.maLenh]=o);
+  const toK=()=>f.k.slice(0,4)+'-12'; /* 'Tháng này và các tháng sau' chỉ trong năm tài chính của tháng chọn */
+  const inR=k=>!!k && (f.mode==='sau' ? (k>=f.k && k<=toK()) : k===f.k);
+  const sets=()=>{ const inK=k=>inR(k) && !isLocked(k); const om={}; state.orders.forEach(o=>om[o.maLenh]=o);
     const tr=movedRows(d=>inK(kyOf(d||'')), 'moi');
-    const ls=state.orders.filter(o=>inK(kyOf(o.ngayXuatNVL||'')));
+    // Lệnh sản xuất PM / người dùng đã thay đổi: lệnh thêm (không có mẻ kế hoạch) bị xóa; lệnh kế hoạch có điều chỉnh mẻ được trả về mẻ kế hoạch.
+    const ordK=state.orders.filter(o=>inK(kyOf(o.ngayXuatNVL||'')));
+    const ls=ordK.filter(o=>!num(o.soMeKH)), lsAdj=ordK.filter(o=>num(o.soMeKH) && (num(o.dieuChinhMe)||num(o.dcPM)));
     const cd=state.adjustments.filter(a=>inK(kyOf(((om[a.maLenh]||{}).ngayXuatNVL)||a.ngaySX||'')));
-    const lk=kys.filter(k=>(f.mode==='sau' ? k>=f.k : k===f.k) && isLocked(k));
-    return {tr, ls, cd, lk}; };
+    const lk=kys.filter(k=>inR(k) && isLocked(k));
+    return {tr, ls, lsAdj, cd, lk}; };
   const draw=()=>{ const s=sets(); const all=f.tr&&f.cd&&f.ls; const any=f.tr||f.cd||f.ls;
     modal(`<h3>${IC('trash')} Xóa dữ liệu tính giá thành</h3>
     <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:4px 0 12px"><label>Tháng <select id="dlK">${kys.map(k=>`<option value="${k}" ${k===f.k?'selected':''}>Tháng ${+k.slice(5,7)}/${k.slice(0,4)}${isLocked(k)?' 🔒':''}</option>`).join('')}</select></label>
@@ -100,7 +104,7 @@ function deleteCalcDialog(){
     <div style="display:grid;gap:8px">
       <label title="Trả phiếu về ngày nhập kho gốc"><input type="checkbox" id="dlTr" ${f.tr?'checked':''}> <b>Xóa chuyển kho</b> <span class="mut">(${s.tr.length} phiếu)</span></label>
       <label title="Kể cả dòng nhập tay"><input type="checkbox" id="dlCd" ${f.cd?'checked':''}> <b>Xóa cân đối NVL</b> <span class="mut">(${s.cd.length} dòng)</span></label>
-      <label title="Kể cả lệnh kế hoạch đã nhập; cân đối NVL của các lệnh này bị xóa theo"><input type="checkbox" id="dlLs" ${f.ls?'checked':''}> <b>Xóa lệnh sản xuất</b> <span class="mut">(${s.ls.length} lệnh)</span></label>
+      <label title="Xóa lệnh do PM đề xuất hoặc thêm tay (không có mẻ kế hoạch) – cân đối NVL của các lệnh này xóa theo; lệnh kế hoạch có điều chỉnh mẻ được trả về mẻ kế hoạch. Lệnh kế hoạch đã nhập giữ nguyên."><input type="checkbox" id="dlLs" ${f.ls?'checked':''}> <b>Xóa lệnh sản xuất</b> <span class="mut">(${s.ls.length} lệnh thêm, ${s.lsAdj.length} lệnh điều chỉnh mẻ)</span></label>
       <div style="border-top:1px solid var(--line,#e5e7eb);padding-top:8px"><label><input type="checkbox" id="dlAll" ${all?'checked':''}> <b>Xóa toàn bộ</b></label></div>
     </div>
     ${s.lk.length?`<div class="small mut" style="margin-top:8px">🔒 Bỏ qua tháng đã khóa: ${s.lk.map(k=>fmtKy(k)).join(', ')}</div>`:''}
@@ -112,13 +116,13 @@ function deleteCalcDialog(){
     $('#dlTr').onchange=e=>{ f.tr=e.target.checked; draw(); }; $('#dlCd').onchange=e=>{ f.cd=e.target.checked; draw(); }; $('#dlLs').onchange=e=>{ f.ls=e.target.checked; draw(); };
     $('#dlAll').onchange=e=>{ f.tr=f.cd=f.ls=e.target.checked; draw(); };
     $('#dlGo').onclick=()=>{ const s=sets(); const codes=new Set(f.ls?s.ls.map(o=>o.maLenh):[]); const cdDel=new Set([...(f.cd?s.cd:[]), ...state.adjustments.filter(a=>codes.has(a.maLenh))]);
-      const parts=[f.tr?`${s.tr.length} phiếu chuyển kho (trả về ngày nhập gốc)`:'', cdDel.size?`${cdDel.size} dòng cân đối NVL`:'', f.ls?`${s.ls.length} lệnh sản xuất`:''].filter(Boolean);
+      const parts=[f.tr?`${s.tr.length} phiếu chuyển kho (trả về ngày nhập gốc)`:'', cdDel.size?`${cdDel.size} dòng cân đối NVL`:'', f.ls&&s.ls.length?`${s.ls.length} lệnh thêm (PM / thêm tay)`:'', f.ls&&s.lsAdj.length?`${s.lsAdj.length} lệnh trả về mẻ kế hoạch`:''].filter(Boolean);
       if (!parts.length) return toast('Không có dữ liệu nào để xóa');
-      const pham=f.mode==='sau'?`từ tháng ${fmtKy(f.k)} trở về sau`:`tháng ${fmtKy(f.k)}`;
+      const pham=f.mode==='sau'?`từ tháng ${fmtKy(f.k)} đến tháng 12/${f.k.slice(0,4)}`:`tháng ${fmtKy(f.k)}`;
       confirmBox(`Xóa dữ liệu ${pham}:<br>• ${parts.join('<br>• ')}<br><span class="small mut">Không hoàn tác được – nên sao lưu (.json) trước ở Thiết lập & sao lưu nếu cần giữ lại.</span>`, ()=>{
         let nT=0; if (f.tr) nT=undoTransfer(s.tr);
         state.adjustments=state.adjustments.filter(a=>!cdDel.has(a));
-        if (f.ls) { const ids=new Set(s.ls.map(o=>o._id)); state.orders=state.orders.filter(o=>!ids.has(o._id)); }
+        if (f.ls) { const ids=new Set(s.ls.map(o=>o._id)); state.orders=state.orders.filter(o=>!ids.has(o._id)); s.lsAdj.forEach(o=>{ o.dieuChinhMe=0; o.dcPM=0; }); }
         changed(); closeModal(); render(); toast(`Đã xóa ${parts.join(', ')} – bấm ▶ Tính giá thành để tính lại`, 6000); }); };
   };
   draw();

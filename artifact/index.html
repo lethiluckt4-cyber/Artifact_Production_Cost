@@ -1347,12 +1347,16 @@ function deleteCalcDialog(){
   const kys=[...new Set([...allKys(), ...state.orders.map(o=>kyOf(o.ngayXuatNVL||'')).filter(Boolean)])].sort();
   if (!kys.length) return toast('Chưa có dữ liệu để xóa');
   const f={k: (selKy && selKy.length===7 && kys.includes(selKy)) ? selKy : kys[kys.length-1], mode:'sau', tr:false, cd:false, ls:false};
-  const sets=()=>{ const inK=k=>!!k && (f.mode==='sau' ? k>=f.k : k===f.k) && !isLocked(k); const om={}; state.orders.forEach(o=>om[o.maLenh]=o);
+  const toK=()=>f.k.slice(0,4)+'-12'; /* 'Tháng này và các tháng sau' chỉ trong năm tài chính của tháng chọn */
+  const inR=k=>!!k && (f.mode==='sau' ? (k>=f.k && k<=toK()) : k===f.k);
+  const sets=()=>{ const inK=k=>inR(k) && !isLocked(k); const om={}; state.orders.forEach(o=>om[o.maLenh]=o);
     const tr=movedRows(d=>inK(kyOf(d||'')), 'moi');
-    const ls=state.orders.filter(o=>inK(kyOf(o.ngayXuatNVL||'')));
+    // Lệnh sản xuất PM / người dùng đã thay đổi: lệnh thêm (không có mẻ kế hoạch) bị xóa; lệnh kế hoạch có điều chỉnh mẻ được trả về mẻ kế hoạch.
+    const ordK=state.orders.filter(o=>inK(kyOf(o.ngayXuatNVL||'')));
+    const ls=ordK.filter(o=>!num(o.soMeKH)), lsAdj=ordK.filter(o=>num(o.soMeKH) && (num(o.dieuChinhMe)||num(o.dcPM)));
     const cd=state.adjustments.filter(a=>inK(kyOf(((om[a.maLenh]||{}).ngayXuatNVL)||a.ngaySX||'')));
-    const lk=kys.filter(k=>(f.mode==='sau' ? k>=f.k : k===f.k) && isLocked(k));
-    return {tr, ls, cd, lk}; };
+    const lk=kys.filter(k=>inR(k) && isLocked(k));
+    return {tr, ls, lsAdj, cd, lk}; };
   const draw=()=>{ const s=sets(); const all=f.tr&&f.cd&&f.ls; const any=f.tr||f.cd||f.ls;
     modal(`<h3>${IC('trash')} Xóa dữ liệu tính giá thành</h3>
     <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:4px 0 12px"><label>Tháng <select id="dlK">${kys.map(k=>`<option value="${k}" ${k===f.k?'selected':''}>Tháng ${+k.slice(5,7)}/${k.slice(0,4)}${isLocked(k)?' 🔒':''}</option>`).join('')}</select></label>
@@ -1360,7 +1364,7 @@ function deleteCalcDialog(){
     <div style="display:grid;gap:8px">
       <label title="Trả phiếu về ngày nhập kho gốc"><input type="checkbox" id="dlTr" ${f.tr?'checked':''}> <b>Xóa chuyển kho</b> <span class="mut">(${s.tr.length} phiếu)</span></label>
       <label title="Kể cả dòng nhập tay"><input type="checkbox" id="dlCd" ${f.cd?'checked':''}> <b>Xóa cân đối NVL</b> <span class="mut">(${s.cd.length} dòng)</span></label>
-      <label title="Kể cả lệnh kế hoạch đã nhập; cân đối NVL của các lệnh này bị xóa theo"><input type="checkbox" id="dlLs" ${f.ls?'checked':''}> <b>Xóa lệnh sản xuất</b> <span class="mut">(${s.ls.length} lệnh)</span></label>
+      <label title="Xóa lệnh do PM đề xuất hoặc thêm tay (không có mẻ kế hoạch) – cân đối NVL của các lệnh này xóa theo; lệnh kế hoạch có điều chỉnh mẻ được trả về mẻ kế hoạch. Lệnh kế hoạch đã nhập giữ nguyên."><input type="checkbox" id="dlLs" ${f.ls?'checked':''}> <b>Xóa lệnh sản xuất</b> <span class="mut">(${s.ls.length} lệnh thêm, ${s.lsAdj.length} lệnh điều chỉnh mẻ)</span></label>
       <div style="border-top:1px solid var(--line,#e5e7eb);padding-top:8px"><label><input type="checkbox" id="dlAll" ${all?'checked':''}> <b>Xóa toàn bộ</b></label></div>
     </div>
     ${s.lk.length?`<div class="small mut" style="margin-top:8px">🔒 Bỏ qua tháng đã khóa: ${s.lk.map(k=>fmtKy(k)).join(', ')}</div>`:''}
@@ -1372,13 +1376,13 @@ function deleteCalcDialog(){
     $('#dlTr').onchange=e=>{ f.tr=e.target.checked; draw(); }; $('#dlCd').onchange=e=>{ f.cd=e.target.checked; draw(); }; $('#dlLs').onchange=e=>{ f.ls=e.target.checked; draw(); };
     $('#dlAll').onchange=e=>{ f.tr=f.cd=f.ls=e.target.checked; draw(); };
     $('#dlGo').onclick=()=>{ const s=sets(); const codes=new Set(f.ls?s.ls.map(o=>o.maLenh):[]); const cdDel=new Set([...(f.cd?s.cd:[]), ...state.adjustments.filter(a=>codes.has(a.maLenh))]);
-      const parts=[f.tr?`${s.tr.length} phiếu chuyển kho (trả về ngày nhập gốc)`:'', cdDel.size?`${cdDel.size} dòng cân đối NVL`:'', f.ls?`${s.ls.length} lệnh sản xuất`:''].filter(Boolean);
+      const parts=[f.tr?`${s.tr.length} phiếu chuyển kho (trả về ngày nhập gốc)`:'', cdDel.size?`${cdDel.size} dòng cân đối NVL`:'', f.ls&&s.ls.length?`${s.ls.length} lệnh thêm (PM / thêm tay)`:'', f.ls&&s.lsAdj.length?`${s.lsAdj.length} lệnh trả về mẻ kế hoạch`:''].filter(Boolean);
       if (!parts.length) return toast('Không có dữ liệu nào để xóa');
-      const pham=f.mode==='sau'?`từ tháng ${fmtKy(f.k)} trở về sau`:`tháng ${fmtKy(f.k)}`;
+      const pham=f.mode==='sau'?`từ tháng ${fmtKy(f.k)} đến tháng 12/${f.k.slice(0,4)}`:`tháng ${fmtKy(f.k)}`;
       confirmBox(`Xóa dữ liệu ${pham}:<br>• ${parts.join('<br>• ')}<br><span class="small mut">Không hoàn tác được – nên sao lưu (.json) trước ở Thiết lập & sao lưu nếu cần giữ lại.</span>`, ()=>{
         let nT=0; if (f.tr) nT=undoTransfer(s.tr);
         state.adjustments=state.adjustments.filter(a=>!cdDel.has(a));
-        if (f.ls) { const ids=new Set(s.ls.map(o=>o._id)); state.orders=state.orders.filter(o=>!ids.has(o._id)); }
+        if (f.ls) { const ids=new Set(s.ls.map(o=>o._id)); state.orders=state.orders.filter(o=>!ids.has(o._id)); s.lsAdj.forEach(o=>{ o.dieuChinhMe=0; o.dcPM=0; }); }
         changed(); closeModal(); render(); toast(`Đã xóa ${parts.join(', ')} – bấm ▶ Tính giá thành để tính lại`, 6000); }); };
   };
   draw();
@@ -2337,13 +2341,13 @@ function vHuongDan(m){
   <div class="box"><h3>Cách phần mềm đề xuất sản xuất (tăng / giảm mẻ)</h3><div class="small" style="line-height:1.75">
   <b>Khi nào chạy:</b> mỗi lần bấm <b>▶ Tính giá thành</b> một tháng (bước 2/3). Sau khi tính giá thành theo lệnh kế hoạch, phần mềm lập đề xuất rồi <b>tự áp dụng</b> vào <i>Lệnh sản xuất thực tế</i> và tính lại. Kỳ đã áp dụng hoặc đã sửa tay thì giữ nguyên, muốn đề xuất lại phải tick <i>Đề xuất lại từ đầu</i>. Kết quả xem và cân chỉnh ở Menu 3 → Lệnh sản xuất thực tế; thông số đề xuất ở Menu 3 → Đề xuất sản xuất.<br>
   <b>Đối tượng xét:</b> từng <b>NVL chính (nhóm NVLC)</b> và các <b>thành phẩm</b> dùng NVLC đó trong định mức (loại DM). Số liệu lấy từ tồn cuối tháng, bình quân xuất/ngày (BQ/ngày) và <i>Số ngày còn dùng</i> = tồn cuối ÷ BQ/ngày.<br>
-  <b>Ba trường hợp, xét theo từng NVLC:</b>
+  <b>Ba trường hợp, xét theo thứ tự ưu tiên:</b>
   <ol style="margin:4px 0 4px 18px">
+  <li><b>Thành phẩm âm kho → TĂNG để bù (ưu tiên đầu tiên).</b> Hàng đã bán nên phải sản xuất đủ: số mẻ = tồn âm ÷ SL/mẻ (làm tròn lên), <b>không giới hạn bởi NVL hay năng lực</b>. NVL thiếu sau đó được xử lý bằng ① Chuyển ngày nhập kho và ② Cân đối NVL. Lượng NVL của các mẻ này được giữ chỗ trước khi xét các trường hợp sau.</li>
   <li><b>NVLC âm kho → GIẢM sản xuất.</b> Chọn thành phẩm còn tồn nhiều ngày nhất trong số TP dùng NVLC đó. Số mẻ giảm = phần âm ÷ NVLC dùng/mẻ (làm tròn lên), nhưng không vượt quá <b>số mẻ đã sản xuất</b> trong kỳ và <b>số mẻ tương ứng tồn TP</b> hiện có. Nếu giảm hết mức vẫn chưa bù đủ thì ghi rõ phần còn thiếu để bạn xử lý bằng điều chỉnh NVL. Mẻ giảm được trừ vào các lệnh gần nhất của TP đó.</li>
   <li><b>NVLC còn dùng quá <i>Mốc tồn lâu</i> (mặc định 75 ngày) → TĂNG sản xuất để tiêu thụ.</b> Phần dư = tồn cuối − BQ/ngày × mốc tồn lâu. Dư này được chia lần lượt cho các TP dùng NVLC đó theo <b>thứ tự ưu tiên</b>: (1) TP còn tồn ít ngày bán nhất, (2) lãi gộp/đv cao hơn, (3) dùng nhiều NVLC/mẻ hơn. Mỗi TP được tăng tối đa số mẻ mà phần dư cho phép, rồi phần dư còn lại chuyển cho TP kế tiếp.</li>
-  <li><b>Thành phẩm âm kho → TĂNG để bù.</b> Số mẻ = tồn âm ÷ SL/mẻ (làm tròn lên), xét giới hạn như dưới đây.</li>
   </ol>
-  <b>Giới hạn khi tăng mẻ</b> (mẻ tăng chỉ được lấy mức thấp nhất của các giới hạn sau, để không tạo ra tồn âm mới):
+  <b>Giới hạn khi tăng mẻ vì NVLC tồn lâu</b> (mẻ tăng chỉ được lấy mức thấp nhất của các giới hạn sau, để không tạo ra tồn âm mới):
   <ul style="margin:4px 0 4px 18px">
   <li><b>Các NVL khác</b> trong định mức của TP (chỉ xét NVL có tỷ trọng giá trị &gt; <i>ngưỡng bỏ qua</i>, mặc định 10%; bao bì, gia vị nhỏ bị bỏ qua): lượng NVL còn lại = tồn cuối − BQ/ngày × <i>Dự phòng</i> (mặc định 5 ngày) − lượng đã giữ chỗ cho các đề xuất trước đó trong cùng lần chạy.</li>
   <li><b>Năng lực sản xuất</b>: mỗi ngày tối đa <i>Lần/ngày</i> trong Định mức; chỉ tính các ngày còn trống trong khoảng được phép xếp (dưới đây).</li>
@@ -2438,7 +2442,7 @@ function buildProposal(p){
   const tps = state.items.filter(i=>i.nhom==='Thành phẩm').map(i=>i.ma).filter(ma=>bomFor(ma,'DM').length);
   // tỷ trọng giá trị từng NVL trong TP
   const share = {}; tps.forEach(tp=>{ const rows=bomFor(tp,'DM'); const tot=sum(rows,b=>num(b.slNVL)*(p.giaVon[b.maNVL]||0)); share[tp]={}; rows.forEach(b=>share[tp][b.maNVL]= tot? num(b.slNVL)*(p.giaVon[b.maNVL]||0)/tot : 0); });
-  const tpDays = ma => { const x=nx[ma]; return x && x.bq>0 ? x.closeSL/x.bq : (x && x.closeSL>0 ? Infinity : 0); };
+  const tpDays = ma => { const x=nx[ma]; if (!x) return 0; const cs = x.closeSL + (typeof resCap!=='undefined' ? (resCap[ma]||0) : 0)*(bomInfo(ma).slTP||0); /* tính cả mẻ đã đề xuất bù âm */ return x.bq>0 ? cs/x.bq : (cs>0 ? Infinity : 0); };
   const endDay = p.isRange ? rangeOf(p.ky).to : (p.isYear ? `${p.ky}-12-31` : `${p.ky}-${String(daysInMonth(p.ky)).padStart(2,'0')}`);
   // kỳ đang diễn ra: chỉ đề xuất / xếp mẻ đến hôm nay
   const capDay = (()=>{ const t=todayISO(); return t<endDay ? t : endDay; })();
@@ -2458,6 +2462,12 @@ function buildProposal(p){
   const reserve = (tp, me) => { bomFor(tp,'DM').forEach(b=>{ reserved[b.maNVL]=(reserved[b.maNVL]||0)+num(b.slNVL)*me; }); resCap[tp]=(resCap[tp]||0)+me; };
   const rankTPs = (list, nvlMa) => list.map(tp=>{ const q = nvlMa ? num((bomFor(tp,'DM').find(b=>b.maNVL===nvlMa)||{}).slNVL) : 0; return {tp, d:tpDays(tp), lai:laiKg(tp), q}; }).sort((a,b)=> (a.d-b.d) || (b.lai-a.lai) || (b.q-a.q));
   const rows=[];
+  // 1) THÀNH PHẨM ÂM – ưu tiên đầu tiên: hàng đã bán nên phải sản xuất đủ để tồn thành phẩm không âm.
+  //    Không giới hạn bởi NVL hay năng lực (NVL thiếu sẽ xử lý bằng ① Chuyển ngày nhập kho / ② Cân đối NVL); chỉ ghi chú để biết.
+  state.items.filter(i=>i.nhom==='Thành phẩm').forEach(tp=>{ const x=nx[tp.ma]; if(!x || x.closeSL>=0) return; const info=bomInfo(tp.ma); if(!info.slTP || !bomFor(tp.ma,'DM').length) return; const can=Math.ceil(-x.closeSL/info.slTP); const L=limitByNVL(tp.ma, can, null); reserve(tp.ma, can);
+    rows.push({ma:'', ten:'(Thành phẩm âm kho)', days:null, tp:tp.ma, tenTP:tp.ten, tpDays:0, bq:x.bq, slTP:info.slTP, q:0, meLT:can, meTH:meTH[tp.ma]||0, me:can, note: `Tăng ${can} mẻ bù tồn âm ${fmtQ(-x.closeSL)} (hàng đã bán)` + (L.lim<can ? ` · ${L.by.startsWith('năng lực') ? 'vượt '+L.by : 'thiếu NVL '+L.by+' → xử lý bằng Chuyển kho / Cân đối NVL'}` : ''), st:'Thành phẩm âm'}); });
+  // 2) NVL chính tồn nhiều (quá số ngày tồn lâu): tăng sản xuất để dùng bớt, tránh hết hạn – giới hạn bởi NVL > tỷ trọng bỏ qua & năng lực còn lại
+  // 3) NVL chính âm: giảm mẻ (không làm thành phẩm âm)
   state.items.filter(i=>i.nhom==='NVLC').forEach(nvl=>{
     const x=nx[nvl.ma]; if(!x) return; const users = tps.filter(tp=>bomFor(tp,'DM').some(b=>b.maNVL===nvl.ma));
     if (!users.length) { if (x.closeSL!==0) rows.push({ma:nvl.ma, ten:nvl.ten, days:x.days, tp:'', tenTP:'', note:'NVLC không có thành phẩm phù hợp', st:'Chưa thể đề xuất', me:0}); return; }
@@ -2473,9 +2483,6 @@ function buildProposal(p){
       if (rank===0) rows.push({ma:nvl.ma, ten:nvl.ten, days:x.days, tp:'', tenTP:'', note:'Không có thành phẩm dùng NVLC này', st:'Chưa thể đề xuất', me:0});
     }
   });
-  // thành phẩm âm
-  state.items.filter(i=>i.nhom==='Thành phẩm').forEach(tp=>{ const x=nx[tp.ma]; if(!x || x.closeSL>=0) return; const info=bomInfo(tp.ma); if(!info.slTP) return; const can=Math.ceil(-x.closeSL/info.slTP); const L=limitByNVL(tp.ma, can, null); if (L.lim>0) reserve(tp.ma, L.lim);
-    rows.push({ma:'', ten:'(Thành phẩm âm kho)', days:null, tp:tp.ma, tenTP:tp.ten, tpDays:0, bq:x.bq, slTP:info.slTP, q:0, meLT:can, meTH:meTH[tp.ma]||0, me:L.lim, note: L.lim<can ? `Chỉ tăng ${L.lim}/${can} mẻ; giới hạn bởi ${L.by||'NVL'}` : `Tăng ${can} mẻ bù tồn âm ${fmtQ(-x.closeSL)}`, st:'Thành phẩm âm'}); });
   rows.forEach((r,i)=>r.stt=i+1);
   // chốt theo TP: giảm ưu tiên, tăng lấy mức thấp nhất giữa các NVLC liên quan
   const chot={}; rows.filter(r=>r.tp).forEach(r=>{ const c=chot[r.tp]||(chot[r.tp]={tp:r.tp, ten:r.tenTP, meTH:r.meTH, giam:0, tang:null}); if (r.me<0) c.giam=Math.min(c.giam, r.me); else if (r.st==='Tăng sản xuất'||r.st==='Thành phẩm âm') c.tang = (c.tang||0) + r.me; });
