@@ -4,6 +4,23 @@ Mỗi phase ghi: ngày, phiên bản artifact trên claude.ai, commit trên nhá
 
 ---
 
+## Phase 17/12/2026 (bổ sung) – Cột "Mua hàng chưa HĐ" khớp File tải ASP
+
+- **Phiên bản artifact:** `1797469137-d021` (trước đó: `1797467825-4b14`)
+
+Cột **Mua hàng chưa HĐ** (tab Mua hàng) trước đây tính theo nhóm *hóa đơn + mã hàng* và theo "có ngày nhập gốc", nên lệch với cách File tải ASP phân loại. Nay dùng chung quy tắc theo **cả tờ hóa đơn** (`hdKey` = ngày HĐ | NCC | số HĐ, `isMovedHD` = đã chuyển nhập kho **về trước ngày hóa đơn**):
+| Dòng | Cột "Mua hàng chưa HĐ" | File tải ASP |
+|---|---|---|
+| Chuyển nhập kho về trước ngày HĐ (chuyển cả dòng hoặc phần tách) | **x - Số HĐ** (không có số HĐ → **x**) | Mua hàng trong nước: *Không kèm hóa đơn*, không thuế → thuế khai NVK |
+| Các dòng còn lại của hóa đơn đó (kể cả dòng chuyển nhưng vẫn ≥ ngày HĐ) | **Số HĐ** | *Nhận kèm hóa đơn*, có thuế trên phiếu nhập |
+| Hóa đơn không có dòng chuyển về trước ngày HĐ | (trống) | không xuất |
+
+Đã sửa 3 trường hợp sai: dòng chuyển cả dòng ghi "x" → "x - Số HĐ"; dòng không chuyển cùng hóa đơn để trống → "Số HĐ"; dòng chuyển nhưng vẫn sau ngày HĐ ghi "x" → "Số HĐ".
+Kiểm tra: HĐ 00000123 (20/10, 8%) – 2 sheet cộng lại = 635.000 tiền hàng, 50.800 thuế = cả tờ hóa đơn.
+Tệp: `screens/nhap-lieu/cau-hinh-luoi.js` (cột phụ `Mua hàng chưa HĐ`), `screens/huong-dan/huong-dan.js`.
+
+---
+
 ## Phase 17/12/2026 – Ưu tiên thành phẩm âm, sửa nút Xóa dữ liệu, cập nhật định mức
 
 - **Phiên bản artifact:** `1797467825-4b14` (trước đó: `1797329080-6a24`)
