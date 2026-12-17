@@ -3,7 +3,7 @@
 Branch `viet-phuoc-gia-thanh`: toàn bộ phần mềm giá thành của Cty Việt Phước (sản xuất giày dép; bán trên sàn TMĐT Shopee/TikTok, COD và bán truyền thống; nhiều công đoạn gia công qua hộ kinh doanh).
 
 - Artifact: "Phần mềm Giá thành – Việt Phước" – https://claude.ai/artifact/LQt1eWY3Vt5QSgTrUpZLyG (slug `9d332d90-a027-4547-9495-c52ea46ed97b`)
-- Bản mã nguồn trong branch: version `1797391379-78b2` (16/12/2026).
+- Bản mã nguồn trong branch: version `1797470001-9c77` (17/12/2026).
 
 ## Cấu trúc
 
