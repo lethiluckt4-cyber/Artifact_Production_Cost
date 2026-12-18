@@ -751,11 +751,11 @@ function showCalcResult(c, ms, log){ log=log||{steps:[]}; showCalcResult.last=[c
     <div style="margin-top:6px"><b>Lệnh sản xuất:</b> ${badOrd.length ? bad(`${badOrd.length} lệnh chưa đủ dữ liệu`) : ok()}</div>
     <div style="margin-top:6px"><b>NVL thiếu phải cân đối tự động:</b> ${p.thieuTT>0.5 ? `<span class="pill warn">${fmtN(p.thieuTT)} đ</span>` : ok()}</div>
     <div style="margin-top:6px"><b>Phân bổ 622/627:</b> ${un>1 ? bad(`còn ${fmtN(un)} chưa phân bổ`) : ok()}</div>
-    <div style="margin-top:6px"><b>Tồn kho:</b> ${am.length ? bad(`${am.length} mã tồn cuối âm`) : ok()}</div>
+    <div style="margin-top:6px"><b>Tồn kho:</b> ${am.length ? bad(`${am.length} mã tồn cuối âm`)+` <button class="btn s" id="rsAmWhy" title="Xem từng mã âm: âm từ ngày nào, vì sao, cách xử lý">🔍 Xem nguyên nhân</button>` : ok()}</div>
     ${dc?`<div style="margin-top:6px"><b>Đề xuất cân đối NVL:</b> <span class="pill warn">${dc} dòng</span>${mvP.length?` <span class="pill warn">còn phiếu chuyển ngày nhập kho được</span>`:''}</div>`:''}
   </div>
   <div class="bar" style="margin-top:10px">${mvP.length?`<button class="btn btn-os" id="rsMv" title="Lùi ngày nhập kho các phiếu mua của tháng sau về tháng đang âm">① 📅 Chuyển ngày nhập kho</button>`:`<button class="btn btn-g" disabled>① ✓ Không còn phiếu chuyển kho</button>`}<span style="color:#94a3b8">→</span>${!dc?`<button class="btn btn-g" disabled>② ✓ Không cần cân đối NVL</button>`:canAdj?`<button class="btn btn-os" id="rsAdj" title="Giảm tiêu hao NVL ở các lệnh làm tồn âm">② ⚙ Cân đối NVL (${dc} dòng)</button>`:`<button class="btn" disabled title="${selKy.length!==7?'Chọn một tháng để cân đối':isLocked(selKy)?'Tháng đã khóa':'Tháng chưa kết thúc – chưa cân đối'}">② ⚙ Cân đối NVL (${dc} dòng)</button>`}<span class="sp"></span><button class="btn" id="rsGoKH">Đề xuất sản xuất</button><button class="btn ${log.applied&&log.applied.nNew?'p':''}" id="rsGoLT">Lệnh sản xuất</button><button class="btn" id="mclose">Đóng</button></div>`);
-  $('#mclose').onclick=()=>{ closeModal(); }; if ($('#rsMv')) $('#rsMv').onclick=()=>mvModal(mvP[0], {recalc:1}); if ($('#rsAdj')) $('#rsAdj').onclick=()=>adjPickModal(); $('#rsGoKH').onclick=()=>{ closeModal(); view='kehoach'; render(); }; $('#rsGoLT').onclick=()=>{ closeModal(); view='d_orders'; render(); };
+  $('#mclose').onclick=()=>{ closeModal(); }; if ($('#rsAmWhy')) $('#rsAmWhy').onclick=()=>amModal(true); if ($('#rsMv')) $('#rsMv').onclick=()=>mvModal(mvP[0], {recalc:1}); if ($('#rsAdj')) $('#rsAdj').onclick=()=>adjPickModal(); $('#rsGoKH').onclick=()=>{ closeModal(); view='kehoach'; render(); }; $('#rsGoLT').onclick=()=>{ closeModal(); view='d_orders'; render(); };
 }
 function calcStatHtml(){ return (calcDirty ? '<span style="color:#fcd34d">⚠ Có thay đổi – chưa chạy đề xuất</span><br>' : '') + (lastCalc ? `Tính lần cuối ${lastCalc.at.toLocaleTimeString('vi-VN')} · ${lastCalc.n} kỳ · ${lastCalc.ms} ms` : 'Chưa tính'); }
 function lockedList(){ return (state.settings.locked||[]).slice().sort(); }
@@ -2761,6 +2761,41 @@ function applyPlanCore(pl, kys){ const ks = new Set(Array.isArray(kys) ? kys : [
   ks.forEach(k=>markProposed(k)); calcCache=null;
   return {nNew, nSkip, nMove, nUpd:0, nDel:0};
 }
+// 18/12/2026: Nguyên nhân tồn âm – chạy tồn theo từng ngày trong kỳ, tìm lần đầu tồn xuống âm và lý do cụ thể
+function amCause(x, p){ const items=itemMap(); const it=items[x.ma]||{}; let ev=[]; try { ev=nxtEvents(x.ma); } catch(e){ console.error(e); }
+  let sl=num(x.openSL), e0=null; ev.forEach(e=>{ sl+=e.io*e.sl; if (!e0 && sl<-1e-9) e0=Object.assign({ton:sl}, e); });
+  const D=e0?e0.ngay:''; const ky=D?kyOf(D):(p.ky||'').slice(0,7); const dv=it.dvt||'';
+  const tu = e0 ? `${fmtD(D)} – ${e0.nhom}${e0.ct?' '+e0.ct:''} ${fmtQ(e0.sl)} ${dv} → tồn ${fmtQ(e0.ton)}` : '';
+  const fin=isFinal(it), prod=isProd(it); let why='', action='';
+  const nh=ev.filter(e=>e.io>0), cong=num(x.openSL)+num(x.nhapSL);
+  if (fin) { const sx=nh.filter(e=>e.nhom==='Nhập kho sản xuất'); const truoc=sx.filter(e=>e.ngay<=D), sau=sx.filter(e=>e.ngay>D);
+    const coDM=(state.bom||[]).some(r=>r.maTP===x.ma); const sg=(state.settings.dxSig||{})[ky]; let sua=[]; try { if (sg) { const now=dxSigOf(ky); sua=Object.keys(DXSIG_T).filter(f=>sg[f]!==now[f]).map(f=>DXSIG_T[f]); } } catch(e){}
+    const lkTruoc = D && isLocked(prevKy(ky));
+    if (!coDM) { why='Thành phẩm chưa có định mức NVL → phần mềm không đề xuất được lệnh sản xuất cho mã này.'; action='Khai định mức ở Định mức, rồi ▶ Tính giá thành tháng này, tick "Đề xuất lại từ đầu".'; }
+    else if (!sx.length) {
+      if (isLocked(ky)) { why=`Tháng ${fmtKy(ky)} đã khóa – không đề xuất lệnh, trong tháng không có lệnh nào nhập kho mã này.`; action='Mở khóa tháng, rồi ▶ Tính giá thành tick "Đề xuất lại từ đầu".'; }
+      else if (isProposed(ky) && sua.length) { why=`Đã sửa ${sua.join(', ')} sau khi đề xuất ${fmtKy(ky)} → lệnh sản xuất giữ nguyên như lần đề xuất trước, chưa có lệnh cho mã này.`; action=`▶ Tính giá thành ${fmtKy(ky)}, tick "Đề xuất lại từ đầu".`; }
+      else if (isProposed(ky)) { why=`${fmtKy(ky)} đã đề xuất trước đó (lệnh sản xuất giữ nguyên) nhưng không có lệnh nào nhập kho mã này trong tháng – lệnh có thể đã bị xóa / sửa tay, hoặc lần đề xuất đó chưa có dòng bán này.`; action=`▶ Tính giá thành ${fmtKy(ky)}, tick "Đề xuất lại từ đầu" (hoặc thêm lệnh tay ở Lệnh sản xuất).`; }
+      else { why=`${fmtKy(ky)} chưa chạy đề xuất lệnh sản xuất.`; action=`▶ Tính giá thành ${fmtKy(ky)}.`; }
+      if (lkTruoc) why+=` Lưu ý: ${fmtKy(prevKy(ky))} đã khóa – hàng bán đầu tháng cần nhập kho từ tháng trước nên lệnh đề xuất bị bỏ qua.`; }
+    else if (!truoc.length && sau.length) { why=`Bán ngày ${fmtD(D)} khi chưa có hàng: lệnh đầu tiên của mã này trong tháng (${sau[0].ct}) nhập kho ngày ${fmtD(sau[0].ngay)}, sau ngày bán.${cong<num(x.xuatSL)-1e-9?` Cả tháng: có ${fmtQ(cong)}, bán ${fmtQ(x.xuatSL)} ${dv} → lệnh còn thiếu ${fmtQ(-x.closeSL)} ${dv}.`:''}`; action='Dời ngày xuất NVL / nhập kho của lệnh sớm hơn ngày bán (Lệnh sản xuất), hoặc ▶ Tính giá thành tick "Đề xuất lại từ đầu".'; }
+    else { why=`Tồn đầu ${fmtQ(x.openSL)} + nhập sản xuất ${fmtQ(x.nhapSL)} = ${fmtQ(cong)} ${dv}, ít hơn bán ${fmtQ(x.xuatSL)} → lệnh sản xuất thiếu ${fmtQ(-x.closeSL)} ${dv}.`; action='Tăng SL lệnh / thêm lệnh ở Lệnh sản xuất, hoặc ▶ Tính giá thành tick "Đề xuất lại từ đầu".'; } }
+  else if (prod) { why='Bán thành phẩm xuất cho công đoạn sau nhiều hơn lượng sản xuất.'; action='Kiểm tra SL thực hiện / số mẻ của lệnh bán thành phẩm.'; }
+  else { const mua=nh.filter(e=>e.nhom==='Nhập mua' || e.nhom==='Nhập gia công'); const muaSau=mua.filter(e=>e.ngay>D); const muaTruoc=mua.filter(e=>e.ngay<=D);
+    const end=(p.isRange?rangeOf(p.ky).to:(p.ky.length===7?p.ky+'-31':p.ky+'-12-31')); const fut=state.purchases.filter(r=>r.ma===x.ma && r.ngayNhap>end).sort((a,b)=>a.ngayNhap.localeCompare(b.ngayNhap))[0];
+    const futT = fut ? ` Lần mua tiếp theo: ngày ${fmtD(fut.ngayNhap)}${fut.hoaDon?' (HĐ '+fut.hoaDon+')':''}, ${fmtQ(fut.sl)} ${dv}.` : ' Sau kỳ này cũng chưa có phiếu mua nào.';
+    if (e0 && /^Xuất (dùng chung|bán hàng)/.test(e0.nhom)) { why=`${e0.nhom} ngày ${fmtD(D)} vượt tồn.`; action='Kiểm tra phiếu Xuất dùng chung / xuất bán NVL hoặc chứng từ mua.'; }
+    else if (num(x.openSL)<=1e-9 && !muaTruoc.length) { why = muaSau.length ? `Không có tồn đầu, lệnh ${e0?e0.ct:''} xuất NVL ngày ${fmtD(D)} nhưng NVL mua về ngày ${fmtD(muaSau[0].ngay)} (sau ngày xuất).` : `Không có tồn đầu và trong kỳ chưa mua nhưng định mức vẫn xuất cho lệnh.${futT}`; action='Định mức → 📅 Hiệu lực theo ngày mua (không xuất NVL trước khi mua) hoặc khai NVL thay thế; phần còn âm: ⚙ Cân đối NVL.'; }
+    else if (muaSau.length && e0) { why=`Xuất trước khi mua: ngày ${fmtD(D)} lệnh ${e0.ct} xuất làm tồn âm, hàng mua về ngày ${fmtD(muaSau[0].ngay)}. Cả kỳ: có ${fmtQ(cong)}, xuất ${fmtQ(x.xuatSL)} ${dv}.`; action = cong>=num(x.xuatSL) ? 'Lùi ngày nhập kho phiếu mua (📅 Chuyển ngày nhập kho) hoặc ⚙ Cân đối NVL.' : '📅 Chuyển ngày nhập kho (nếu được), phần còn thiếu ⚙ Cân đối NVL.'; }
+    else { why=`Tồn đầu ${fmtQ(x.openSL)} + nhập ${fmtQ(x.nhapSL)} = ${fmtQ(cong)} ${dv}, ít hơn xuất theo định mức ${fmtQ(x.xuatSL)} → thiếu ${fmtQ(-x.closeSL)} ${dv}.${futT}`; action = fut ? '📅 Chuyển ngày nhập kho phiếu mua sau về tháng này (nếu được), hoặc ⚙ Cân đối NVL (giảm tiêu hao).' : '⚙ Cân đối NVL (giảm tiêu hao) hoặc kiểm tra thiếu chứng từ mua.'; } }
+  return {why, action, tu, ngay:D}; }
+function amModal(back){ const p=P(); if (!p) return; const items=itemMap(); const L=p.nxt.filter(x=>x.closeSL<-1e-9).map(x=>Object.assign({kho:(items[x.ma]||{}).kho||x.kho||''}, x, amCause(x,p))).sort((a,b)=>String(a.kho).localeCompare(String(b.kho)) || a.ngay.localeCompare(b.ngay));
+  const cols=[{t:'Kho',f:x=>x.kho},{t:'Mã',f:x=>x.ma},{t:'Tên hàng',f:x=>x.ten},{t:'ĐVT',f:x=>x.dvt||''},{t:'Tồn đầu',n:1,d:2,f:x=>x.openSL},{t:'Nhập',n:1,d:2,f:x=>x.nhapSL},{t:'Xuất',n:1,d:2,f:x=>x.xuatSL},{t:'Tồn cuối',n:1,d:2,f:x=>x.closeSL},{t:'Bắt đầu âm',f:x=>x.tu},{t:'Nguyên nhân',f:x=>x.why},{t:'Cách xử lý',f:x=>x.action}];
+  modal(`<h3>🔍 Nguyên nhân tồn cuối âm – ${fmtKy(selKy)} (${L.length} mã)</h3><div class="small mut" style="margin:4px 0 8px">Phần mềm chạy tồn theo từng ngày (nhập trước, xuất sau trong cùng ngày), tìm lần đầu tồn xuống âm và lý do.${num(planPrm().canDoi)?'':' Cân đối NVL tự động đang TẮT → lệnh xuất đủ định mức kể cả khi kho không đủ.'}</div>${L.length?table(cols, L, {h:'55vh'}):'<div class="mut">Không có mã tồn cuối âm.</div>'}
+  <div class="bar" style="margin-top:10px;justify-content:flex-end"><button class="btn" id="amXl">${IC.exp}Xuất Excel</button>${back?'<button class="btn" id="amBack">← Quay lại kết quả</button>':''}<button class="btn p" id="amClose">Đóng</button></div>`);
+  $('#amXl').onclick=()=>exportSheet(`NguyenNhanTonAm_${selKy}.xlsx`, 'Ton am', L.map(x=>({'Kho':x.kho,'Mã':x.ma,'Tên hàng':x.ten,'ĐVT':x.dvt||'','Tồn đầu':x.openSL,'Nhập':x.nhapSL,'Xuất':x.xuatSL,'Tồn cuối':x.closeSL,'Bắt đầu âm':x.tu,'Nguyên nhân':x.why,'Cách xử lý':x.action})));
+  if ($('#amBack')) $('#amBack').onclick=()=>{ const a=showCalcResult.last; if (a) showCalcResult(a[0],a[1],a[2]); else closeModal(); };
+  $('#amClose').onclick=()=>{ closeModal(); render(); }; }
 // Đề xuất cân đối NVL khi tồn cuối âm (bảng DeXuatDieuChinhNVL): giảm tiêu hao tại lệnh/ngày làm tồn âm
 function buildAdjProposal(p){
   const items=itemMap(); const out=[]; const byMa={}; p.lines.forEach(l=>{ (byMa[l.maVT]=byMa[l.maVT]||[]).push(l); });
@@ -2773,6 +2808,7 @@ function buildAdjProposal(p){
     else if (!ls.length) { why = x.xuatSL>0 ? 'Xuất dùng chung / bán NVL vượt tồn' : 'Tồn đầu âm'; action = 'Kiểm tra phiếu Xuất dùng chung hoặc số dư đầu kỳ'; }
     else if (x.openSL+x.nhapSL<=0) { why = 'Không có tồn đầu và không mua trong kỳ nhưng định mức vẫn xuất'; action = 'Bổ sung chứng từ mua hàng / tồn đầu, hoặc khai NVL thay thế'; }
     else { why = 'Xuất theo định mức lớn hơn lượng thực có'; action = 'Kiểm tra chứng từ mua chưa nhập; nếu đã đủ, cân đối giảm theo đề xuất bên dưới'; }
+    try { const z=amCause(x,p); if (z.why) { why=z.why; action=z.action; } } catch(e){ console.error(e); }
     analysis.push({ma:x.ma, ten:x.ten, nhom:x.nhom, dvt:x.dvt, open:x.openSL, nhap:x.nhapSL, xuat:x.xuatSL, close:x.closeSL, why, action, nLines:ls.length});
     if (fin || prod || !ls.length) return;
     let remaining = -x.closeSL; let run = x.openSL; const ev=[]; const push=(d,q,l)=>ev.push({d,q,l});
