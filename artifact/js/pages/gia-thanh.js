@@ -37,11 +37,12 @@ function vGiaThanh(m){
     const DATEK=new Set(['Ngày xuất NVL','Ngày nhập kho']); const TXTK=new Set(['Lệnh SX','Loại lệnh','Mã thành phẩm','Tên thành phẩm','Khâu','Dòng SP','ĐVT TP','Mã NVL / VT','Tên NVL / VT','Nhóm','ĐVT','Loại','Dở dang']); const MONEY=new Set(['621 Thành tiền','Gia công HKD phân bổ','622 phân bổ','627 phân bổ','154 Giá thành','Giá thành/đv lệnh']);
     const cols = keys.map(k=>({t:k, n:!TXTK.has(k)&&!DATEK.has(k), f:r=>r[k], fmt:v=> (v===''||v==null) ? '' : DATEK.has(k) ? fmtD(v) : TXTK.has(k) ? v : (k==='Tỷ trọng 621 trong lệnh'||k==='Hao hụt') ? fmtP(v) : MONEY.has(k) ? fmtN(v) : fmtQ(v), sum:['621 Thành tiền','Gia công HKD phân bổ','622 phân bổ','627 phân bổ','154 Giá thành'].includes(k)}));
     gt.xlRows=rows; body = `` + (rows.length ? table(cols, rows, {total:true, freeze:6, h:'70vh', cfg:'gt_xl', click:true}) : '<div class="mut">Không có dữ liệu.</div>'); }
-  m.innerHTML = head(`Giá thành ${isRange(selKy)||selKy.length===4?'':'tháng '}${fmtKy(selKy)}`, `${nutCot()}<button class="btn" id="xl">${IC.exp}Xuất Excel</button>`) +
+  m.innerHTML = head(`Giá thành ${isRange(selKy)||selKy.length===4?'':'tháng '}${fmtKy(selKy)}`, `${nutCot()}<button class="btn d" id="gtDel" title="Xóa chuyển kho / cân đối NVL / lệnh sản xuất của một tháng hoặc từ tháng đó đến tháng 12">${IC.del}Xóa dữ liệu</button><button class="btn" id="xl">${IC.exp}Xuất Excel</button>`) +
   `<div class="tabs"><button data-t="xl" class="${tab==='xl'?'act':''}">Chi tiết</button><button data-t="tp" class="${tab==='tp'?'act':''}">Theo sản phẩm</button></div>
   <div class="bar">${tab!=='tp'?`<select id="cdf"><option value="">Mọi khâu</option>${[['K1','Khâu 1 – Pha keo, đổ đế, sơn đế'],['SC','Chuẩn bị NVL – cắt pho, foam'],['K2','Khâu 2 – Chuẩn bị quai: dập, may quai'],['K3','Khâu 3 – Dán đế + quai / đế bán'],['K4','Khâu 4 – May đế'],['K3-4','Khâu 3–4 – Giày trọn công đoạn'],['K5','Khâu 5 – Hoàn thiện, đóng gói']].map(([k,t])=>`<option value="${k}" ${cdf===k?'selected':''}>${t}</option>`).join('')}</select><input type="text" id="q" placeholder="Lọc theo lệnh / mã" value="${esc(search)}">`:''}</div>` + body;
   bindKy(); m.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>guardEdit(()=>{ m.dataset.tab=b.dataset.t; render(); }));
   bindSearch(); nutCotBind('gt_'+tab);
+  if ($('#gtDel')) $('#gtDel').onclick=()=>guardEdit(delCalcDialog);
   if ($('#cdf')) $('#cdf').onchange=e=>{ m.dataset.cd=e.target.value; render(); };
   if (tab==='xl') m.querySelectorAll('tbody tr[data-i]').forEach(tr=>tr.onclick=()=>{ const r=(gt.xlRows||[])[+tr.dataset.i]; const o=r&&p.orders.find(x=>x.maLenh===r['Lệnh SX']); if (o) orderDetail(o); });
   $('#xl').onclick=()=>{
@@ -80,3 +81,37 @@ function orderDetail(o){
   document.querySelectorAll('#adjList [data-edit-adj]').forEach(inp=>inp.onchange=()=>{ const a=state.adjustments.find(x=>x._id===inp.dataset.editAdj); if (!a) return; if (isLocked(kyOf(o.ngayXuatNVL))) return toast('Kỳ đã khóa'); a.dieuChinh=num(inp.value); changed(); calcCache=null; setTimeout(reopen,0); });
   $('#mclose').onclick=()=>{ closeModal(); render(); };
 }
+
+// ---- 🗑 Xóa dữ liệu tính giá thành: chuyển kho / cân đối NVL / lệnh sản xuất – tháng chọn hoặc từ tháng đó đến tháng 12 (bỏ qua tháng đã khóa) ----
+const kyLenh = o => kyOf(o.ngayXuatNVL || o.ngaySX);
+function delCalcInfo(ky, sau){ const inK=k=>!!k && (sau ? (k>=ky && k.slice(0,4)===ky.slice(0,4)) : k===ky) && !isLocked(k);
+  const months=new Set([ky]); if (sau) [...state.orders.map(kyLenh), ...state.adjustments.map(a=>kyOf(a.ngaySX)), ...state.purchases.filter(r=>r.ngayGoc).map(r=>kyOf(r.ngayNhap))].forEach(k=>{ if (k && k>ky && k.slice(0,4)===ky.slice(0,4)) months.add(k); });
+  const ms=[...months].sort(); const locked=ms.filter(k=>isLocked(k));
+  const mv=state.purchases.filter(r=>r.ngayGoc && r.ngayGoc!==r.ngayNhap && inK(kyOf(r.ngayNhap)) && !isLocked(kyOf(r.ngayGoc)));
+  return {months:ms.filter(k=>!isLocked(k)), locked, inK, mv, adj:state.adjustments.filter(a=>inK(kyOf(a.ngaySX))).length, ord:state.orders.filter(o=>inK(kyLenh(o))).length}; }
+function delCalcDialog(){ if (store.readOnly) return toast('Chưa kết nối kho dữ liệu – không xóa được', 3500);
+  const y0=workYear(); const m0=selKy && !isRange(selKy) && selKy.length===7 ? selKy.slice(5,7) : '01';
+  modal(`<div style="display:flex;align-items:center"><h3 style="margin:0">🗑 Xóa dữ liệu tính giá thành</h3><span class="sp" style="flex:1"></span><button class="btn ib" id="dcX" title="Đóng" aria-label="Đóng">${IC.x}</button></div>
+  <div class="bar" style="margin-top:12px;gap:14px"><label>Tháng <select id="dcM">${Array.from({length:12},(_,i)=>{const mm=String(i+1).padStart(2,'0'); const k=`${y0}-${mm}`; return `<option value="${mm}" ${mm===m0?'selected':''}>Tháng ${i+1}/${y0}${isLocked(k)?' 🔒':''}</option>`;}).join('')}</select></label>
+    <label><input type="radio" name="dcP" value="1" checked> Tháng này đến tháng 12</label><label><input type="radio" name="dcP" value="0"> Chỉ tháng này</label></div>
+  <div style="display:grid;gap:8px;margin-top:12px">
+    <label><input type="checkbox" class="dck" value="mv"> <b>Xóa chuyển kho</b> <span class="mut" id="dcNmv"></span></label>
+    <label><input type="checkbox" class="dck" value="adj"> <b>Xóa cân đối NVL</b> <span class="mut" id="dcNadj"></span></label>
+    <label><input type="checkbox" class="dck" value="ord"> <b>Xóa lệnh sản xuất</b> <span class="mut" id="dcNord"></span></label>
+    <label style="border-top:1px solid var(--line);padding-top:8px"><input type="checkbox" id="dcAll"> <b>Xóa toàn bộ</b></label></div>
+  <div class="small" id="dcSt" style="margin-top:8px"></div>
+  <div style="text-align:right;margin-top:14px"><button class="btn" id="dcC">Hủy</button> <button class="btn" id="dcGo" style="background:var(--bad);border-color:var(--bad);color:#fff" disabled>Xóa</button></div>`);
+  const ks=()=>[...document.querySelectorAll('.dck:checked')].map(x=>x.value);
+  const info=()=>delCalcInfo(`${y0}-${$('#dcM').value}`, document.querySelector('input[name=dcP]:checked').value==='1');
+  const upd=()=>{ const I=info(); $('#dcNmv').textContent=`(${fmtN(I.mv.length)} phiếu)`; $('#dcNadj').textContent=`(${fmtN(I.adj)} dòng)`; $('#dcNord').textContent=`(${fmtN(I.ord)} lệnh)`;
+    const k=ks(); $('#dcAll').checked=k.length===3; $('#dcGo').disabled=!k.length || !I.months.length; $('#dcGo').style.opacity=$('#dcGo').disabled?'.5':'1';
+    $('#dcSt').innerHTML = (I.locked.length?`<div class="warnbox">${I.locked.map(fmtKy).join(', ')} đã khóa – giữ nguyên, không xóa.</div>`:'') + (k.length && I.months.length ? `<span style="color:var(--bad)">Sẽ xóa ở <b>${I.months.map(fmtKy).join(', ')}</b>. Không hoàn tác được – nên Sao lưu trước.</span>` : ''); };
+  document.querySelectorAll('.dck, input[name=dcP]').forEach(x=>x.onchange=upd); $('#dcM').onchange=upd;
+  $('#dcAll').onchange=()=>{ document.querySelectorAll('.dck').forEach(x=>x.checked=$('#dcAll').checked); upd(); };
+  $('#dcX').onclick=closeModal; $('#dcC').onclick=closeModal; upd();
+  $('#dcGo').onclick=()=>{ const k=ks(), I=info(); const r={mv:0, adj:0, ord:0};
+    if (k.includes('mv') && I.mv.length) { undoMoveCore(I.mv); r.mv=I.mv.length; }
+    if (k.includes('adj')) { const a0=state.adjustments.length; state.adjustments=state.adjustments.filter(a=>!I.inK(kyOf(a.ngaySX))); r.adj=a0-state.adjustments.length; }
+    if (k.includes('ord')) { const o0=state.orders.length; state.orders=state.orders.filter(o=>!I.inK(kyLenh(o))); r.ord=o0-state.orders.length; state.settings.daDeXuat=proposedList().filter(x=>!I.inK(x)); }
+    const ky=`${y0}-${$('#dcM').value}`; closeModal(); selKy=ky; changed(); render();
+    toast(`Đã xóa: ${[k.includes('mv')?`${fmtN(r.mv)} phiếu chuyển kho`:'', k.includes('adj')?`${fmtN(r.adj)} dòng cân đối NVL`:'', k.includes('ord')?`${fmtN(r.ord)} lệnh sản xuất`:''].filter(Boolean).join(', ')} – ${I.months.map(fmtKy).join(', ')}. Bấm ▶ Tính giá thành để tính lại.`, 6500); }; }
