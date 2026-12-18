@@ -1859,7 +1859,7 @@ function backWD(d, n){ let x=d, k=0, g=0; while (k<n && g++<400){ x=addDays(x,-1
 function perDayEst(ky){ const cm=capMonth(ky); if (cm.perDay>0) return cm.perDay; const L=Object.keys(state.costs||{}).filter(k=>num((state.costs[k]||{}).soCN)>0).map(k=>capMonth(k).perDay).filter(x=>x>0); return L.length ? sum(L,x=>x)/L.length : 0; }
 // Sau khi lập lệnh: lệnh nào may xong sau ngày cần hàng (trễ) → dời ngày xuất NVL (cắt) sớm hơn đúng số ngày trễ, tính lại, lặp đến khi hết trễ
 /* 18/12/2026 – Bỏ lệnh cắt: lệnh đề xuất của tháng được chốt thành lệnh theo ngày nhập kho – 1 lệnh = 1 mã × 1 ngày, xuất NVL cùng ngày nhập kho, cùng SL.
-   Xếp theo năng lực công nhân từng ngày: lệnh gắn bán hàng lùi từ ngày cần hàng về trước, lấp phần năng lực còn trống (tối đa 31 ngày, không vào tháng đã khóa);
+   Xếp theo năng lực công nhân từng ngày: lệnh gắn bán hàng lùi từ ngày cần hàng về trước, lấp phần năng lực còn trống – chỉ trong tháng của lệnh (không thêm vào tháng đã tính / đã khóa);
    năng lực không đủ thì phần vượt chia đều các ngày (tăng ca). May tồn kho chỉ lấp năng lực còn dư trong tháng. Lệnh đã chốt giữ cố định khi tính các tháng sau. */
 function chotLenhNgay(months){ const ms=new Set(months||[]); if (!ms.size) return {goc:0, moi:0}; const items=itemMap(); calcCache=null; const TH=computeSLTH();
   const tg=state.orders.filter(o=>o.nguon==='PM' && ms.has(kyDXof(o)) && o.ngaySX && isFinal(items[o.maTP]) && !num(o.dieuChinhTP) && !batchSize(o.maTP, o.ngaySX) && (o.ngayXuatNVL||o.ngaySX)!==o.ngaySX && !isLocked(kyOf(o.ngaySX)) && num((TH[o._id]||{}).slTH)>0);
@@ -1867,16 +1867,17 @@ function chotLenhNgay(months){ const ms=new Set(months||[]); if (!ms.size) retur
   // năng lực đã dùng theo ngày (bộ chuẩn) của các lệnh còn lại
   const keep=state.orders; state.orders=keep.filter(o=>!ids.has(o._id)); let S; try { S=scheduleTP(computeSLTH(), items); } finally { state.orders=keep; }
   const load={}; state.orders.filter(o=>!ids.has(o._id)).forEach(o=>{ (S.R[o._id]||[]).forEach(r=>{ load[r.d]=(load[r.d]||0)+r.sl*(heSoOf(items[o.maTP])||1); }); });
-  const capOn=Object.values(state.costs||{}).some(c=>num((c||{}).soCN)>0); const cc={}; const pd=d=>(isWorkDay(d) && !isLocked(kyOf(d))) ? (cc[kyOf(d)]||(cc[kyOf(d)]=capMonth(kyOf(d)))).perDay||0 : 0; const free=d=>Math.max(0, pd(d)-(load[d]||0));
+  const capOn=Object.values(state.costs||{}).some(c=>num((c||{}).soCN)>0); const cc={}; const pd=d=>(isWorkDay(d) && !isLocked(kyOf(d)) && ms.has(kyOf(d))) ? (cc[kyOf(d)]||(cc[kyOf(d)]=capMonth(kyOf(d)))).perDay||0 : 0; const free=d=>Math.max(0, pd(d)-(load[d]||0));
   const y0=firstWD(tg[0].ngaySX.slice(0,4)); const A=new Map(); const put=(o,d,q)=>{ if (!(q>1e-9)) return; const m=A.get(o)||A.set(o,{}).get(o); m[d]=round((m[d]||0)+q,9); load[d]=(load[d]||0)+q*(heSoOf(items[o.maTP])||1); };
   const isMT=o=>o.loaiLenh==='MT'; const slOf=o=>num(TH[o._id].slTH);
   // 1. lệnh gắn bán hàng: lùi từ ngày cần hàng (đơn cần sau xếp trước), lấp năng lực trống; năng lực không đủ thì tìm mức tăng ca đều E nhỏ nhất (bộ chuẩn/ngày) để kịp mọi ngày cần hàng
   const so=tg.filter(o=>!isMT(o)).sort((a,b)=>b.ngaySX.localeCompare(a.ngaySX) || String(b.maLenh).localeCompare(String(a.maLenh)));
-  const win=o=>{ const lb0=addDays(o.ngaySX,-CAT_SOM_MAX); const lb=lb0<y0?y0:lb0; const D=[]; /* lùi tối đa 31 ngày, bỏ qua tháng đã khóa (pd=0) */ for (let d=o.ngaySX; d>=lb; d=addDays(d,-1)) if (pd(d)>0) D.push(d); return D; };
+  const win=o=>{ const k=kyDXof(o), m0=`${k}-01`, m1=`${k}-${String(daysInMonth(k)).padStart(2,'0')}`; let lb=m0<y0?y0:m0; /* xếp lùi (càng gần ngày cần hàng càng tốt) trong cả tháng của lệnh */ const ub=o.ngaySX<m1?o.ngaySX:m1; /* tính từng tháng: chỉ may trong tháng của lệnh – không thêm vào tháng đã tính */ const D=[]; for (let d=ub; d>=lb; d=addDays(d,-1)) if (pd(d)>0) D.push(d);
+    if (!D.length) { const W=wdOfMonth(k).filter(d=>pd(d)>0); if (W.length) D.push(o.ngaySX<W[0]?W[0]:W[W.length-1]); } return D; };
   const W=new Map(so.map(o=>[o, win(o)]));
   const fill=(E, apply)=>{ const L2=Object.assign({}, load); const got=[]; let ok=true;
     for (const o of so) { const hs=heSoOf(items[o.maTP])||1; let rem=slOf(o); const D=W.get(o); const m={};
-      if (!capOn || !D.length) { m[o.ngaySX]=rem; rem=0; }
+      if (!capOn || !D.length) { m[D[0]||o.ngaySX]=rem; rem=0; }
       for (const d of D) { if (rem<=1e-9) break; const fr=Math.max(0, pd(d)+E-(L2[d]||0)); let q=Math.min(rem, Math.floor(round(fr/hs,6))); if (q>0) { m[d]=(m[d]||0)+q; L2[d]=(L2[d]||0)+q*hs; rem=round(rem-q,9); } }
       if (rem>1e-9) { ok=false; if (!apply) return false; const d=D[0]||o.ngaySX; m[d]=(m[d]||0)+rem; L2[d]=(L2[d]||0)+rem*hs; }
       got.push([o,m]); }
@@ -2780,6 +2781,9 @@ function buildPlan(year){
   { const avail={}; const capD=d=>{ if (!(d in avail)) avail[d] = isWorkDay(d) ? perDayEst(kyOf(d)) : 0; return avail[d]; };
     if (perDayEst(kyOf(list.length?list[0].d:fw))>0 || Object.keys(state.costs||{}).some(k=>num((state.costs[k]||{}).soCN)>0)) {
       list.filter(x=>x.loai!=='MT').sort((a,b)=>b.d.localeCompare(a.d) || b.qd-a.qd).forEach(x=>{ const lim0=addDays(x.d,-CAT_SOM_MAX); const lim = lim0<fw ? fw : lim0; /* cắt sớm nhất 1 tháng trước ngày cần hàng – không đủ năng lực thì chấp nhận trễ (cảnh báo) */ let rem=x.qd, day=x.d, first=x.d, g=0; while (rem>1e-9 && day>=lim && g++<400) { const c=capD(day); if (c>1e-9) { const u=Math.min(c, rem); avail[day]=c-u; rem-=u; first=day; } if (rem>1e-9) day=addDays(day,-1); } if (rem>1e-9) { let z=lim, h=0; while (!isWorkDay(z) && z<x.d && h++<40) z=addDays(z,1); first = z<first ? z : first; } x.dx = first<fw ? fw : first; x.dau = first<=fw; }); } }
+  /* 18/12/2026 – Tính từng tháng: lệnh phải bắt đầu may từ tháng trước (hàng bán đầu tháng sau) thì thuộc đề xuất của tháng trước (nếu tháng đó chưa đề xuất) → may xong trong tháng đó;
+     tháng đã đề xuất / đã khóa thì không thêm lệnh vào nữa (đã chuyển kho, cân đối xong không bị phát sinh lại). */
+  list.forEach(x=>{ if (x.loai==='MT') return; const kx=kyOf(x.dx); if (kx && kx<x.kyDX && kx.startsWith(y) && !fixed(kx)) x.kyDX=kx; });
   // 3. May tồn kho = năng lực còn dư sau lệnh gắn bán hàng (DDH + SX) của tháng → chia cho hàng SX theo tỷ trọng, làm tròn theo lô cắt
   const mt=[]; for (let mm=1; mm<=12; mm++){ const k=`${y}-${String(mm).padStart(2,'0')}`; const M=months[k]; if (M.fixed) continue;
     { const used = sum(list.filter(x=>kyOf(x.d)===k), x=>x.qd) + sum(state.orders.filter(o=>o.loaiLenh!=='MT' && kyOf(o.ngaySX)===k), o=>(TH[o._id]||{slTH:num(o.slKH)}).slTH*heSoOf(items[o.maTP])); M.AI = sum(list.filter(x=>kyOf(x.d)===k && x.loai==='SX'), x=>x.qd); M.R = M.nangLuc>0 ? Math.max(0, M.nangLuc - used) : 0; }
