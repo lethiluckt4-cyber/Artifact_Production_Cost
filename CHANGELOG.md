@@ -6,6 +6,18 @@ Mới nhất ở trên cùng. Chi tiết từng lần sửa: `git log` (mỗi co
 
 ---
 
+## Phiên bản 1797825008-5388 – 21/12/2026
+
+**Không đổi cấu trúc dữ liệu lưu** – chỉ đổi cách hiện số trên màn hình và trong file Excel; số liệu tính toán giữ nguyên độ chính xác.
+
+### Định dạng số & xuất Excel
+| Thay đổi | Sửa ở | Lưu ý khi làm app |
+|---|---|---|
+| **Số lượng làm tròn tối đa 2 số lẻ** ở mọi màn hình (trước đây tới 3 số lẻ): Giá thành chi tiết, chi tiết lệnh, đề xuất SX, chuyển ngày nhập kho, NXT, thẻ kho… | `core/tien-ich.js` – `fmtQ` (maximumFractionDigits 2) | `fmtQ` = số lượng. Thêm **`fmtQ4`** (tới 4 số lẻ) cho thứ **không phải số lượng**: định mức (Định mức – *SL NVL/lần*, *Số lượng/SP*, NVL thay thế – *Tỷ lệ TT*; cột Định mức ở Giá thành), tỷ lệ phân bổ 622/627, tỷ lệ SP lỗi, ô **đơn giá khi đang sửa** (để không mất số lẻ khi lưu lại). Cột lưới có cờ `q4:1` → dùng `fmtQ4`. |
+| **Thành tiền / giá trị là số nguyên** trong mọi file Excel. Trước đây các sheet *TheoLenh*, *TheoSanPham* của file Giá thành ghi số lẻ (vd 14.282.997,0258). | `screens/gia-thanh.js` (sheet ChiTiet, TheoLenh, TheoSanPham, PhanBo_622_627, Gia thanh BTP/TP), `screens/the-kho.js` – `tkJson` | Hàm mới ở `core/tien-ich.js`: `rQ(v)` = làm tròn 2 số lẻ (số lượng), `rT(v)` = làm tròn số nguyên (tiền). Đơn giá, định mức, tỷ lệ trong file giữ tới 4 số lẻ. |
+| **Độ rộng cột Excel** tính đúng theo chuỗi Excel hiện ra (dấu phân cách hàng nghìn, số lẻ, ngoặc số âm, dòng đậm) → không còn cột số bị `####`. Bỏ giới hạn 16 ký tự cũ cho cột số. | `core/ghi-excel.js` – `dlen()`, `sheetXml()` | Số ghi vào ô làm sạch `+v.toPrecision(15)` (bỏ đuôi kiểu 0,30000000000000004). |
+| Hướng dẫn → *Quy ước màn hình*: thêm mục **Định dạng số**. | `screens/huong-dan.js` | |
+
 ## Phiên bản 1797329365-8a5e – 15/12/2026
 
 Commit: `2ddbbf0` → `a6001b8` (16 commit). **Không đổi cấu trúc dữ liệu lưu** (`F.*`, settings) – dữ liệu cũ dùng tiếp bình thường.

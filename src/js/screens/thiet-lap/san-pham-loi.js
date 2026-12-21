@@ -20,7 +20,7 @@ function vLoi(m){
   <div class="tw" style="max-height:none"><table><thead><tr><th>Sản phẩm chính</th><th>Tên</th><th>Mã sản phẩm lỗi</th><th>Tên sản phẩm lỗi</th><th class="n">Tỷ lệ lỗi (%)</th><th class="n">Giá bán ước tính (đ/ĐVT)</th><th>Áp dụng từ kỳ (mm/yyyy)</th><th>Ghi chú</th><th></th></tr></thead><tbody>
   ${L.length ? L.map((r,i)=>`<tr><td><select data-li="${i}" data-f="maSP">${made.map(x=>`<option ${x.ma===r.maSP?'selected':''}>${esc(x.ma)}</option>`).join('')}</select></td><td class="mut">${esc((items[r.maSP]||{}).ten||'')}</td>
     <td><select data-li="${i}" data-f="maLoi"><option value=""></option>${lois.map(x=>`<option ${x.ma===r.maLoi?'selected':''}>${esc(x.ma)}</option>`).join('')}</select></td><td class="mut">${esc((items[r.maLoi]||{}).ten|| (r.maLoi?'⚠ chưa có trong danh mục':'⚠ chọn mã (nhóm Sản phẩm lỗi)'))}</td>
-    <td class="n"><input type="text" data-li="${i}" data-f="tyLe" value="${fmtQ(round(num(r.tyLe)*100,4))}" style="width:70px;text-align:right"></td>
+    <td class="n"><input type="text" data-li="${i}" data-f="tyLe" value="${fmtQ4(round(num(r.tyLe)*100,4))}" style="width:70px;text-align:right"></td>
     <td class="n"><input type="text" data-li="${i}" data-f="gia" value="${fmtN(num(r.gia))}" style="width:110px;text-align:right"></td>
     <td><input type="text" data-li="${i}" data-f="tuKy" value="${kyIn(r.tuKy)}" placeholder="01/2026" style="width:90px"></td>
     <td><input type="text" data-li="${i}" data-f="ghiChu" value="${esc(r.ghiChu||'')}" style="width:260px"></td><td class="act"><button class="btn s d edonly" data-lrm="${i}">Xóa</button></td></tr>`).join('') : '<tr><td colspan="9" class="mut">Chưa có quy tắc.</td></tr>'}

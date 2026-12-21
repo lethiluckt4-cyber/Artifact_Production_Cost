@@ -4,7 +4,9 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 // Số âm hiển thị trong ngoặc (1.234) – tô đỏ tự động (markNeg)
 const negP = (x, s) => x<0 ? `(${s})` : s;
 const fmtN = (v, d=0) => { if (v==null || v==='' || isNaN(v)) return ''; let x=Number(v); if (Math.abs(x) < 0.5*Math.pow(10,-d)) x=0; return negP(x, Math.abs(x).toLocaleString('vi-VN', {minimumFractionDigits:d, maximumFractionDigits:d})); }; // không hiện "-0"
-const fmtQ = v => { if (v==null || isNaN(v)) return ''; let x=Number(v); if (Math.abs(x)<0.0005) x=0; return negP(x, Math.abs(x).toLocaleString('vi-VN', {maximumFractionDigits:3})); };
+const fmtQ = v => { if (v==null || isNaN(v)) return ''; let x=Number(v); if (Math.abs(x)<0.005) x=0; return negP(x, Math.abs(x).toLocaleString('vi-VN', {maximumFractionDigits:2})); }; // số lượng: tối đa 2 số lẻ
+const fmtQ4 = v => { if (v==null || isNaN(v)) return ''; let x=Number(v); if (Math.abs(x)<0.00005) x=0; return negP(x, Math.abs(x).toLocaleString('vi-VN', {maximumFractionDigits:4})); }; // định mức, tỷ lệ, đơn giá khi sửa: giữ tới 4 số lẻ
+const rQ = v => round(num(v),2), rT = v => Math.round(num(v)); // xuất Excel: số lượng 2 số lẻ, thành tiền số nguyên
 const fmtPct = v => (v===''||v==null||!num(v)) ? '' : (num(v)*100).toLocaleString('vi-VN',{maximumFractionDigits:4})+'%';
 const pctIn = v => { let t=String(v==null?'':v).trim(); if(!t) return 0; t=t.replace('%','').trim(); if(t.includes(',') && !/\.\d{3}/.test(t)) t=t.replace(',','.'); return num(t)/100; };
 const fmtP = v => { if (v==null || isNaN(v)) return ''; const x=Math.abs(v*100)<0.05 ? 0 : v*100; return negP(x, Math.abs(x).toLocaleString('vi-VN', {maximumFractionDigits:1}) + '%'); };

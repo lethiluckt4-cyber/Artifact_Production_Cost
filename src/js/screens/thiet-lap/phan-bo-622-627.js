@@ -8,7 +8,7 @@ function vAlloc(m){
   <div id="alWrap"><div class="box" style="margin-top:12px"><h3>1 · Tỷ lệ theo công đoạn</h3>
   <div class="tw" style="max-height:none"><table><thead><tr><th>Công đoạn</th><th>Gồm sản phẩm</th><th class="n">Tỷ lệ 622</th><th class="n">Tỷ lệ 627</th></tr></thead><tbody>
    <tr><td><b>Công đoạn 1</b> – làm bánh</td><td class="mut">${esc(allocRows.map(r=>r.ma).join(', '))}</td><td class="n"><input type="number" step="any" id="al622" value="${num(A.cd1_622)}" style="width:80px"></td><td class="n"><input type="number" step="any" id="al627" value="${num(A.cd1_627)}" style="width:80px"></td></tr>
-   <tr><td><b>Công đoạn 2</b> – đóng gói thành phẩm <span class="small mut">(tự động = phần còn lại)</span></td><td class="mut">${esc(cd2Names)}</td><td class="n"><b id="cd2_622">${fmtQ(round(1-num(A.cd1_622),6))}</b></td><td class="n"><b id="cd2_627">${fmtQ(round(1-num(A.cd1_627),6))}</b></td></tr>
+   <tr><td><b>Công đoạn 2</b> – đóng gói thành phẩm <span class="small mut">(tự động = phần còn lại)</span></td><td class="mut">${esc(cd2Names)}</td><td class="n"><b id="cd2_622">${fmtQ4(round(1-num(A.cd1_622),6))}</b></td><td class="n"><b id="cd2_627">${fmtQ4(round(1-num(A.cd1_627),6))}</b></td></tr>
    <tr class="tot"><td>Tổng</td><td></td><td class="n">100%</td><td class="n">100%</td></tr>
   </tbody></table></div>
   <div class="small mut" style="margin-top:6px">Nhập dạng số thập phân: 0,8 = 80%. Công đoạn 2 tự bằng 1 − công đoạn 1.</div></div>
@@ -23,7 +23,7 @@ function vAlloc(m){
   <div class="bar edbar" id="egAl" style="margin-top:10px"><button class="btn p edonly edsave" id="alSave">${icon('save')}<span>Lưu quy tắc phân bổ</span></button></div>`;
   editGate($('#alWrap'), 'pb', $('#egAl'), ()=>state.settings.alloc||null, v=>{ if (v==null) delete state.settings.alloc; else state.settings.alloc=v; changed(); });
   bindKy();
-  const upd=()=>{ const a=$('#cd2_622'), b=$('#cd2_627'); if(a) a.textContent=fmtQ(round(1-num($('#al622').value),6)); if(b) b.textContent=fmtQ(round(1-num($('#al627').value),6)); };
+  const upd=()=>{ const a=$('#cd2_622'), b=$('#cd2_627'); if(a) a.textContent=fmtQ4(round(1-num($('#al622').value),6)); if(b) b.textContent=fmtQ4(round(1-num($('#al627').value),6)); };
   $('#al622').oninput=upd; $('#al627').oninput=upd;
   const readAlloc = () => { const rows=allocRows.map(r=>({...r})); m.querySelectorAll('[data-ai]').forEach(el=>{ const r=rows[+el.dataset.ai]; r[el.dataset.f] = el.dataset.f==='ma' ? el.value : num(el.value); }); return {cd1_622:num($('#al622').value), cd1_627:num($('#al627').value), rows:rows.map(r=>({ma:r.ma, cd:1, t622:num(r.t622), t627:num(r.t627)}))}; };
   $('#alAdd').onclick=()=>{ const a=readAlloc(); const it=state.items.find(x=>isMade(x) && !isFinal(x) && !a.rows.some(r=>r.ma===x.ma)); a.rows.push({ma:it?it.ma:'', cd:1, t622:0, t627:0}); state.settings.alloc=a; render(); };

@@ -17,7 +17,7 @@ const XW = (()=>{
     if (v==null || v==='') return brd ? `<c r="${ref}"${S(bold?3:0)}/>` : '';
     if (v && typeof v==='object' && v.pct) return isFinite(v.v) ? `<c r="${ref}" s="${12+(brd?1:0)}"><v>${v.v}</v></c>` : '';
     if (v instanceof Date && !isNaN(v)) return `<c r="${ref}"${S(1)}><v>${serial(v.getFullYear(), v.getMonth()+1, v.getDate())}</v></c>`;
-    if (typeof v==='number') return isFinite(v) ? `<c r="${ref}" s="${(Math.abs(v-Math.round(v))<1e-9?8:14)+(brd?1:0)+(bold?2:0)}"><v>${v}</v></c>` : (brd?`<c r="${ref}"${S(0)}/>`:''); // số nguyên: #,##0 · số lẻ: #,##0.0### · âm (…) đỏ
+    if (typeof v==='number') return isFinite(v) ? `<c r="${ref}" s="${(Math.abs(v-Math.round(v))<1e-9?8:14)+(brd?1:0)+(bold?2:0)}"><v>${+v.toPrecision(15)}</v></c>` : (brd?`<c r="${ref}"${S(0)}/>`:''); // số nguyên: #,##0 · số lẻ: #,##0.0### · âm (…) đỏ
     if (typeof v==='boolean') return `<c r="${ref}" t="b"${S(0)}><v>${v?1:0}</v></c>`;
     const s=String(v); let m;
     if ((m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/))) return `<c r="${ref}"${S(1)}><v>${serial(+m[1],+m[2],+m[3])}</v></c>`;
@@ -26,14 +26,14 @@ const XW = (()=>{
   };
   // độ dài hiển thị của một ô (để tự đặt độ rộng cột)
   const dlen = v => { if (v==null || v==='') return 0; if (v && typeof v==='object' && v.pct) return 8; if (v instanceof Date) return 10; if (typeof v==='boolean') return 5;
-    if (typeof v==='number') { if (!isFinite(v)) return 0; const t=String(+v.toPrecision(10)); const ip=t.split('.')[0].replace('-',''); return Math.min(16, t.length + Math.floor((ip.length-1)/3)); }
+    if (typeof v==='number') { if (!isFinite(v)) return 0; const a=Math.abs(v); const t = Math.abs(v-Math.round(v))<1e-9 ? Math.round(a).toLocaleString('en-US') : a.toLocaleString('en-US',{minimumFractionDigits:1, maximumFractionDigits:4}); return t.length + (v<0?2:0) + 1; } // đúng chuỗi Excel hiện: #,##0 / #,##0.0### / (âm)
     const s=String(v); if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return 10; if (/^\d{4}-\d{2}$/.test(s)) return 7; return Math.max(...s.split('\n').map(x=>x.length)); };
   const sheetXml = ws => {
     const A=ws._aoa; const nz=r=>(r||[]).filter(v=>v!==''&&v!=null).length;
     // vùng bảng = từ dòng đầu đến dòng cuối có ≥ 2 ô dữ liệu (bỏ các dòng tiêu đề / ghi chú một ô)
     let r0=-1, r1=-1; A.forEach((r,i)=>{ if (nz(r)>=2) { if (r0<0) r0=i; r1=i; } });
     const maxC = r0<0 ? 0 : Math.max(...A.slice(r0, r1+1).map(r=>(r||[]).length));
-    const W=[]; (r0<0 ? A : A.slice(r0, r1+1)).forEach(r=>(r||[]).forEach((v,j)=>{ W[j]=Math.max(W[j]||0, dlen(v)); }));
+    const W=[]; const a0=r0<0?0:r0; (r0<0 ? A : A.slice(r0, r1+1)).forEach((r,k)=>{ const bf=ws._bold.has(a0+k)?1.12:1; (r||[]).forEach((v,j)=>{ W[j]=Math.max(W[j]||0, Math.ceil(dlen(v)*bf)); }); });
     const given=ws['!cols']||[]; const nCol=Math.max(W.length, given.length);
     const cols = Array.from({length:nCol},(_,i)=>{ const w = W[i] ? Math.min(60, Math.max(7, W[i]+2)) : (given[i]&&given[i].wch ? given[i].wch : 0); return w?`<col min="${i+1}" max="${i+1}" width="${w+1}" customWidth="1"/>`:''; }).join('');
     const rows = A.map((r,i)=>{ const b=ws._bold.has(i); const inT = r0>=0 && i>=r0 && i<=r1; const n = inT ? Math.max(maxC, (r||[]).length) : (r||[]).length;
