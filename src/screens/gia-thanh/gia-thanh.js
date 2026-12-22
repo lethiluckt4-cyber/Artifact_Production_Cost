@@ -23,7 +23,8 @@ function ctCols(p){
     {t:'Định mức', n:1, d:4, f:x=>x.dm},
     {t:'Mẻ / SL', n:1, d:2, f:x=>O(x).slTP},
     {t:'SL theo ĐM', n:1, d:2, f:x=>x.slDM},
-    {t:'Cân đối', n:1, d:2, f:x=>x.tong-x.slDM},
+    {t:'Cân đối', n:1, d:2, f:x=>x.tong-x.slDM-(x.xt||0)},
+    {t:'Xuất thêm', n:1, d:2, f:x=>x.xt||0},
     {t:'Tổng SL xuất', n:1, d:2, f:x=>x.tong},
     {t:'Đơn giá', n:1, d:0, f:x=>x.dg},
     {t:'621 Thành tiền', n:1, f:x=>x.tt, sum:1},
@@ -123,7 +124,7 @@ function deleteCalcDialog(){
         let nT=0; if (f.tr) nT=undoTransfer(s.tr);
         state.adjustments=state.adjustments.filter(a=>!cdDel.has(a));
         if (f.ls) { const ids=new Set(s.ls.map(o=>o._id)); state.orders=state.orders.filter(o=>!ids.has(o._id)); s.lsAdj.forEach(o=>{ o.dieuChinhMe=0; o.dcPM=0; }); }
-        changed(); closeModal(); render(); toast(`Đã xóa ${parts.join(', ')} – bấm ▶ Tính giá thành để tính lại`, 6000); }); };
+        changed(); calcCache=null; calcLiveCache=null; /* bỏ kết quả tính cũ: các màn hình hiện ngay số liệu sau khi xóa */ closeModal(); render(); toast(`Đã xóa ${parts.join(', ')} – số liệu giá thành / kho đã bỏ phần bị xóa; bấm ▶ Tính giá thành để tính và đề xuất lại`, 7000); }); };
   };
   draw();
 }

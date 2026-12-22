@@ -32,6 +32,7 @@ function vHuongDan(m){
   <li><b>Cân đối NVL theo lệnh</b> có 2 chiều: <b>giảm (−)</b> do phần mềm đề xuất khi NVL âm kho (tại đúng lệnh làm tồn âm, đưa tồn về 0) hoặc bạn nhập; <b>tăng (+)</b> chỉ do bạn nhập tay (xuất thêm NVL cho lệnh so với định mức, ví dụ hao hụt thực tế, làm lại mẻ). Cả hai cộng dồn vào Tổng SL xuất của lệnh – mã VT đó; nhập tại Cân đối NVL (Thêm / Nhập Excel) hoặc bấm vào lệnh ở Giá thành.</li>
   <li>NVL thay thế: ngày SX trong [Từ – Đến ngày] → thay toàn bộ, hoặc tách gốc (1 − tỷ lệ) + thay thế (tỷ lệ).</li>
   <li>622 và 627 của lệnh được phân bổ <b>theo sản lượng (kg)</b> (mặc định): 622 lệnh = Tổng 622 tháng × (SL sản xuất lệnh ÷ Tổng SL sản xuất tháng); 627 tương tự (627 gồm chi phí nhập + giá trị xuất NVL dùng chung). Có thể đổi sang phân bổ theo giá trị NVL (621) ở Hệ thống → Thiết lập & sao lưu → tab Phân bổ 622 / 627 (chọn riêng cho 622 và 627). 154 = 621 + 622 + 627.</li>
+  <li><b>Xuất thêm NVL vào lệnh sản xuất</b>: cân đối số dương khi thực tế dùng nhiều hơn định mức – xem mục <b>Xuất thêm NVL vào lệnh sản xuất</b> bên dưới.</li>
   <li><b>Mua hàng – cột "Mua hàng chưa HĐ"</b>: chỉ ghi cho hóa đơn có phiếu <b>chuyển ngày nhập kho về trước ngày hóa đơn</b> (① Chuyển ngày nhập kho hoặc ✂ Tách): dòng đã chuyển ghi <b>x - Số HĐ</b> (sheet Mua hàng trong nước: <i>Không kèm hóa đơn</i>, tiền thuế khai ở chứng từ Nghiệp vụ khác); các dòng còn lại của hóa đơn đó ghi <b>Số HĐ</b> (<i>Nhận kèm hóa đơn</i>, khai thuế ngay trên phiếu nhập). Tổng 2 sheet = giá trị và thuế của cả tờ hóa đơn. Phiếu nhập không chuyển, hoặc chuyển nhưng vẫn không sớm hơn ngày hóa đơn, để trống.</li>
   <li><b>Xuất vật tư dùng chung</b> có 2 loại (cột Loại xuất): <b>Thử nghiệm (641)</b> – xuất NVL để thử nghiệm sản phẩm, chỉ trừ tồn kho, giá trị (SL × giá vốn kỳ) tính vào chi phí 641, <b>không</b> vào giá thành; <b>Dùng chung SX (627)</b> – xuất NVL dùng chung cho sản xuất, giá trị (SL × giá vốn kỳ) <b>cộng vào chi phí 627 của tháng</b> rồi phân bổ vào các lệnh theo tỷ lệ 621. Hai khoản này hiện ở màn hình Chi phí 622/627 (cột "627 từ xuất NVL dùng chung", "641 xuất NVL thử nghiệm").</li>
   <li>Tồn cuối SL = Tồn đầu + Nhập − Xuất; Tồn cuối TT = Tồn đầu TT + Nhập TT − Xuất SL × Giá vốn (bằng 0 khi SL = 0).</li>
@@ -135,6 +136,42 @@ function vHuongDan(m){
   <li><b>Cách khác:</b> hộp kết quả ▶ Tính giá thành có 2 nút riêng: <b>① 📅 Chuyển ngày nhập kho</b> (làm trước) và <b>② ⚙ Cân đối NVL</b> (làm sau). Mỗi nút mở bảng chi tiết của tháng đó; tick dòng muốn nhận rồi bấm <b>Áp dụng … & tính lại</b>. Đã chuyển kho thì cân đối tính theo số sau chuyển kho; không cần chuyển kho thì bấm thẳng ② – cân đối theo số hiện tại. Đã chuyển kho mà muốn bỏ: bấm <b>↩ Bỏ chuyển kho</b> (có ở bảng kết quả Tính giá thành và menu Cân đối NVL) – phiếu được trả về ngày nhập gốc, phiếu bị tách được gộp lại như cũ.</li>
   <li><b>Làm lại từ đầu:</b> Tính giá thành với tick <b>Đề xuất lại từ đầu</b> – từ tháng đó đến hết tháng 12 cùng năm tài chính: xóa toàn bộ Cân đối NVL (kể cả dòng nhập tay), mẻ PM đã xếp, sửa tay mẻ và lệnh thêm. Phiếu đã chuyển ngày nhập kho <i>không</i> tự trả lại – muốn trả lại thì bấm <b>↩ Bỏ chuyển kho</b>.</li>
   </ol></div></div>
+  <div class="box"><h3>Xuất thêm NVL vào lệnh sản xuất (cân đối số dương)</h3><div class="small" style="line-height:1.75">
+  <p style="margin:0 0 6px"><b>Dùng khi nào:</b> đã tính giá thành xong, rà lại thấy thực tế một NVL dùng <b>nhiều hơn định mức</b> (hao hụt, rơi vãi…) nhưng <b>không muốn đổi định mức</b>. Phần xuất thêm được cộng vào lượng xuất của các lệnh sản xuất → 621 của lệnh tăng → giá thành thành phẩm tăng, tồn NVL giảm.</p>
+  <p style="margin:0 0 4px"><b>Ở đâu:</b> menu <b>Xuất dùng chung</b> → tab <b>➕ Xuất thêm vào lệnh SX</b> → nút <b>➕ Xuất thêm NVL</b>.</p>
+  <b>Các bước</b>
+  <ol class="tight">
+    <li><b>Mã NVL</b>: bấm vào ô, gõ mã hoặc tên (không cần dấu) → chọn trong danh sách (Mã NVL – Tên NVL – ĐVT; dùng chuột hoặc ↑ ↓ Enter). Chỉ chọn được <b>NVL có trong định mức</b>.</li>
+    <li><b>Ngày xuất kho</b>: ngày chứng từ của phiếu (số phiếu <b>XTyyyy-mm.dd-nn</b> theo ngày này). Không được thuộc tháng đã khóa.</li>
+    <li><b>Lệnh SX từ ngày – đến ngày</b>: các lệnh có ngày xuất NVL trong khoảng này sẽ nhận phần xuất thêm.</li>
+    <li><b>Thành phẩm</b>: mặc định <i>Tất cả thành phẩm dùng NVL này</i>; tick một hoặc vài mã nếu chỉ muốn đưa vào lệnh của các thành phẩm đó.</li>
+    <li><b>Tổng SL xuất thêm</b> và <b>Lý do</b> → xem bảng chia bên dưới → bấm <b>Lưu xuất thêm</b>.</li>
+    <li>Bấm <b>▶ Tính giá thành</b> để cập nhật giá thành.</li>
+  </ol>
+  <b>Phần mềm chia thế nào</b>
+  <ul class="tight">
+    <li>Chia cho các lệnh trong khoảng ngày <b>có dùng NVL đó</b>, theo <b>tỷ lệ lượng NVL lệnh đang xuất</b> (lệnh dùng nhiều nhận nhiều).</li>
+    <li><b>Giới hạn an toàn:</b> mỗi lệnh xuất thêm tối đa <b>10% lượng NVL theo định mức</b> của lệnh đó. Đổi mức ở <b>Thiết lập & sao lưu → Xuất thêm NVL vào lệnh sản xuất</b> (vd 5%, 15%).</li>
+    <li><b>Không làm NVL âm:</b> ngày nào tồn kho không đủ thì không xuất thêm vào lệnh ngày đó; phần chưa chia được dồn sang lệnh khác còn tồn và còn hạn mức.</li>
+    <li>Dòng thông báo trên bảng cho biết: <i>Đề nghị xuất thêm X → xuất được Y vào N lệnh; tối đa có thể xuất thêm trong khoảng ngày này Z (= mức % × lượng dùng theo định mức, và không vượt tồn kho từng ngày)</i>. Nếu Y &lt; X, nút đổi thành <b>Lưu phần xuất được (Y)</b>.</li>
+    <li>Ví dụ: Bột hành tím cả năm dùng theo định mức 26,88 kg → mức 10% chỉ cho xuất thêm tối đa 2,688 kg. Đề nghị 100 kg là quá xa định mức → nên xem lại <b>định mức</b> thay vì xuất thêm.</li>
+  </ul>
+  <b>Ý nghĩa các cột trong bảng chia</b>
+  <ul class="tight">
+    <li><b>SL theo định mức</b> = số mẻ của lệnh × định mức.</li>
+    <li><b>SL đang xuất</b> = lượng NVL lệnh đang xuất = theo định mức ± cân đối.</li>
+    <li><b>Tỷ lệ chia</b> = SL đang xuất của lệnh ÷ tổng SL đang xuất – phần lệnh nhận khi chia tổng đề nghị.</li>
+    <li><b>Tối đa x% ĐM</b> = mức % (mặc định 10%) × SL theo định mức – giới hạn an toàn của lệnh.</li>
+    <li><b>Tồn còn xuất được</b> = lượng tồn kho tại ngày của lệnh còn cho xuất thêm mà không làm NVL âm.</li>
+    <li><b>Xuất thêm</b> = số phần mềm sẽ ghi cho lệnh (theo tỷ lệ chia, không vượt 2 cột giới hạn).</li>
+  </ul>
+  <b>Xem lại, sửa, xóa</b>
+  <ul class="tight">
+    <li>Tab <b>➕ Xuất thêm vào lệnh SX</b> liệt kê các phiếu theo kỳ đang xem: Số phiếu, Ngày xuất kho, Lệnh từ ngày – đến ngày, NVL, Thành phẩm, Số lệnh, SL xuất thêm, Lý do; mỗi phiếu có <b>Sửa</b> (chia lại theo số / khoảng ngày / mức % mới) và <b>Xóa</b>. Phiếu thuộc tháng đã khóa không sửa được.</li>
+    <li>Các dòng của phiếu nằm trong <b>Cân đối NVL</b> (số dương, lý do bắt đầu bằng "Xuất thêm") và trong <b>Giá thành → Chi tiết</b> ở cột <b>Xuất thêm</b> (cột <i>Cân đối</i> không gồm phần xuất thêm).</li>
+    <li><b>Đề xuất lại từ đầu</b> và <b>Xóa dữ liệu → Xóa cân đối NVL</b> sẽ <b>xóa luôn</b> các phiếu xuất thêm của các tháng đó – sau khi đề xuất lại xong, làm lại phiếu xuất thêm nếu cần.</li>
+  </ul>
+  </div></div>
   <div class="box"><h3>Ngưỡng cảnh báo – cách đặt</h3><div class="small" style="line-height:1.7">
   Vào <b>Cảnh báo & kiểm tra</b> → tab <b>Ngưỡng cảnh báo</b>. Bảng ngưỡng mặc định bị khóa (ô xám); bấm <b>Sửa</b> để mở, sửa số rồi bấm <b>Lưu ngưỡng</b> (hoặc <b>Hủy</b> để giữ số cũ).<br>
   <b>Chỉ tiêu đánh giá rủi ro:</b> mỗi chỉ tiêu có 2 ngưỡng. Giá trị tháng ≥ ngưỡng <i>Cảnh báo</i> thì ô tháng tô vàng nhạt, ≥ ngưỡng <i>Rủi ro cao</i> thì tô đỏ (tab Cảnh báo số liệu). Chỉ tiêu tính theo % thì nhập số phần trăm (ví dụ 115 = 115%).<br>

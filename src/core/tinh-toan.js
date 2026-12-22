@@ -44,7 +44,7 @@ function calc(){
   const items = itemMap(); const periods = periodList(); const res = {periods:{}, list:periods, warnings:[]};
   const tpSet = new Set(state.items.filter(i=>i.nhom==='Thành phẩm').map(i=>i.ma));
   state.orders.forEach(o=>tpSet.add(o.maTP));
-  adjResolveAll(); const adjMap = {}; state.adjustments.forEach(a=>{ const k=a.maLenh+'|'+a.maVT; adjMap[k]=(adjMap[k]||0)+num(a.dieuChinh); });
+  adjResolveAll(); const adjMap = {}; const xtMap = {}; state.adjustments.forEach(a=>{ const k=a.maLenh+'|'+a.maVT; adjMap[k]=(adjMap[k]||0)+num(a.dieuChinh); if (a.xt) xtMap[k]=(xtMap[k]||0)+num(a.dieuChinh); });
   const adjByLenh = {}; Object.entries(adjMap).forEach(([k,v])=>{ const i=k.indexOf('|'); const l=k.slice(0,i), ma=k.slice(i+1); if (ma) (adjByLenh[l]=adjByLenh[l]||[]).push([ma, v]); });
   const orderByCode = {}; state.orders.forEach(o=>orderByCode[o.maLenh]=o);
   state.adjustments.forEach(a=>{ if(!orderByCode[a.maLenh]) res.warnings.push({loai:'Cân đối NVL', ma:a.maLenh, nd:`Điều chỉnh ${a.maVT} tham chiếu lệnh không tồn tại`}); });
@@ -88,14 +88,14 @@ function calc(){
         if (!ex.lines.length) { ord.status='Thiếu định mức'; }
         ex.lines.forEach(l=>{
           const slDM = round(l.dm*soMe, 2); const dc = adjMap[o.maLenh+'|'+l.maVT]||0; const tong = slDM+dc; const dg = P.giaVon[l.maVT] ?? 0;
-          const ln = {maLenh:o.maLenh, ngayXuatNVL:o.ngayXuatNVL, ngaySX:o.ngaySX, maTP:o.maTP, loaiDM:ord.loaiDM, slTH, nLoai:ex.lines.length, haoHut:l.haoHut||0, maVT:l.maVT, dm:l.dm, soMe, slDM, dc, tong, dg, tt:tong*dg, thayThe:!!l.thayThe};
+          const ln = {maLenh:o.maLenh, ngayXuatNVL:o.ngayXuatNVL, ngaySX:o.ngaySX, maTP:o.maTP, loaiDM:ord.loaiDM, slTH, nLoai:ex.lines.length, haoHut:l.haoHut||0, maVT:l.maVT, dm:l.dm, soMe, slDM, dc, xt:xtMap[o.maLenh+'|'+l.maVT]||0, tong, dg, tt:tong*dg, thayThe:!!l.thayThe};
           if (tong>0 && !dg) ord.status = ord.status==='Đủ' ? 'Thiếu giá vốn NVL' : ord.status;
           if (!items[l.maVT]) ord.status = 'Thiếu mã NVL';
           ord.c621 += ln.tt; ord.lines.push(ln); lines.push(ln);
         });
         // cân đối (+) cho NVL không có trong định mức của lệnh (vd dùng NVL thay thế một phần) → thêm dòng xuất
         (adjByLenh[o.maLenh]||[]).forEach(([ma,dc])=>{ if (ex.lines.some(l=>l.maVT===ma) || !(dc>0)) return; const dg = P.giaVon[ma] ?? 0;
-          const ln = {maLenh:o.maLenh, ngayXuatNVL:o.ngayXuatNVL, ngaySX:o.ngaySX, maTP:o.maTP, loaiDM:ord.loaiDM, slTH, nLoai:ex.lines.length, haoHut:0, maVT:ma, dm:0, soMe, slDM:0, dc, tong:dc, dg, tt:dc*dg, thayThe:true, ngoaiDM:true};
+          const ln = {maLenh:o.maLenh, ngayXuatNVL:o.ngayXuatNVL, ngaySX:o.ngaySX, maTP:o.maTP, loaiDM:ord.loaiDM, slTH, nLoai:ex.lines.length, haoHut:0, maVT:ma, dm:0, soMe, slDM:0, dc, xt:xtMap[o.maLenh+'|'+ma]||0, tong:dc, dg, tt:dc*dg, thayThe:true, ngoaiDM:true};
           if (dc>0 && !dg) ord.status = ord.status==='Đủ' ? 'Thiếu giá vốn NVL' : ord.status;
           ord.c621 += ln.tt; ord.lines.push(ln); lines.push(ln); });
         orders.push(ord);

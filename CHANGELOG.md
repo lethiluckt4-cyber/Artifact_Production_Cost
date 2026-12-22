@@ -4,6 +4,37 @@ Mỗi phase ghi: ngày, phiên bản artifact trên claude.ai, commit trên nhá
 
 ---
 
+## Phase 22/12/2026 – Xuất thêm NVL vào lệnh sản xuất, Xóa dữ liệu làm mới số liệu ngay
+
+- **Phiên bản artifact:** `1797925806-8f3c` (trước đó: `1797469137-d021`)
+- **Kiểm tra:** `node tools/build.js --check` → giống từng byte bản đang chạy; 21 màn hình + tab con không lỗi JavaScript; thử tạo / sửa / xóa phiếu xuất thêm, ô tìm Mã NVL, giới hạn % và tồn kho.
+
+### 1. Xuất thêm NVL vào lệnh sản xuất (cân đối số dương) – tính năng mới
+Dùng khi đã tính giá thành xong, rà lại thấy thực tế một NVL dùng **nhiều hơn định mức** nhưng **không đổi định mức**. Phần xuất thêm cộng vào lượng xuất của lệnh SX → 621 tăng → giá thành tăng, tồn NVL giảm.
+- **Ở đâu:** Xuất dùng chung → tab mới **➕ Xuất thêm vào lệnh SX** (tab cũ đổi tên "Xuất dùng chung (627 / 641)") → nút **➕ Xuất thêm NVL**.
+- **Ô nhập:** Mã NVL (gõ mã hoặc tên, không cần dấu → danh sách lọc 3 cột Mã NVL | Tên NVL | ĐVT, chọn bằng chuột hoặc ↑ ↓ Enter; chỉ NVL có trong định mức), Ngày xuất kho, Lệnh SX từ ngày – đến ngày, Thành phẩm (Tất cả hoặc tick nhiều mã), Tổng SL, Lý do. Các ô rộng bằng nhau, không kẻ khung nhóm.
+- **Cách chia:** theo tỷ lệ lượng NVL lệnh đang xuất (lệnh dùng nhiều nhận nhiều); phần chưa chia được dồn sang lệnh còn tồn / còn hạn mức.
+- **2 giới hạn an toàn:** mỗi lệnh tối đa **x% lượng theo định mức** (mặc định 10%, đổi ở Thiết lập & sao lưu → *Xuất thêm NVL vào lệnh sản xuất*); không xuất thêm khi tồn kho tại ngày lệnh không đủ (không làm NVL âm).
+- **Bảng xem trước:** dòng "Đề nghị X → xuất được Y vào N lệnh; tối đa có thể xuất thêm Z"; cột Ngày xuất NVL, Lệnh SX, Thành phẩm, SL theo định mức, SL đang xuất, Tỷ lệ chia, Tối đa x% ĐM, Tồn còn xuất được, Xuất thêm (có chú thích khi rê chuột). Nếu Y < X nút đổi thành **Lưu phần xuất được (Y)**.
+- **Lưu:** mỗi lần là một phiếu **XTyyyy-mm.dd-nn** (theo ngày xuất kho); mỗi lệnh một dòng Cân đối NVL số dương, lý do "Xuất thêm …". Bảng `adjustments` thêm 2 trường `xt` (số phiếu), `ngayXT`.
+- **Danh sách phiếu:** Số phiếu, Ngày xuất kho, Lệnh từ / đến ngày, Mã – Tên NVL, ĐVT, Thành phẩm, Số lệnh, SL xuất thêm, Lý do, **Sửa / Xóa** (tháng khóa → 🔒). Sửa không xóa dòng cũ cho đến khi bấm Lưu.
+- **Giá thành → Chi tiết:** thêm cột **Xuất thêm**; cột *Cân đối* không gồm phần xuất thêm.
+- **Đề xuất lại từ đầu** và **Xóa dữ liệu → Xóa cân đối NVL** xóa luôn các phiếu xuất thêm của các tháng đó.
+
+Tệp: `screens/xuat-them/xuat-them.js` (mới, thêm vào `manifest.json` / `dev.html`), `core/luoi-nhap-lieu.js` (tab), `core/tinh-toan.js` (`xtMap`, trường `xt` của dòng lệnh), `core/dinh-nghia-du-lieu.js`, `screens/gia-thanh/gia-thanh.js` (cột Xuất thêm), `screens/thiet-lap/thiet-lap.js` (`xtMaxPct`).
+
+### 2. Nút 🗑 Xóa dữ liệu (Giá thành) – làm mới số liệu ngay
+Sau khi xóa, bộ nhớ tạm giá thành / kho được xóa luôn → Nhập – Xuất – Tồn (kể cả nhập kho thành phẩm), Giá thành, Chi phí… bỏ ngay phần đã xóa, không còn hiện số cũ. Bấm **▶ Tính giá thành** để tính và đề xuất lại. Bỏ các dòng ghi chú chữ nhỏ trong hộp, chuyển thành chú thích khi rê chuột.
+
+Tệp: `screens/gia-thanh/gia-thanh.js` (`deleteCalcDialog`).
+
+### 3. Trang Hướng dẫn
+Thêm mục riêng **Xuất thêm NVL vào lệnh sản xuất (cân đối số dương)**: dùng khi nào, ở đâu, các bước, cách chia, 2 giới hạn, ý nghĩa 6 cột bảng chia, ví dụ Bột hành tím (ĐM 26,88 kg → tối đa 2,688 kg), sửa / xóa phiếu và quan hệ với Đề xuất lại từ đầu.
+
+Tệp: `screens/huong-dan/huong-dan.js`.
+
+---
+
 ## Phase 17/12/2026 (bổ sung) – Cột "Mua hàng chưa HĐ" khớp File tải ASP
 
 - **Phiên bản artifact:** `1797469137-d021` (trước đó: `1797467825-4b14`)

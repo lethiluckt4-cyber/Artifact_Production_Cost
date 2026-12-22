@@ -55,6 +55,7 @@
     "core/o-ngay.js",
     "core/loc-kieu-excel.js",
     "screens/file-tai-ke-toan/file-tai-ke-toan.js",
+    "screens/xuat-them/xuat-them.js",
     "core/giu-vi-tri.js",
     "core/khoi-dong.js"
   ]
