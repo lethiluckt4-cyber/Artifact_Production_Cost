@@ -1,6 +1,6 @@
 //# Màn hình Nhập – Xuất – Tồn, thẻ kho
 // ---- NXT ----
-function nxtClass(x){ const s=x.status||''; if (/Âm kho|cần mua|quá dư|trên 1 năm/.test(s)) return 'Rủi ro cao'; if (s) return 'Cảnh báo'; return 'OK'; }
+function nxtClass(x){ return x.lv===2 ? 'Rủi ro cao' : x.lv===1 ? 'Cảnh báo' : 'OK'; }
 function nxtClassPill(c){ return `<span class="pill ${c==='Rủi ro cao'?'bad':c==='Cảnh báo'?'warn':'ok'}">${c}</span>`; }
 let pickSel = {}, pickOpen = null;   // pickSel[key]: undefined = tất cả; [] = bỏ chọn hết
 function pickFn(key){ const sel=pickSel[key]; return v => sel==null || sel.includes(v); }
@@ -83,23 +83,23 @@ function vNXT(m){
   if (nxtTab==='ct') {
     const items=itemMap(); const set=new Set(rows.map(x=>x.ma)); const T=nxtTrans(set); const bal={}; for (const ma in T.open) bal[ma]={sl:T.open[ma].sl, tt:T.open[ma].tt};
     const det=T.rows.map(t=>{ const b=bal[t.ma]||(bal[t.ma]={sl:0,tt:0}); b.sl+=t.nSL-t.xSL; b.tt+=t.nGT-t.xGT; const it=items[t.ma]||{}; return Object.assign({}, t, {kho:it.kho||'', ten:it.ten||'', dg: t.nSL?t.nGT/t.nSL:(t.xSL?t.xGT/t.xSL:0), tSL:b.sl, tGT:b.tt}); });
-    const LIM=1500; const shown=det.slice(0,LIM);
-    m.innerHTML = head('Nhập – Xuất – Tồn', `<button class="btn" id="xl">${IC('xlOut')}Xuất Excel</button>`) + tabs + liveNote() + bar +
+    const LIM=xlAll?Infinity:1500; const shown=det.slice(0,LIM);
+    m.innerHTML = head('Nhập – Xuất – Tồn', `<button class="btn" id="kdOpen" title="Vì sao NVL còn nhiều mà chưa đề xuất sản xuất thêm">🔍 Kiểm tra đề xuất</button><button class="btn" id="xl">${IC('xlOut')}Xuất Excel</button>`) + tabs + liveNote() + bar +
     table([{t:'Kho',f:x=>x.kho},{t:'Mã',f:x=>x.ma},{t:'Mặt hàng',f:x=>x.ten},{t:'Ngày',f:x=>x.d,fmt:fmtD},{t:'Nghiệp vụ',f:x=>x.nv},{t:'Chứng từ / lệnh',raw:1,f:x=>ctLink(x)},
       {t:'Nhập SL',n:1,d:2,f:x=>x.nSL||'',sum:1},{t:'Nhập giá trị',n:1,f:x=>x.nGT||'',sum:1},{t:'Xuất SL',n:1,d:2,f:x=>x.xSL||'',sum:1},{t:'Xuất giá trị',n:1,f:x=>x.xGT||'',sum:1},{t:'Đơn giá',n:1,f:x=>x.dg},{t:'Tồn SL',n:1,d:2,f:x=>x.tSL},{t:'Tồn giá trị',n:1,f:x=>x.tGT}], shown, {total:true}) +
     (det.length>LIM ? `<div class="small mut" style="margin-top:6px">Màn hình hiện ${fmtN(LIM)} / ${fmtN(det.length)} dòng đầu – Xuất Excel có đủ.</div>` : '');
-    bindKy(); bindSearch(); bindPick(m); bindSrc(m);
+    $('#kdOpen').onclick=kiemTraDeXuat; bindKy(); bindSearch(); bindPick(m); bindSrc(m);
     m.querySelectorAll('[data-nt]').forEach(b=>b.onclick=()=>{ nxtTab=b.dataset.nt; render(); });
-    $('#xl').onclick=()=>exportDomTable(m.querySelector('.tw table'), `NXT_ChiTiet_${selKy}${fname}.xlsx`, 'ChiTietNXT');
+    $('#xl').onclick=()=>exportAllRows(det.length>shown.length, ()=>exportDomTable(m.querySelector('.tw table'), `NXT_ChiTiet_${selKy}${fname}.xlsx`, 'ChiTietNXT'));
     return;
   }
-  m.innerHTML = head('Nhập – Xuất – Tồn', `<button class="btn" id="xl">${IC('xlOut')}Xuất Excel</button>`) + tabs + liveNote() + bar +
+  m.innerHTML = head('Nhập – Xuất – Tồn', `<button class="btn" id="kdOpen" title="Vì sao NVL còn nhiều mà chưa đề xuất sản xuất thêm">🔍 Kiểm tra đề xuất</button><button class="btn" id="xl">${IC('xlOut')}Xuất Excel</button>`) + tabs + liveNote() + bar +
   table([
     {t:'Kho',f:x=>x.kho},{t:'Mã',raw:1,f:x=>`<a href="#" class="lnk u" data-tk="${esc(x.ma)}">${esc(x.ma)}</a>`, sv:x=>x.ma},{t:'Mặt hàng',f:x=>x.ten},{t:'Nhóm',f:x=>x.nhom},{t:'ĐVT',f:x=>x.dvt},{t:'Giá vốn',n:1,f:x=>x.gv},
     {t:'Tồn đầu SL',n:1,d:2,f:x=>x.openSL},{t:'Tồn đầu TT',n:1,f:x=>x.openTT,sum:1},{t:'Nhập SL',n:1,d:2,f:x=>x.nhapSL},{t:'Nhập TT',n:1,f:x=>x.nhapTT,sum:1},{t:'Xuất SL',n:1,d:2,f:x=>x.xuatSL},{t:'Xuất TT',n:1,f:x=>x.xuatTT,sum:1},{t:'Tồn cuối SL',n:1,d:2,f:x=>x.closeSL},{t:'Tồn cuối TT',n:1,f:x=>x.closeTT,sum:1},
-    {t:'BQ/ngày',n:1,d:2,f:x=>x.bq},{t:'Số ngày còn dùng',n:1,f:x=>x.days==null?'':x.days,fmt:v=>v===''?'':fmtN(v,0)},{t:'Phân loại',raw:1,f:x=>nxtClassPill(nxtClass(x))},{t:'Trạng thái rủi ro',f:x=>x.status}
+    {t:'BQ/ngày',n:1,d:2,f:x=>x.bq},{t:'Số ngày còn dùng',n:1,f:x=>x.days==null?'':x.days,fmt:v=>v===''?'':fmtN(v,0)},{t:'Phân loại',raw:1,f:x=>nxtClassPill(nxtClass(x))},{t:'Cảnh báo tồn kho',f:x=>x.status}
   ], rows, {total:true});
-  bindKy(); bindSearch(); bindPick(m);
+  $('#kdOpen').onclick=kiemTraDeXuat; bindKy(); bindSearch(); bindPick(m);
   m.querySelectorAll('[data-nt]').forEach(b=>b.onclick=()=>{ nxtTab=b.dataset.nt; render(); });
   m.querySelectorAll('[data-tk]').forEach(a=>{ a.onclick=e=>{ e.preventDefault(); e.stopPropagation(); theKho(a.dataset.tk); }; const tr=a.closest('tr'); if (tr) { tr.classList.add('clk'); tr.onclick=e=>{ if (e.target.closest('button,input,a,.flt')) return; theKho(a.dataset.tk); }; } });
   $('#xl').onclick=()=>exportDomTable(m.querySelector('.tw table'), `NXT_${selKy}${fname}.xlsx`, 'NXT');

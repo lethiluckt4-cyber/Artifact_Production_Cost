@@ -30,8 +30,8 @@ function rangePeriod(c, key){
   });
   Y.sum621=sum(Y.orders,o=>o.c621); Y.sum622=sum(Y.orders,o=>o.c622); Y.sum627=sum(Y.orders,o=>o.c627); Y.sum154=sum(Y.orders,o=>o.c154); Y.slSX=sum(Y.orders,o=>o.slTH); Y.doanhSo=sum(Y.sales,s=>s.ds); Y.lai=sum(Y.sales,s=>s.lai); Y.rates.r622=Y.sum621?Y.sum622/Y.sum621:0; Y.rates.r627=Y.sum621?Y.sum627/Y.sum621:0;
   const codes=new Set([...Object.keys(openSL),...Object.keys(inSL),...Object.keys(outSL),...Object.keys(items)]);
-  codes.forEach(ma=>{ const o=openSL[ma]||0, ot=openTT[ma]||0, i=inSL[ma]||0, it2=inTT[ma]||0, x=outSL[ma]||0, xt=outTT[ma]||0; const cs=round(o+i-x,6); const ct = cs===0?0:Math.round(ot+it2-xt); Y.open[ma]={sl:o,tt:ot}; Y.nhap[ma]={sl:i,tt:it2}; Y.xuat[ma]=x; Y.close[ma]={sl:cs,tt:ct}; const it=items[ma]||{ma,ten:'(chưa có trong danh mục)',nhom:'',dvt:'',kho:''}; const isTP=it.nhom==='Thành phẩm'; const bq=(isTP?(Y.xuatBan[ma]||0):((Y.xuatSX[ma]||0)+(Y.xuatChung[ma]||0)))/Math.max(1,days); const dys=bq>0?Math.max(0,cs/bq):null; const gv=Y.giaVon[ma]||0;
-    if (o||i||x||cs) Y.nxt.push({ma, ten:it.ten, nhom:it.nhom, dvt:it.dvt, kho:it.kho, gv, openSL:o, openTT:ot, nhapSL:i, nhapTT:it2, xuatSL:x, xuatTT:xt, closeSL:cs, closeTT:ct, bq, days:dys, canLay5: (!isTP&&bq>0)?Math.max(0,bq*5-cs):0, status: cs<0?'Âm kho - xử lý ngay':''}); });
+  const dmSet=nxtDmSet(); const lastP=c.periods[kys[kys.length-1]]; const cdSet=nxtCdSet(lastP), nowSet=new Set(((lastP&&lastP.nxt)||[]).filter(x=>x.bq>0).map(x=>x.ma)); codes.forEach(ma=>{ const o=openSL[ma]||0, ot=openTT[ma]||0, i=inSL[ma]||0, it2=inTT[ma]||0, x=outSL[ma]||0, xt=outTT[ma]||0; const cs=round(o+i-x,6); const ct = cs===0?0:Math.round(ot+it2-xt); Y.open[ma]={sl:o,tt:ot}; Y.nhap[ma]={sl:i,tt:it2}; Y.xuat[ma]=x; Y.close[ma]={sl:cs,tt:ct}; const it=items[ma]||{ma,ten:'(chưa có trong danh mục)',nhom:'',dvt:'',kho:''}; const isTP=it.nhom==='Thành phẩm'; const bq=(isTP?(Y.xuatBan[ma]||0):((Y.xuatSX[ma]||0)+(Y.xuatChung[ma]||0)))/Math.max(1,days); const dys=bq>0?Math.max(0,cs/bq):null; const gv=Y.giaVon[ma]||0;
+    if (o||i||x||cs) Y.nxt.push({ma, ten:it.ten, nhom:it.nhom, dvt:it.dvt, kho:it.kho, gv, openSL:o, openTT:ot, nhapSL:i, nhapTT:it2, xuatSL:x, xuatTT:xt, closeSL:cs, closeTT:ct, bq, days:dys, canLay5: (!isTP&&bq>0)?Math.max(0,bq*5-cs):0, ...nxtStatus({ma, nhom:it.nhom, closeSL:cs, bq, days:dys, now:nowSet.has(ma), cd:cdSet.has(ma)}, dmSet, Y.orders.length>0)}); });
   const order={'Thành phẩm':0,'NVLC':1,'PG':2,'GV':3,'BB':4}; Y.nxt.sort((a,b)=>((order[a.nhom]??9)-(order[b.nhom]??9))||a.ma.localeCompare(b.ma)); Y.tonCuoi=sum(Y.nxt,x=>x.closeTT); Y.daysData=days;
   c.ranges[key]=Y; return Y;
 }
@@ -52,9 +52,9 @@ function yearPeriod(c, y){
   });
   Y.rates.r622 = Y.sum621 ? Y.sum622/Y.sum621 : 0; Y.rates.r627 = Y.sum621 ? Y.sum627/Y.sum621 : 0;
   const items=itemMap(); const codes=new Set([...Object.keys(Y.open),...Object.keys(Y.close),...Object.keys(Y.nhap),...Object.keys(Y.xuat)]);
-  codes.forEach(ma=>{ const o=Y.open[ma]||{sl:0,tt:0}, n=Y.nhap[ma]||{sl:0,tt:0}, cl=Y.close[ma]||{sl:0,tt:0}, xs=Y.xuat[ma]||0; const xt=o.tt+n.tt-cl.tt; const gv=(o.sl+n.sl)?(o.tt+n.tt)/(o.sl+n.sl):0; Y.giaVon[ma]=gv;
+  const dmSet=nxtDmSet(), cdSet=nxtCdSet(last); codes.forEach(ma=>{ const o=Y.open[ma]||{sl:0,tt:0}, n=Y.nhap[ma]||{sl:0,tt:0}, cl=Y.close[ma]||{sl:0,tt:0}, xs=Y.xuat[ma]||0; const xt=o.tt+n.tt-cl.tt; const gv=(o.sl+n.sl)?(o.tt+n.tt)/(o.sl+n.sl):0; Y.giaVon[ma]=gv;
     const it=items[ma]||{ma,ten:'(chưa có trong danh mục)',nhom:'',dvt:'',kho:''}; const isTP=it.nhom==='Thành phẩm'; const bq=(isTP?(Y.xuatBan[ma]||0):((Y.xuatSX[ma]||0)+(Y.xuatChung[ma]||0)))/days; const dys=bq>0?Math.max(0,cl.sl/bq):null; const lastRow=last.nxt.find(x=>x.ma===ma);
-    Y.nxt.push({ma, ten:it.ten, nhom:it.nhom, dvt:it.dvt, kho:it.kho, gv, openSL:o.sl, openTT:o.tt, nhapSL:n.sl, nhapTT:n.tt, xuatSL:xs, xuatTT:xt, closeSL:cl.sl, closeTT:cl.tt, bq, days:dys, canLay5:lastRow?lastRow.canLay5:0, status:lastRow?lastRow.status:''}); });
+    Y.nxt.push({ma, ten:it.ten, nhom:it.nhom, dvt:it.dvt, kho:it.kho, gv, openSL:o.sl, openTT:o.tt, nhapSL:n.sl, nhapTT:n.tt, xuatSL:xs, xuatTT:xt, closeSL:cl.sl, closeTT:cl.tt, bq, days:dys, canLay5:lastRow?lastRow.canLay5:0, ...nxtStatus({ma, nhom:it.nhom, closeSL:cl.sl, bq, days:dys, now:!!(lastRow&&lastRow.bq>0), cd:cdSet.has(ma)}, dmSet, Y.orders.length>0)}); });
   const order={'Thành phẩm':0,'NVLC':1,'PG':2,'GV':3,'BB':4}; Y.nxt.sort((a,b)=>((order[a.nhom]??9)-(order[b.nhom]??9))||a.ma.localeCompare(b.ma));
   (c.years=c.years||{})[y]=Y; return Y;
 }

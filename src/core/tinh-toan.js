@@ -20,6 +20,31 @@ const isRange = k => typeof k==='string' && k.startsWith('R:');
 const rangeOf = k => { const [,a,b]=k.split(':'); return {from:a, to:b}; };
 function selHas(d){ if(!d) return false; if (isRange(selKy)) { const r=rangeOf(selKy); return d>=r.from && d<=r.to; } return selKy.length===4 ? d.startsWith(selKy) : d.startsWith(selKy); }
 function selKyHas(ky){ if(!ky) return false; if (isRange(selKy)) { const r=rangeOf(selKy); return ky>=r.from.slice(0,7) && ky<=r.to.slice(0,7); } return selKy.length===4 ? ky.startsWith(selKy) : ky===selKy; }
+// ---- Cảnh báo tồn kho trên Nhập – Xuất – Tồn: một nơi duy nhất cho tháng / khoảng ngày / cả năm ----
+// lv: 2 = Rủi ro cao, 1 = Cảnh báo, 0 = OK · stc: mã trạng thái (dùng để lọc ở Cảnh báo & kiểm tra)
+const NXT_ST = {
+  amTP:[2,'Âm kho: bán vượt tồn, cần tăng SX'], am:[2,'Âm kho: chuyển kho / cân đối NVL'],
+  hetTP:[1,'Hết hàng: cần SX thêm'], hetCD:[2,'Hết hàng: (Đang bị CĐNVL)'],
+  thapTP:[1,'Sắp hết (< 7 ngày bán): cần SX thêm'], thap:[2,'Sắp hết (< 5 ngày): cần mua thêm'],
+  duTP:[1,'Tồn > 30 ngày bán: đẩy mạnh bán'], chuaBan:[1,'Có tồn nhưng kỳ này chưa bán'],
+  lauC:[2,'Tồn > {n} ngày: ngưng mua, đưa SX'], duC:[1,'Tồn > 30 ngày: hạn chế mua'],
+  nam:[2,'Tồn > 1 năm: ngưng mua, xem hạn'], nuaNam:[1,'Tồn > 6 tháng: hạn chế mua'],
+  khongDung:[1,'Có tồn nhưng kỳ này không dùng'], chuaDM:[1,'Chưa có định mức']
+};
+function nxtDmSet(){ const s=new Set(); state.bom.forEach(b=>{ s.add(b.maNVL); if (b.maThayThe) s.add(b.maThayThe); }); state.subs.forEach(b=>{ s.add(b.maNVL); if (b.maThayThe) s.add(b.maThayThe); }); return s; }
+// NVL bị Cân đối NVL giảm xuất trong kỳ (không tính phần xuất thêm)
+function nxtCdSet(p){ const s={}; ((p&&p.lines)||[]).forEach(l=>{ if (l.dc) s[l.maVT]=(s[l.maVT]||0)+l.dc-(l.xt||0); }); return new Set(Object.keys(s).filter(k=>s[k]<-1e-6)); }
+function nxtStatus(x, dmSet, coSX){ const c=[]; const tp=x.nhom==='Thành phẩm', chinh=x.nhom==='NVLC'; const cs=x.closeSL, bq=x.bq, d=x.days; const moc=num(state.settings.tonLau)||75;
+  if (cs<0) c.push(tp?'amTP':'am');
+  else if (cs===0 && x.cd) c.push('hetCD');
+  else if (cs===0) { if (tp && bq>0 && x.now!==false) c.push('hetTP'); } /* NVL tồn 0 mà không bị cân đối: không cảnh báo */
+  else if (tp) { if (!(bq>0)) c.push('chuaBan'); else if (d<7) c.push('thapTP'); else if (d>30) c.push('duTP'); }
+  else if (!(bq>0)) { if (coSX) c.push('khongDung'); }
+  else if (d<5) c.push('thap');
+  else if (chinh) { if (d>moc) c.push('lauC'); else if (d>30) c.push('duC'); }
+  else if (d>365) c.push('nam'); else if (d>180) c.push('nuaNam');
+  if (!tp && x.nhom && cs!==0 && !dmSet.has(x.ma)) c.push('chuaDM');
+  return {status:c.map(k=>NXT_ST[k][1].replace('{n}',moc)).join('; '), stc:c, lv:c.reduce((m,k)=>Math.max(m,NXT_ST[k][0]),0)}; }
 function periodEnd(){ if (!selKy) return '9999-12-31'; if (isRange(selKy)) return rangeOf(selKy).to; return selKy.length===4 ? `${selKy}-12-31` : `${selKy}-${String(daysInMonth(selKy)).padStart(2,'0')}`; }
 function bomFor(maTP, loai, date){ const d = date || periodEnd(); return state.bom.filter(b=>b.maTP===maTP && (b.loai||'DM')===(loai||'DM') && (!b.tuNgay || d>=b.tuNgay) && (!b.denNgay || d<=b.denNgay)); }
 function expandBom(maTP, loai, ngaySX){
@@ -131,6 +156,7 @@ function calc(){
     const lastDate = lastOrder || [ ...state.purchases.filter(r=>kyOf(r.ngayNhap)===ky).map(r=>r.ngayNhap), ...state.sales.filter(r=>kyOf(r.ngay)===ky).map(r=>r.ngay), ...state.issues.filter(r=>kyOf(r.ngay)===ky).map(r=>r.ngay) ].sort().pop();
     const dim = lastDate ? Math.max(1, Number(lastDate.slice(8,10))) : daysInMonth(ky);
     P.daysData = dim;
+    const dmSet=nxtDmSet(), cdSet=nxtCdSet(P);
     allCodes.forEach(ma=>{
       const o=O(ma), n=P.nhap[ma]||{sl:0,tt:0}, xs=P.xuat[ma]||0, gv=P.giaVon[ma]||0; const xt = xs*gv;
       const cs = round(o.sl+n.sl-xs, 6); const ct = cs===0 ? 0 : (cs<0 || o.sl<0) ? Math.round(cs*gv) : Math.round(o.tt+n.tt-xt); // tồn âm / tồn đầu âm: định giá theo giá vốn kỳ
@@ -140,20 +166,8 @@ function calc(){
       const bq = (isTP ? (P.xuatBan[ma]||0) : ((P.xuatSX[ma]||0)+(P.xuatChung[ma]||0)))/dim;
       const days = bq>0 ? Math.max(0, cs/bq) : null;
       const canLay5 = (!isTP && bq>0) ? Math.max(0, bq*5-cs) : 0;
-      const dmCount = state.bom.filter(b=>b.maNVL===ma || b.maThayThe===ma).length + state.subs.filter(s=>s.maNVL===ma || s.maThayThe===ma).length;
-      const st=[]; const db = ['PG','GV','BB'].includes(it.nhom);
-      if (cs<0) st.push('Âm kho - xử lý ngay');
-      if (!isTP && dmCount===0 && it.nhom) st.push('Chưa xây dựng định mức');
-      if (isTP && o.sl+n.sl>0 && xs===0) st.push('TP có SX - chưa bán ra');
-      if (cs>=0 && bq>0) {
-        if (isTP) { if (days<7) st.push('Tồn TP thấp - tăng SX'); else if (days>30) st.push('Giảm SX TP - Tăng cường bán ra'); }
-        else if (canLay5>0) st.push('Tồn thấp - cần mua');
-        else if (it.nhom==='NVLC' && days>90) st.push('Tồn trên 3 tháng - không mua thêm (NVL quá dư)');
-        else if (!db && days>30) st.push('Tồn trên 1 tháng - SX thêm TP (hạn chế mua)');
-      }
-      if (db && days!=null && days>180 && days<=365) st.push('Tồn trên 6 tháng - rủi ro tồn lâu');
-      if (db && days!=null && days>365) st.push('Tồn trên 1 năm - không mua thêm (NVL quá dư)');
-      P.nxt.push({ma, ten:it.ten, nhom:it.nhom, dvt:it.dvt, kho:it.kho, gv, openSL:o.sl, openTT:o.tt, nhapSL:n.sl, nhapTT:n.tt, xuatSL:xs, xuatTT:xt, closeSL:cs, closeTT:ct, bq, days, canLay5, status: cs===0 ? '' : st.join(', ')});
+      const st=nxtStatus({ma, nhom:it.nhom, openSL:o.sl, nhapSL:n.sl, xuatSL:xs, closeSL:cs, bq, days, cd:cdSet.has(ma)}, dmSet, ords.length>0);
+      P.nxt.push({ma, ten:it.ten, nhom:it.nhom, dvt:it.dvt, kho:it.kho, gv, openSL:o.sl, openTT:o.tt, nhapSL:n.sl, nhapTT:n.tt, xuatSL:xs, xuatTT:xt, closeSL:cs, closeTT:ct, bq, days, canLay5, ...st});
     });
     P.tonCuoi = sum(P.nxt, x=>x.closeTT);
     const order = {'Thành phẩm':0,'NVLC':1,'PG':2,'GV':3,'BB':4}; P.nxt.sort((a,b)=>((order[a.nhom]??9)-(order[b.nhom]??9)) || a.ma.localeCompare(b.ma));

@@ -4,6 +4,61 @@ Mỗi phase ghi: ngày, phiên bản artifact trên claude.ai, commit trên nhá
 
 ---
 
+## Phase 24/12/2026 – Đề xuất 2 bước, Kiểm tra đề xuất, Tỷ trọng NVL, kiểu Excel mới, cảnh báo NXT
+
+- **Phiên bản artifact:** `1798098405-c205` (trước đó: `1797925806-8f3c`)
+- **Kiểm tra:** `node tools/build.js --check` → giống từng byte bản đang chạy; 21 màn hình + tab con không lỗi JavaScript; chạy thử đề xuất T5–T10 trên bản sao dữ liệu; mở lại các file Excel xuất ra để đối chiếu kiểu chữ và số dòng.
+
+### 1. Xếp mẻ đều theo ngày (hết dồn cuối tháng)
+Trước đây mẻ đề xuất được xếp từ ngày làm việc cuối tháng lùi về. Nay:
+- Chia đều cho các ngày làm việc; ngày bán nhiều thì sản xuất sớm hơn để thành phẩm không âm theo ngày; NVL chính chưa về thì dời sang ngày NVL về; không vượt Lần/ngày.
+- Thử T5–T10: mẻ rơi vào 5 ngày cuối tháng từ 28–91% còn 12–17%; số mã × ngày thành phẩm âm giảm mạnh (T7: 271 → 35).
+
+Tệp: `screens/de-xuat-san-xuat/ap-dung-de-xuat.js` (`planDays`, `pdBal`), `de-xuat.js`.
+
+### 2. Đề xuất sản xuất chạy 2 bước
+**Lỗi cũ:** tháng không có lệnh kế hoạch thì lúc đề xuất chưa có số xuất dùng → không tính được số ngày tồn → bước "NVL chính tồn lâu" không bao giờ chạy.
+- **Bước ①** bù thành phẩm âm (và giảm mẻ nếu có), áp dụng, tính lại. **Bước ②** tăng mẻ để đưa NVL chính (nhóm NVLC) tồn quá mốc (75 ngày) ra sản xuất.
+- NVL dư chia **từng mẻ** cho thành phẩm còn ít ngày bán nhất → mã bán nhiều nhận nhiều mẻ, các mã dùng chung NVL đều có hàng.
+- NVL tỷ trọng ≤ 10% dù thiếu / âm vẫn cho đề xuất. Không giới hạn theo tồn thành phẩm, trừ: thành phẩm chưa bán lần nào; NVL dư chỉ chiếm ≤ 10% trong thành phẩm và thành phẩm đã đủ 30 ngày bán.
+- Vai trò chính / phụ xét theo **tỷ trọng trong từng thành phẩm**; nhóm NVLC chỉ quyết định mã nào được xét tồn lâu.
+
+Tệp: `de-xuat.js` (`buildProposal(p, step)`, `TP_DU_BAN`), `ap-dung-de-xuat.js` (`runProposal`), `core/chay-tinh-gia-thanh.js`.
+
+### 3. Nút 🔍 Kiểm tra đề xuất (màn hình Nhập – Xuất – Tồn) – mới, chỉ xem
+- **Tab NVL còn nhiều:** mỗi dòng một NVL × thành phẩm: tăng thêm được mấy mẻ, vì sao, cách xử lý (kể cả phiếu mua tháng sau). Mặc định hiện NVL chính tồn trên mốc; chọn được tất cả NVL chính; ô tìm tra mã bất kỳ.
+- **Tab Theo thành phẩm:** từng NVL và năng lực đủ làm mấy mẻ, dòng nào chặn; ô **Thử thêm số mẻ** báo thiếu gì, thiếu bao nhiêu, tồn sau khi thêm bằng mấy ngày bán.
+
+Tệp: `screens/de-xuat-san-xuat/kiem-tra-de-xuat.js` (mới, thêm vào `manifest.json` / `dev.html`), `nhap-xuat-ton.js`.
+
+### 4. Định mức – cột Tỷ trọng %
+= (SL NVL/lần × giá vốn NVL) ÷ tổng giá trị NVL của 1 mẻ, theo giá vốn kỳ đang xem; mỗi thành phẩm cộng đủ 100%. NVL trong từng thành phẩm xếp từ tỷ trọng cao xuống thấp. NVL chưa có giá vốn ghi "chưa có giá".
+
+Tệp: `screens/nhap-lieu/cau-hinh-luoi.js` (`numX`, `tipX`, `sortKeyX`), `core/luoi-nhap-lieu.js`.
+
+### 5. Xuất Excel – kiểu chung cho mọi file
+- Cỡ chữ 10,5; dòng cao 20; kẻ khung vùng dữ liệu; tiêu đề canh giữa, in đậm; dòng tổng và cột tổng in đậm; dòng đậm – dòng nhạt xen kẽ.
+- **Sửa lỗi thiếu dòng:** bảng nhập liệu dài (Mua hàng, Bán hàng, Lệnh SX kế hoạch, Cân đối NVL) chỉ xuất 400 dòng đầu, NXT Chi tiết chỉ 1.500 dòng → nay xuất đủ. File đã xuất trước đây nên xuất lại.
+- **Giá thành theo TP:** sửa thứ tự cột (621 / 622 / 627 / 154 bị đưa lên trước Mã TP); thêm dòng Tổng cộng cho cả 2 file Giá thành.
+- File tải ASP: tiêu đề đậm đúng dòng tiêu đề (không phải dòng 1); nội dung, thứ tự cột không đổi.
+
+Tệp: `core/xuat-excel.js` (`saveWb`, `exportAllRows`), `file-tai-ke-toan.js`, `gia-thanh.js`, `tai-du-lieu.js`, `luoi-nhap-lieu.js`, `nhap-xuat-ton.js`.
+
+### 6. Cảnh báo tồn kho trên Nhập – Xuất – Tồn
+- Cột *Trạng thái rủi ro* → **Cảnh báo tồn kho**, câu theo mẫu *tình trạng: việc cần làm*, tính tại một nơi (`nxtStatus`) cho tháng / khoảng ngày / cả năm, đúng theo kỳ đang xem.
+- Mốc NVL chính lấy chung *Mốc NVLC tồn lâu* (trước là 90 ngày cố định). Thành phẩm tồn > 30 ngày bán: "đẩy mạnh bán" thay cho "Giảm SX".
+- NVL tồn cuối = 0: chỉ cảnh báo khi đang bị cân đối → **Hết hàng: (Đang bị CĐNVL)**; không bị cân đối thì để trống.
+- Thêm "Có tồn nhưng kỳ này không dùng".
+
+Tệp: `core/tinh-toan.js` (`NXT_ST`, `nxtStatus`, `nxtCdSet`, `nxtDmSet`), `core/tro-giup-man-hinh.js`, `nhap-xuat-ton.js`, `canh-bao.js`.
+
+### Ghi nhận khác
+- Trang Hướng dẫn cập nhật cho cả 6 mục.
+- Dữ liệu (khách tự đổi): Bột mì, Bột năng chuyển từ nhóm NVLC sang NVL.
+- Muốn áp dụng cách đề xuất mới cho các tháng cũ: Tính giá thành từ tháng 5, tick **Đề xuất lại từ đầu** → ① Chuyển kho → ② Cân đối, lần lượt từng tháng.
+
+---
+
 ## Phase 22/12/2026 – Xuất thêm NVL vào lệnh sản xuất, Xóa dữ liệu làm mới số liệu ngay
 
 - **Phiên bản artifact:** `1797925806-8f3c` (trước đó: `1797469137-d021`)

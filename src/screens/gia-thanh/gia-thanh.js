@@ -39,6 +39,7 @@ function ctExport(p){
   if (typeof XLSX==='undefined') return null; const cols=ctCols(p);
   const rows=p.lines.filter(x=>matchSearch(search,[x.maLenh,x.maVT,x.maTP,(itemMap()[x.maVT]||{}).ten,(itemMap()[x.maTP]||{}).ten,dTxt(x.ngaySX),dTxt(x.ngayXuatNVL)]));
   const aoa=[cols.map(c=>c.t), ...rows.map(x=>cols.map(c=>{ const v=c.f(x); return (c.n && typeof v==='number') ? round(v,6) : (v==null?'':v); }))];
+  if (rows.length) aoa.push(cols.map((c,i)=> i===0 ? 'Tổng cộng' : c.sum ? round(sum(rows,x=>num(c.f(x))),6) : ''));
   const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=cols.map(c=>({wch:Math.max(11,Math.min(30,c.t.length+3))})); return ws;
 }
 function vGiaThanh(m){
@@ -64,7 +65,8 @@ function vGiaThanh(m){
     if (typeof XLSX==='undefined') return toast('Thư viện Excel chưa tải được');
     const wb = XLSX.utils.book_new();
     if (tab==='ct') { XLSX.utils.book_append_sheet(wb, ctExport(p), 'ChiTiet'); saveWb(wb, `GiaThanh_ChiTiet_${selKy}.xlsx`); return; }
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(tpSummary(p).map(x=>({'Mã TP':x.ma,'Tên':x.ten,'SL SX':x.sl,'621':x.c621,'622':x.c622,'627':x.c627,'154':x.c154,'Giá thành/đv':x.gtdv,'Giá vốn BQ':x.gv,'SL bán':x.slBan,'Doanh số':x.ds,'Giá bán BQ':x.gb,'Lãi gộp':x.lai,'Tỷ lệ lãi':x.tl}))), 'TheoTP');
+    const T=tpSummary(p); const tg=k=>sum(T,x=>num(x[k]));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(T.map(x=>({'Mã TP':x.ma,'Tên':x.ten,'SL SX':x.sl,'621':x.c621,'622':x.c622,'627':x.c627,'154':x.c154,'Giá thành/đv':x.gtdv,'Giá vốn BQ':x.gv,'SL bán':x.slBan,'Doanh số':x.ds,'Giá bán BQ':x.gb,'Lãi gộp':x.lai,'Tỷ lệ lãi':x.tl})).concat(T.length?[{'Mã TP':'Tổng cộng','SL SX':tg('sl'),'621':tg('c621'),'622':tg('c622'),'627':tg('c627'),'154':tg('c154'),'SL bán':tg('slBan'),'Doanh số':tg('ds'),'Lãi gộp':tg('lai'),'Tỷ lệ lãi':tg('ds')?tg('lai')/tg('ds'):''}]:[]), {header:['Mã TP','Tên','SL SX','621','622','627','154','Giá thành/đv','Giá vốn BQ','SL bán','Doanh số','Giá bán BQ','Lãi gộp','Tỷ lệ lãi']}), 'TheoTP');
     saveWb(wb, `GiaThanh_TheoTP_${selKy}.xlsx`);
   };
 }

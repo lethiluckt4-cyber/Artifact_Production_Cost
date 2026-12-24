@@ -44,8 +44,8 @@ function runCalcFor(){
       calcCache=null; c=calc(); log.steps.push({t:'Tính giá thành theo lệnh sản xuất', s:`${c.list.length} kỳ`});
       if (month && !isLocked(month)) {
         if (proposalDirty()) { log.steps.push({t:'Đề xuất sản xuất', s:'Kỳ này đã áp dụng đề xuất / có sửa tay lệnh SX thực tế trước đó → giữ nguyên lệnh hiện có, không đề xuất lại (muốn đề xuất lại: tick Đề xuất lại từ đầu khi Tính giá thành).', keep:true}); }
-        else { const p=P(); const d=buildProposal(p); const tang=sum(d.chotRows.filter(x=>x.dc>0),x=>x.dc), giam=-sum(d.chotRows.filter(x=>x.dc<0),x=>x.dc);
-          if (tang>0||giam>0) { showBusy(`Đang tính giá thành ${fmtKy(target)}…`, 'Bước 2/3: áp dụng đề xuất tăng/giảm mẻ vào Lệnh sản xuất thực tế và tính lại…'); const r=applyProposalCore(d, nextPlanDate()); log.applied={tang,giam,...r}; calcCache=null; c=calc(); log.steps.push({t:'Đề xuất sản xuất → Lệnh SX thực tế', s:`Tăng ${fmtQ(tang)} mẻ / giảm ${fmtQ(giam)} mẻ: ${r.nNew} lệnh tạo mới hoặc tăng, ${r.nCut} lệnh giảm. Đã tính lại giá thành & NXT theo lệnh thực tế.`}); }
+        else { const r=runProposal(()=>{ calcCache=null; c=calc(); return P(); }, s=>showBusy(`Đang tính giá thành ${fmtKy(target)}…`, s));
+          if (r.tang>0||r.giam>0) { log.applied=r; log.steps.push({t:'Đề xuất sản xuất → Lệnh SX thực tế', s:`Tăng ${fmtQ(r.tang)} mẻ (bù thành phẩm âm ${fmtQ(r.bu)||0}, giải quyết NVL chính tồn lâu ${fmtQ(r.ton)||0}) / giảm ${fmtQ(r.giam)||0} mẻ: ${r.nNew} lệnh tạo mới hoặc tăng, ${r.nCut} lệnh giảm. Đã tính lại giá thành & NXT theo lệnh thực tế.`}); }
           else log.steps.push({t:'Đề xuất sản xuất', s:'Không có đề xuất tăng/giảm mẻ – giữ lệnh kế hoạch.'}); }
         showBusy(`Đang tính giá thành ${fmtKy(target)}…`, 'Bước 3/3: kiểm tra tồn âm và lập đề xuất điều chỉnh NVL…');
         try { const a=buildAdjProposal(P()); log.adj=a; log.steps.push({t:'Đề xuất điều chỉnh NVL (tồn âm)', s:a.rows.length?`${a.rows.length} dòng, tổng ${fmtQ(sum(a.rows,r=>r.deXuat))} – chờ bạn xem và áp dụng.`:'Không còn tồn âm cần điều chỉnh.'}); } catch(e){ console.error(e); }

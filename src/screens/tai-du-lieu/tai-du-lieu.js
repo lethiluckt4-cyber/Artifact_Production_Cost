@@ -72,7 +72,7 @@ function importAOA(ent, aoa, mode, hasHeaderMaybe){
 function buildTemplate(withData){
   const wb = XLSX.utils.book_new();
   const guide = [['HƯỚNG DẪN TẢI DỮ LIỆU VÀO PHẦN MỀM GIÁ THÀNH'],[''],['1. Mỗi sheet là một loại dữ liệu. Giữ nguyên tên sheet và thứ tự cột (dòng 1 là tiêu đề, dữ liệu từ dòng 2).'],['2. Copy dữ liệu từ file giá thành hiện tại vào đúng sheet. Sheet không có dữ liệu để trống.'],['3. Ngày nhập dạng dd/mm/yyyy (ô kiểu Ngày của Excel). Kỳ nhập dạng 2026-10.'],['4. Tồn đầu kỳ chỉ nhập một lần cho kỳ bắt đầu; các kỳ sau phần mềm tự chuyển số dư.'],['5. Vào phần mềm → Tải dữ liệu từ Excel → kéo thả file này → Nhập dữ liệu.'],[''],['Sheet','Nội dung','Ghi chú'], ...Object.entries(TEMPLATE).map(([s,v])=>[s, v.cols.map(c=>c[1]).join(' | '), TPLNOTE[s]||''])];
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(guide), 'HuongDan');
+  { const gs=XLSX.utils.aoa_to_sheet(guide); gs['!plain']=true; XLSX.utils.book_append_sheet(wb, gs, 'HuongDan'); }
   { const gd=[GD_COLS]; if (withData) {
       state.purchases.forEach(r=>gd.push(['MUA',r.ngayNhap,r.hoaDon,r.ncc,r.ma,r.sl,r.donGia,r.tt,r.ghiChu]));
       state.sales.forEach(r=>gd.push(['BAN',r.ngay,'','',r.ma,r.sl,'',r.doanhSo,r.ghiChu||'']));

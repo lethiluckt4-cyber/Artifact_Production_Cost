@@ -32,7 +32,7 @@ function cbChecks(c, p){
 }
 function stockRisk(p){
   if (!p) return [];
-  const pr = p.nxt.filter(x=>x.closeSL<0 || (x.status && (x.status.includes('Âm kho')||x.status.includes('quá dư')||x.status.includes('tồn lâu')||x.status.includes('Chưa xây dựng')||x.status.includes('cần mua')||x.status.includes('Tồn TP thấp'))));
+  const pr = p.nxt.filter(x=>x.lv===2 || (x.stc||[]).some(k=>['nuaNam','chuaDM','thapTP','hetTP'].includes(k)));
   return pr.sort((a,b)=>((a.closeSL<0?0:1)-(b.closeSL<0?0:1)) || ((a.days==null?1e9:a.days)-(b.days==null?1e9:b.days)));
 }
 function vCanhBao(m){
