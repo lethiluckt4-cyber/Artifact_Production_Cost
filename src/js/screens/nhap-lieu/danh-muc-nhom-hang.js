@@ -28,7 +28,6 @@ function vNhomHang(m){
     setTimeout(()=>{ const f=box.querySelector('.frm input:not([disabled])'); if (f) f.focus(); }, 30); };
   $('#nhAdd').onclick=()=>form(null);
   m.querySelectorAll('[data-nedit]').forEach(b=>b.onclick=()=>form(nhomList().find(x=>x.ten===b.dataset.nedit)));
-  m.querySelectorAll('tbody tr[data-rid]').forEach(tr=>tr.ondblclick=e=>{ if (e.target.closest('button')) return; const b=tr.querySelector('[data-nedit]'); if (b) b.click(); });
   const delNhom = names => { const busy=names.filter(n=>cnt[n]); const ok=names.filter(n=>!cnt[n]);
     if (!ok.length) return toast(busy.length===1 ? `Nhóm "${busy[0]}" đang có ${cnt[busy[0]]} mã hàng – chuyển các mã sang nhóm khác (tab Danh mục VTHH) rồi mới xóa được` : `Các nhóm đã chọn đều đang có mã hàng – chuyển mã sang nhóm khác trước`, 5000);
     confirmBox(`Xóa ${ok.length===1?`nhóm hàng <b>${esc(ok[0])}</b>`:`<b>${ok.length}</b> nhóm hàng`}?${busy.length?`<div class="warnbox" style="margin-top:8px">Bỏ qua ${busy.length} nhóm đang có mã hàng: ${esc(busy.join(', '))}</div>`:''}`, ()=>{ const S=new Set(ok); ok.forEach(n=>gridSel.delete(n)); saveList(nhomList().filter(x=>!S.has(x.ten))); toast(`Đã xóa ${ok.length} nhóm`); }); };

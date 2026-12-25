@@ -132,6 +132,8 @@ function fromDocs(docs){
   if (!state.settings.chuaHDV2 && state.purchases.length) { const gs=new Set(); state.purchases.forEach(r=>{ if (r.hoaDon && /Chuyển nhập kho|Tách /.test(r.ghiChu||'')) gs.add(hdKey(r)); }); gs.forEach(k=>{ const [h,n,m]=k.split('\u0001'); syncChuaHD(h,n,m); }); state.settings.chuaHDV2 = 1; if (gs.size) state._migrated = true; }
   // 25/12/2026: hóa đơn = Số HĐ + NCC + Ngày HĐ → tính lại cột "Mua hàng chưa HĐ" cho các số HĐ trùng (cùng NCC, khác ngày HĐ) đang bị gộp chung
   if (!state.settings.chuaHDV3 && state.purchases.length) { const by={}; state.purchases.forEach(r=>{ if (!r.hoaDon) return; const k=r.hoaDon+'\u0001'+(r.ncc||''); (by[k]=by[k]||new Set()).add(hdKey(r)); }); let n=0; Object.values(by).forEach(s=>{ if (s.size<2) return; s.forEach(k=>{ const [h,c,m]=k.split('\u0001'); syncChuaHD(h,c,m); n++; }); }); state.settings.chuaHDV3 = 1; if (n) state._migrated = true; }
+  // 25/12/2026: hóa đơn chuyển hết cũng ghi "x - Số HĐ" (trước chỉ ghi "x")
+  if (!state.settings.chuaHDV4 && state.purchases.length) { const gs=new Set(); state.purchases.forEach(r=>{ if (r.hoaDon && r.ngayNhap && r.ngayMua && r.ngayNhap!==r.ngayMua) gs.add(hdKey(r)); }); gs.forEach(k=>syncChuaHD(...k.split('\u0001'))); state.settings.chuaHDV4 = 1; if (gs.size) state._migrated = true; }
   // 04/11/2026: bánh gấu khô lỗi – tạo mã sản phẩm lỗi nếu sản phẩm chính đã có trong danh mục
   if (!state.settings.spLoiV1) { const im={}; state.items.forEach(i=>im[i.ma]=i); let mig=false;
     spLoiList().forEach(r=>{ if (im[r.maSP] && r.maLoi && !im[r.maLoi]) { const sp=im[r.maSP]; state.items.push({_id:uid(), ma:r.maLoi, ten:r.tenLoi||((sp.ten||r.maSP)+' lỗi'), nhom:'Sản phẩm lỗi', dvt:sp.dvt||'Kg', kho:sp.kho||'155'}); mig=true; } });

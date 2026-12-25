@@ -1,7 +1,7 @@
-// Cột "Mua hàng chưa HĐ" theo hóa đơn: hóa đơn có dòng tách (nhập kho khác ngày hóa đơn) → dòng tách "x - Số HĐ", các dòng còn lại của hóa đơn "Số HĐ"; hóa đơn không tách: nhập kho khác ngày HĐ → "x"
+// Cột "Mua hàng chưa HĐ" (chốt 25/12/2026): hóa đơn có ít nhất 1 dòng chuyển ngày nhập kho (nhập kho khác ngày HĐ) → mọi dòng của hóa đơn hiện Số HĐ, dòng chuyển thêm "x - " phía trước; chuyển hết thì mọi dòng "x - Số HĐ". Không có dòng chuyển → trống. Dòng không có số HĐ → "x"
 function syncChuaHD(hoaDon, ncc, ngayMua){ if (!hoaDon) return; const g=state.purchases.filter(r=>r.hoaDon===hoaDon && (r.ncc||'')===(ncc||'') && (r.ngayMua||'')===(ngayMua||'')); if (!g.length) return;
-  const df=r=>!!(r.ngayNhap && r.ngayMua && r.ngayNhap!==r.ngayMua); const anyDf=g.some(df), anySame=g.some(r=>!df(r));
-  g.forEach(r=>{ r.chuaHD = (anyDf && anySame) ? (df(r)?`x - ${hoaDon}`:String(hoaDon)) : (df(r)?'x':''); }); }
+  const df=r=>!!(r.ngayNhap && r.ngayMua && r.ngayNhap!==r.ngayMua); const anyDf=g.some(df);
+  g.forEach(r=>{ r.chuaHD = anyDf ? (df(r)?`x - ${hoaDon}`:String(hoaDon)) : ''; }); }
 // Bỏ chuyển ngày nhập kho: xóa dòng tách → SL, thành tiền cộng trả dòng gốc; dòng chuyển cả phiếu sửa Ngày nhập kho = Ngày hóa đơn → bỏ ghi chú chuyển
 const MV_NOTE=/(\s·\s)?Chuyển nhập kho [^·]*/g;
 function unmoveNote(r){ if (r && r.ngayNhap && r.ngayMua && r.ngayNhap===r.ngayMua && MV_NOTE.test(r.ghiChu||'')) { MV_NOTE.lastIndex=0; r.ghiChu=String(r.ghiChu).replace(MV_NOTE,'').replace(/^\s·\s/,'').trim(); } MV_NOTE.lastIndex=0; }

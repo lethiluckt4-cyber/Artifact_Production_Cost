@@ -17,8 +17,8 @@
 ## B. Mua hàng & Bán hàng
 1. **Ngày mua → đổi tên "Ngày hóa đơn".**
 2. **Cột "Chuyển kho" → đổi tên "Mua hàng chưa HĐ".**
-   - Ngày nhập kho ≠ Ngày hóa đơn thì đánh `x`.
-   - Hóa đơn có tách: các dòng còn lại hiện **số hóa đơn**, dòng tách hiện `x - <số hóa đơn>`.
+   - Hóa đơn có 1 dòng chuyển ngày nhập kho thì **mọi dòng** của hóa đơn hiện **số hóa đơn**, dòng chuyển thêm `x - ` phía trước; chuyển hết thì mọi dòng `x - <số hóa đơn>` (chốt 25/12/2026).
+   - Ô vàng để sửa **chỉ hiện khi bấm Sửa / Tách / Thêm**, không mở bằng nhấp đúp (mọi bảng, chốt 25/12/2026).
 3. **Tách hóa đơn** (mua hàng trước, hóa đơn về sau, hoặc một hóa đơn về nhiều đợt):
    - Nút ✂ Tách chèn **dòng mới ngay dưới dòng gốc** (sửa trực tiếp trong bảng, không mở hộp thoại).
    - **Hóa đơn vẫn là ngày cũ**; chỉ chỉnh **ngày nhập kho mới**.

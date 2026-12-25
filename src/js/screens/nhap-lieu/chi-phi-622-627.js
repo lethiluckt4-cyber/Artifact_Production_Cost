@@ -24,7 +24,6 @@ function vCosts(m){
   const saveC = ky => { const c=state.costs[ky]||(state.costs[ky]={}); m.querySelectorAll(`input.ci[data-ky="${ky}"]`).forEach(inp=>{ c[inp.dataset.k]=num(inp.value); }); editRow=null; changed(); render(); toast('Đã lưu'); };
   const startEdit = ky => guardEdit(()=>{ if (isLocked(ky)) return toast('Kỳ đã khóa'); editRow=ky; render(); const f=$(`input.ci[data-ky="${ky}"]`); if(f){ f.focus(); f.select(); } });
   m.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>startEdit(b.dataset.edit));
-  m.querySelectorAll('td[data-row]').forEach(td=>td.ondblclick=()=>startEdit(td.dataset.row));
   m.querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>saveC(b.dataset.save));
   m.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>{ editRow=null; render(); });
   m.querySelectorAll('input.ci').forEach(inp=>{ inp.onkeydown=e=>{ if(e.key==='Enter'){e.preventDefault(); saveC(inp.dataset.ky);} else if(e.key==='Escape'){ editRow=null; render(); } }; });

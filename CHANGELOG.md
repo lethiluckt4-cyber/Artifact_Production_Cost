@@ -6,6 +6,16 @@ Mới nhất ở trên cùng. Chi tiết từng lần sửa: `git log` (mỗi co
 
 ---
 
+## Phiên bản 1798208409-d448 – 25/12/2026
+
+| Thay đổi | Sửa ở | Lưu ý khi làm app |
+|---|---|---|
+| **Cột Mua hàng chưa HĐ – quy tắc mới:** hóa đơn có ít nhất 1 dòng chuyển ngày nhập kho thì **mọi dòng** của hóa đơn hiện **Số HĐ**, dòng chuyển thêm `x - ` phía trước. Chuyển hết → mọi dòng **`x - Số HĐ`** (trước chỉ ghi `x`). | `calc/chuyen-ngay-nhap-kho.js` – `syncChuaHD()`; `core/luu-tru.js` – chuyển đổi `settings.chuaHDV4` | Hóa đơn = `hdKey(r)`. Dòng khác ngày nhưng không có số HĐ vẫn là `x`. File tải kế toán không đổi (`x…` = Không kèm hóa đơn). |
+| **Ô vàng để sửa chỉ hiện khi bấm Sửa / Tách / Thêm.** Bỏ mở sửa bằng nhấp đúp ở mọi bảng nhập liệu, Danh mục nhóm hàng, Chi phí 622/627. | `ui/luoi-nhap-lieu.js`, `screens/nhap-lieu/danh-muc-nhom-hang.js`, `screens/nhap-lieu/chi-phi-622-627.js` | |
+| **Đưa chuột vào ô để xem đủ nội dung:** ô chữ bị cắt (Nhà cung cấp…) hiện đủ chữ; cột Mua hàng chưa HĐ hiện Số HĐ, ngày HĐ, NCC, ngày nhập kho, số lượng dòng / cả hóa đơn. | `ui/luoi-nhap-lieu.js` – `cellTip()`; `cau-hinh-luoi.js` – `tipChuaHD()`, thuộc tính cột `tip` | |
+| **Sửa lỗi** (có từ bản 1798206798-490b): Tách hoặc sửa tay một dòng mua thì cột Mua hàng chưa HĐ không tự ghi lại. | `ui/luoi-nhap-lieu.js` – truyền thêm `ngayMua` cho `syncChuaHD()` | |
+| **Sửa lỗi** (có từ bản 1797825008-5388): bấm Sửa rồi Lưu có thể ghi đè số bằng số đã làm tròn trên màn hình. Nay ô số khi sửa hiện tới 4 số lẻ, ô không gõ gì thì giữ nguyên số gốc. | `ui/luoi-nhap-lieu.js` – `rowVals()`, `td.dataset.o` | Đừng đọc ngược số từ ô hiển thị nếu người dùng không sửa ô đó. |
+
 ## Phiên bản 1798207669-db79 – 25/12/2026
 
 | Thay đổi | Sửa ở | Lưu ý khi làm app |
