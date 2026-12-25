@@ -6,6 +6,15 @@ Mới nhất ở trên cùng. Chi tiết từng lần sửa: `git log` (mỗi co
 
 ---
 
+## Phiên bản 1798209894-a96d – 25/12/2026
+
+### File tải hóa đơn chuyển ngày nhập kho: lọc theo tháng nhập kho trước, mỗi hóa đơn trọn bộ
+| Thay đổi | Sửa ở | Lưu ý khi làm app |
+|---|---|---|
+| Chọn tháng nào thì ra các hóa đơn có phần **chuyển ngày nhập kho về tháng đó** (trước lọc theo tháng của ngày hóa đơn). Mỗi hóa đơn **trọn bộ**: phần nhập trước, phần còn lại, NVK, kể cả hóa đơn tháng sau / năm sau. Tháng chỉ có phần còn lại thì không hiện lại. | `screens/xuat-phieu-ke-toan.js` – `buildHDChuyen()` (`veKy`) | Ngày, số chứng từ, tiền, thuế từng phiếu không đổi; chỉ đổi cách chọn hóa đơn vào file. Đuôi `-1`, `-2` đánh trên toàn bộ dòng của hóa đơn, không phụ thuộc tháng đang xem. |
+| Hóa đơn chuyển về 2 tháng: file tháng sau đưa lại trọn bộ, ghi **"Đã có ở file mm/yyyy – thay bộ cũ"**. | như trên – `td` | Người dùng xóa bộ cũ trong ASP rồi nhập bộ mới. |
+| Thêm sheet / tab **Theo doi HD**: SL, tiền, thuế của phần nhập trước, phần còn lại, NVK; cột Lệch = 0; cột Tình trạng. | như trên – `TD_HDR`, `xuatHDChuyen()`, `hdPrev()` | Chỉ để kiểm tra, không nhập vào ASP. |
+
 ## Phiên bản 1798208740-8ad8 – 25/12/2026
 
 ### Số chứng từ trong file tải kế toán tối đa 20 ký tự (giới hạn của ASP)
