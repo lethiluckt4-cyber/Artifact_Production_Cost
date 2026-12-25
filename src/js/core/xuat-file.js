@@ -18,8 +18,8 @@ function tableAOA(tbl){ if (!tbl) return [];
     if (numish) { const v=cellNum(t); if (v!=null) return /%\)?$/.test(t) ? {v:v/100, pct:true} : v; }
     let m; if ((m=t.match(/^(\d{2})\/(\d{2})\/(\d{4})$/))) return `${m[3]}-${m[2]}-${m[1]}`;
     if ((m=t.match(/^(\d{2})\/(\d{4})$/)) && +m[1]>=1 && +m[1]<=12) return `${m[2]}-${m[1]}`; return t; };
-  return [keep.map(k=>k.t), ...data.concat(tots).map(r=>keep.map(k=>val(r.children[k.i])))]; }
-function tableSheet(tbl){ const ws=XW.aoa_to_sheet(tableAOA(tbl)); ws['!freeze']={y:1}; return ws; }
+  const trs=data.concat(tots); const out=[keep.map(k=>k.t), ...trs.map(r=>keep.map(k=>val(r.children[k.i])))]; out._tr=trs; return out; }
+function tableSheet(tbl){ const A=tableAOA(tbl); const ws=XW.aoa_to_sheet(A); ws['!freeze']={y:1}; (A._tr||[]).forEach((tr,i)=>{ if (tr.classList.contains('tot') || tr.classList.contains('ctsum')) ws._bold.add(i+1); }); return ws; } // dòng tổng / cộng phát sinh → in đậm
 function exportTable(tbl, name, sheet){ if (!tbl) return toast('Không có bảng để xuất'); const wb=XW.book_new(); XW.book_append_sheet(wb, tableSheet(tbl), sheet); saveWb(wb, name); }
 const mainTable = () => document.querySelector('#main .tw table');
-function exportSheet(name, sheet, json){ const wb=XW.book_new(); XW.book_append_sheet(wb, XW.json_to_sheet(json), sheet); saveWb(wb, name); }
+function exportSheet(name, sheet, json, boldRow){ const wb=XW.book_new(); const ws=XW.json_to_sheet(json); if (boldRow) json.forEach((o,i)=>{ if (boldRow(o,i)) ws._bold.add(i+1); }); XW.book_append_sheet(wb, ws, sheet); saveWb(wb, name); } // boldRow(o,i): dòng tổng / cộng in đậm

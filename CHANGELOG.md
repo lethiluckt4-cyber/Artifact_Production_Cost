@@ -6,6 +6,16 @@ Mới nhất ở trên cùng. Chi tiết từng lần sửa: `git log` (mỗi co
 
 ---
 
+## Phiên bản 1798207407-b809 – 25/12/2026
+
+### Mẫu trình bày chung cho mọi file Excel (các nút Xuất Excel + file tải kế toán ASP)
+| Thay đổi | Sửa ở | Lưu ý khi làm app |
+|---|---|---|
+| **Chữ cỡ 10,5** (Aptos Narrow), **dòng cao 20** (mọi dòng). | `core/ghi-excel.js` – `SZ=10.5`, `HT=20`; `<row ht="20" customHeight="1">`, `sheetFormatPr defaultRowHeight="20"` | |
+| **Tiêu đề cột**: đậm, nền xanh `BDD7EE`, khung, **canh giữa**. Gồm cả dòng nhóm cột ngay trên (vd *Chi tiết hạch toán*, *THÔNG TIN LỆNH SẢN XUẤT*). | `sheetXml()` – khối tiêu đề `hs..h1` | Tiêu đề = dòng đậm đầu tiên (trong 3 dòng từ đầu vùng bảng) + dòng đậm liền sau + 1 dòng nhóm cột ngay trên. Dòng mã cột ẩn của mẫu ASP (29, 31, 39…) nằm trên tiêu đề để trơn. |
+| **Dòng tổng / cộng in đậm** (nền xanh): dòng `tr.tot` và dòng *Tồn đầu kỳ / Cộng phát sinh* (`tr.ctsum`) khi xuất từ bảng; dòng có chữ đầu tiên bắt đầu bằng *Tổng* / *Cộng*; dòng caller tự đánh dấu `ws._bold`. | `sheetXml()` – `isTotRow()`; `core/xuat-file.js` – `tableAOA()` trả `_tr`, `tableSheet()`, `exportSheet(name, sheet, json, boldRow)`; `screens/nhap-xuat-ton.js` (NXT chi tiết > 1.500 dòng) | `exportSheet` thêm tham số `boldRow(o,i)`. |
+| **Dòng dữ liệu xen kẽ đậm / nhạt**: trắng – xám nhạt `F2F2F2`, đếm lại sau mỗi dòng tổng / cộng. | `STYLES` – 36 kiểu ô = 6 loại số liệu × 6 vị trí (`sid(k,p)`) | Loại: chữ, ngày, tháng, số nguyên, số lẻ, %. Vị trí: ngoài bảng, ngoài bảng đậm, dữ liệu nhạt, dữ liệu đậm, tiêu đề, tổng. |
+
 ## Phiên bản 1798206798-490b – 25/12/2026
 
 ### Sửa lỗi File tải hóa đơn chuyển ngày nhập kho: 2 hóa đơn trùng số bị gộp làm 1
