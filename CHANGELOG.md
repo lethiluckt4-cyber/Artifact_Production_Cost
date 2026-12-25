@@ -6,6 +6,12 @@ Mới nhất ở trên cùng. Chi tiết từng lần sửa: `git log` (mỗi co
 
 ---
 
+## Phiên bản 1798207669-db79 – 25/12/2026
+
+| Thay đổi | Sửa ở | Lưu ý khi làm app |
+|---|---|---|
+| **Màu file Excel** theo mẫu người dùng gửi: dòng xen kẽ trắng `FFFFFF` – xanh xám rất nhạt **`F7F9FC`** (thay `F2F2F2`); kẻ khung mảnh **`D0D7E2`** (thay `A6A6A6`). Tiêu đề và dòng tổng giữ nền `BDD7EE`. | `core/ghi-excel.js` – `STYLES` | Áp dụng cho mọi file Excel, kể cả file tải kế toán. |
+
 ## Phiên bản 1798207407-b809 – 25/12/2026
 
 ### Mẫu trình bày chung cho mọi file Excel (các nút Xuất Excel + file tải kế toán ASP)
