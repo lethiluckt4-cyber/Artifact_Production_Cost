@@ -6,6 +6,15 @@ Mới nhất ở trên cùng. Chi tiết từng lần sửa: `git log` (mỗi co
 
 ---
 
+## Phiên bản 1798208740-8ad8 – 25/12/2026
+
+### Số chứng từ trong file tải kế toán tối đa 20 ký tự (giới hạn của ASP)
+| Thay đổi | Sửa ở | Lưu ý khi làm app |
+|---|---|---|
+| Phiếu mua hàng thêm đuôi **`-1`, `-2`…** (trước `-001`): `NK260302-00000044-1` = 19 ký tự. Phiếu kèm hóa đơn giữ `NK260302-00000044`. | `screens/xuat-phieu-ke-toan.js` – `buildHDChuyen()` | Giữ đủ số 0 ở đầu số hóa đơn. |
+| Phiếu nghiệp vụ khác: **`NVK260302-00000044`** (trước `NVK-NK260302-00000044`, 21 ký tự). | như trên | Phiếu XK / TP giữ nguyên (dài nhất 19). |
+| **Báo đỏ và hỏi lại trước khi xuất** khi có số chứng từ quá 20 ký tự, hoặc 2 hóa đơn khác nhau trùng số phiếu. | như trên – `CT_MAX`, `ctIssues()`, `ctBox()`, `ctGuard()` | Mã thành phẩm mới nên tối đa 12 ký tự (`TP-` + mã + 5 số ngày). |
+
 ## Phiên bản 1798208409-d448 – 25/12/2026
 
 | Thay đổi | Sửa ở | Lưu ý khi làm app |
