@@ -40,7 +40,7 @@ function buildHDChuyen(){
   const veKy=r=>khong(r) && r.ngayNhap && selKyHas(kyOf(r.ngayNhap));
   const hds=Object.values(g).filter(rs=>rs.some(veKy))
     .sort((a,b)=>(a[0].ngayMua+a[0].hoaDon).localeCompare(b[0].ngayMua+b[0].hoaDon));
-  const mua=[], nvk=[], ds=[], dc=[], td=[]; let stt=0, sttN=0;
+  const mua=[], nvk=[], ds=[], dc=[]; let stt=0, sttN=0;
   hds.forEach(rs=>{
     const r0=rs[0], ngHD=r0.ngayMua, soHD=r0.hoaDon, ncc=r0.ncc||'', goc=`NK${yymmdd(ngHD)}-${soHD}`; const pick=k=>{ const x=rs.find(r=>String(r[k]||'').trim()); return x?String(x[k]).trim():''; }; const maNCC=pick('maNCC'), mauSo=pick('mauSo'), kyHieu=pick('kyHieu');
     // thuế: tổng theo từng thuế suất trên tờ hóa đơn, chia về từng dòng, phần lẻ dồn vào dòng lớn nhất
@@ -59,15 +59,11 @@ function buildHDChuyen(){
     });
     Object.keys(nv).map(Number).sort((a,b)=>a-b).forEach(ts=>{ const x=nv[ts]; const dgT=`Thuế GTGT hàng nhập kho trước hóa đơn - Số HĐ ${soHD} (${fmtD(ngHD)})`; nvk.push([++sttN, ngHD, ngHD, 'NVK'+goc.slice(2), dgT, dgT, 1331, 331, x.t, maNCC, dgT, x.tt, {v:ts,pct:true}, '', x.t, 1331, ngHD, soHD, mauSo, kyHieu, 1, maNCC, ncc]); });
     const tongTT=sum(rs,r=>num(r.tt)), tongThue=sum([...tax.values()],v=>v);
-    // theo dõi: hóa đơn đã chuyển về tháng trước đó thì file tháng trước đã có bộ cũ → phải thay
-    const dau=rs.filter(veKy).map(r=>kyOf(r.ngayNhap)).sort()[0]; const truoc=[...new Set(rs.filter(r=>khong(r) && r.ngayNhap && kyOf(r.ngayNhap)<dau).map(r=>kyOf(r.ngayNhap)))].sort(); const sl=f=>rQ(sum(rs.filter(f),r=>num(r.sl)));
-    td.push([soHD, ngHD, ncc, sl(()=>true), sl(khong), sl(r=>!khong(r)), tongTT, khongTT, kemTT, tongThue, thueNVK, thueMua, kemTT+khongTT+thueMua+thueNVK-tongTT-tongThue, truoc.length ? `Đã có ở file ${truoc.map(fmtKy).join(', ')} – thay bộ cũ` : 'Mới']);
     ds.push([goc, soHD, tongTT, tongThue]);
     dc.push([soHD, ngHD, ncc, kemTT, khongTT, tongTT, kemTT+khongTT-tongTT, thueMua, thueNVK, tongThue, thueMua+thueNVK-tongThue, kemTT+khongTT+thueMua+thueNVK, tongTT+tongThue, kemTT+khongTT+thueMua+thueNVK-tongTT-tongThue]);
   });
-  return {mua, nvk, ds, dc, td, n:hds.length};
+  return {mua, nvk, ds, dc, n:hds.length};
 }
-const TD_HDR=['Số HĐ','Ngày HĐ','Nhà cung cấp','SL hóa đơn','SL nhập trước','SL còn lại','Tiền hàng hóa đơn','Tiền nhập trước','Tiền còn lại','Thuế hóa đơn','Thuế ở NVK','Thuế ở phần còn lại','Lệch','Tình trạng'];
 function xuatHDChuyen(){
   const H=buildHDChuyen(); if (!H.n) return toast('Kỳ đang xem không có hóa đơn chuyển ngày nhập kho', 3500);
   const wb=XW.book_new(); const S=(hdr,rows,cols)=>{ const ws=XW.aoa_to_sheet(hdr.concat(rows)); ws._bold=new Set([0, hdr.length-1, hdr.length+rows.length-1].filter(i=>i>=0)); ws['!freeze']={y:hdr.length}; if (cols) ws['!cols']=cols.map(w=>({wch:w})); return ws; };
@@ -80,8 +76,6 @@ function xuatHDChuyen(){
   XW.book_append_sheet(wb, S([['Phiếu nhập cũ','Số hóa đơn','Số tiền chưa thuế','Thuế']], H.ds.concat([tDS]), [24,14,18,14]), 'DS HD chuyen ngay');
   const tDC=['Tổng cộng','','', ...[3,4,5,6,7,8,9,10,11,12,13].map(i=>sum(H.dc,r=>r[i]))];
   XW.book_append_sheet(wb, S([['Số HĐ','Ngày HĐ','Nhà cung cấp','Tiền hàng kèm HĐ','Tiền hàng không kèm HĐ','Tiền hàng trên HĐ','Lệch tiền hàng','Thuế bên Mua hàng','Thuế bên NVK','Thuế trên HĐ','Lệch thuế','Tổng 2 sheet (tiền hàng + thuế)','Tổng giá trị tờ HĐ','Lệch tổng']], H.dc.concat([tDC]), [12,12,40,16,18,16,12,16,14,14,10,18,16,10]), 'Doi chieu HD');
-  const tTD=['Tổng cộng','','', ...[3,4,5,6,7,8,9,10,11,12].map(i=>sum(H.td,r=>r[i])), ''];
-  XW.book_append_sheet(wb, S([TD_HDR], H.td.concat([tTD])), 'Theo doi HD');
   saveWb(wb, `File_tai_mua_vao_NVK_${String(selKy).replace(/[:\/]/g,'-')}.xlsx`);
 }
 function vXuatPhieu(m){
@@ -94,7 +88,7 @@ function vXuatPhieu(m){
   const mk = (which) => { const wb=XW.book_new(); if (which!=='nk') XW.book_append_sheet(wb, sheetWithDates(XK_HDR, xk), 'XK NVL'); if (which!=='xk') XW.book_append_sheet(wb, sheetWithDates(NK_HDR, nk), 'NK TP'); saveWb(wb, `${which==='xk'?'KeToan_XK_NVL':which==='nk'?'KeToan_NK_TP':'KeToan_Phieu_kho'}_${selKy}.xlsx`); };
   $('#exBoth').onclick=()=> tab==='hd' ? ctGuard(ctOfHD(buildHDChuyen()), xuatHDChuyen) : ctGuard(ctKho, ()=>mk('both'));
   function hdPrev(){ const H=buildHDChuyen(); if (!H.n) return '<div class="mut" style="padding:10px">Kỳ đang xem không có hóa đơn chuyển ngày nhập kho.</div>';
-    const st=m.dataset.hdt||'mua'; const T=[['mua','Mua hàng trong nước'],['nvk','Nghiệp vụ khác'],['ds','DS HĐ chuyển ngày'],['dc','Đối chiếu HĐ'],['td','Theo dõi HĐ']];
+    const st=['mua','nvk','ds','dc'].includes(m.dataset.hdt)?m.dataset.hdt:'mua'; const T=[['mua','Mua hàng trong nước'],['nvk','Nghiệp vụ khác'],['ds','DS HĐ chuyển ngày'],['dc','Đối chiếu HĐ']];
     const bar=`<div class="hdtabs">${T.map(([k,t])=>`<button data-hdt="${k}" class="${st===k?'act':''}">${t}</button>`).join('')}</div>`;
     const V=v=> v&&v.pct ? v.v : v; const P=v=> v&&v.pct ? fmtP(v.v) : (typeof v==='number' ? fmtN(v) : v);
     const colsOf=(hdr, rows, opt={})=> hdr.map((h,i)=>{ const isN = rows.some(r=>typeof V(r[i])==='number') && !(opt.txt||[]).includes(i); const isD=(opt.dates||[]).includes(i);
@@ -103,7 +97,6 @@ function vXuatPhieu(m){
     if (st==='mua') body=table(colsOf(MV_HDR[MV_HDR.length-1], H.mua, {dates:[4,5,10], txt:[0,7,8,9,11,18,25,26], pct:[23], sum:[22,24]}), H.mua, {total:true});
     else if (st==='nvk') body = H.nvk.length ? table(colsOf(NVK_HDR[NVK_HDR.length-1], H.nvk, {dates:[1,2,16], txt:[0,6,7,9,15,17,18,19,20,21], pct:[12], sum:[8,11,14]}), H.nvk, {total:true}) : '<div class="mut" style="padding:10px">Không có dòng nghiệp vụ khác (phần không kèm hóa đơn không có thuế GTGT).</div>';
     else if (st==='ds') body=table(colsOf(['Phiếu nhập cũ','Số hóa đơn','Số tiền chưa thuế','Thuế'], H.ds, {txt:[1], sum:[2,3]}), H.ds, {total:true});
-    else if (st==='td') body=table(colsOf(TD_HDR, H.td, {dates:[1], txt:[0], sum:[3,4,5,6,7,8,9,10,11,12]}), H.td, {total:true});
     else body=table(colsOf(['Số HĐ','Ngày HĐ','Nhà cung cấp','Tiền hàng kèm HĐ','Tiền hàng không kèm HĐ','Tiền hàng trên HĐ','Lệch tiền hàng','Thuế bên Mua hàng','Thuế bên NVK','Thuế trên HĐ','Lệch thuế','Tổng 2 sheet (tiền hàng + thuế)','Tổng giá trị tờ HĐ','Lệch tổng'], H.dc, {dates:[1], txt:[0], sum:[3,4,5,6,7,8,9,10,11,12,13]}), H.dc, {total:true});
     setTimeout(()=>m.querySelectorAll('[data-hdt]').forEach(b=>b.onclick=()=>{ m.dataset.hdt=b.dataset.hdt; render(); }),0);
     return ctBox(ctOfHD(H))+bar+body; }

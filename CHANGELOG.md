@@ -6,6 +6,12 @@ Mới nhất ở trên cùng. Chi tiết từng lần sửa: `git log` (mỗi co
 
 ---
 
+## Phiên bản 1798210406-bbb1 – 25/12/2026
+
+| Thay đổi | Sửa ở | Lưu ý khi làm app |
+|---|---|---|
+| **Bỏ tab / sheet Theo doi HD** (mới thêm ở bản 1798209894-a96d) theo yêu cầu. File tải hóa đơn chuyển ngày nhập kho còn 4 sheet: Mua hàng trong nước, Nghiệp vụ khác, DS HĐ chuyển ngày, Đối chiếu HĐ. | `screens/xuat-phieu-ke-toan.js` – bỏ `td`, `TD_HDR` | Không làm tab này trong app. Cách lọc theo tháng nhập kho trước giữ nguyên. |
+
 ## Phiên bản 1798209894-a96d – 25/12/2026
 
 ### File tải hóa đơn chuyển ngày nhập kho: lọc theo tháng nhập kho trước, mỗi hóa đơn trọn bộ
