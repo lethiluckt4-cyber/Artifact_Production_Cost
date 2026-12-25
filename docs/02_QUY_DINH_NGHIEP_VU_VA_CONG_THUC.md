@@ -372,7 +372,7 @@ Tỷ lệ giá/giá so sánh ≥ 8 → "nghi gõ thừa số 0". Tỷ lệ ≤ 0
 10. **Ngày hóa đơn** (`ngayMua`) là ngày trên hóa đơn; **Ngày nhập kho** là ngày hàng về kho, quyết định kỳ tính.
 11. **Mua hàng chưa HĐ** (cột tự tính):
     - Ngày nhập kho ≠ Ngày hóa đơn → `x`.
-    - Hóa đơn bị **tách** (cùng Số HĐ + NCC có cả dòng cùng ngày và khác ngày): dòng cùng ngày hiện **số hóa đơn**, dòng tách hiện `x - <số HĐ>`.
+    - Hóa đơn bị **tách** (cùng Số HĐ + NCC + Ngày HĐ có cả dòng cùng ngày và khác ngày; NCC dùng lại số HĐ ở ngày khác là hóa đơn khác): dòng cùng ngày hiện **số hóa đơn**, dòng tách hiện `x - <số HĐ>`.
 12. **Tách hóa đơn mua** (nút ✂ Tách ở từng dòng) – trường hợp mua hàng trước, hóa đơn về sau, hàng về nhiều đợt:
     - Chèn ngay dưới dòng gốc một dòng mới **cùng hóa đơn**, giữ **Ngày hóa đơn cũ**. Người dùng nhập **Ngày nhập kho mới** và **Số lượng**.
     - Thành tiền tự nhảy, và **dòng gốc tự trừ ngay khi gõ** (tô xanh xem trước; tô đỏ nếu vượt số gốc).

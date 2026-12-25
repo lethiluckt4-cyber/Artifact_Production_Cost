@@ -23,7 +23,7 @@ const NVK_HDR=[['','FILE MẪU CHỨNG TỪ NGHIỆP VỤ KHÁC ĐỂ NHẬP VÀ
 function buildHDChuyen(){
   const items=itemMap(); const inKy=r=>r.ngayMua && selKyHas(kyOf(r.ngayMua));
   const yymmdd=d=>d.slice(2,4)+d.slice(5,7)+d.slice(8,10);
-  const g={}; state.purchases.forEach(r=>{ if (!r.hoaDon) return; const k=r.hoaDon+'|'+(r.ncc||''); (g[k]=g[k]||[]).push(r); });
+  const g={}; state.purchases.forEach(r=>{ if (!r.hoaDon) return; const k=hdKey(r); (g[k]=g[k]||[]).push(r); });
   // Kèm / không kèm HĐ theo cột "Mua hàng chưa HĐ": "x - Số HĐ" (hoặc "x") = chuyển về trước → Không kèm hóa đơn; chỉ "Số HĐ" → Nhận kèm hóa đơn; trống → so ngày nhập kho với ngày HĐ
   const khong=r=>{ const c=String(r.chuaHD||'').trim(); return c ? /^x/i.test(c) : !!(r.ngayNhap && r.ngayMua && r.ngayNhap!==r.ngayMua); };
   const hds=Object.values(g).filter(rs=>rs.some(khong) && rs.some(inKy))

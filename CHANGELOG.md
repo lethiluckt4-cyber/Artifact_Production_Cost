@@ -6,6 +6,13 @@ Mới nhất ở trên cùng. Chi tiết từng lần sửa: `git log` (mỗi co
 
 ---
 
+## Phiên bản 1798206798-490b – 25/12/2026
+
+### Sửa lỗi File tải hóa đơn chuyển ngày nhập kho: 2 hóa đơn trùng số bị gộp làm 1
+| Thay đổi | Sửa ở | Lưu ý khi làm app |
+|---|---|---|
+| **Một hóa đơn = Số HĐ + Nhà cung cấp + Ngày HĐ** (trước đây chỉ Số HĐ + NCC). Lỗi gặp: VN SMILE có 2 hóa đơn cùng số **00000044** – ngày 02/03/2026 (ký hiệu C26TVM) và ngày 13/05/2026 (C26TSM) – bị gộp chung: dòng của HĐ 13/05 ghi sang ngày HĐ 02/03, ký hiệu C26TVM, số phiếu NK260302-00000044-001/-003, thuế và NVK cộng chung. Nay tách đúng: HĐ 02/03 → NK260302-00000044 (+ -001), HĐ 13/05 → NK260513-00000044 (+ -001), mỗi HĐ vào file của kỳ theo ngày HĐ. | `core/tien-ich.js` – hàm mới `hdKey(r)`; `screens/xuat-phieu-ke-toan.js` – `buildHDChuyen()`; `calc/chuyen-ngay-nhap-kho.js` – `syncChuaHD(hoaDon, ncc, ngayMua)`, `splitSrc()`; `core/luu-tru.js` | Mọi chỗ gom dòng theo hóa đơn phải dùng `hdKey(r)` = Số HĐ + NCC + **Ngày HĐ (`ngayMua`)**. Dòng tách / chuyển ngày nhập kho giữ nguyên `ngayMua` nên vẫn cùng hóa đơn. `syncChuaHD` thêm tham số `ngayMua`. Lần mở đầu tiên chạy chuyển đổi `settings.chuaHDV3`: tính lại cột *Mua hàng chưa HĐ* cho các số HĐ trùng (cùng NCC, khác ngày HĐ). Bỏ biến `hdG` không dùng trong `GRID.purchases.extra`. |
+
 ## Phiên bản 1797825008-5388 – 21/12/2026
 
 **Không đổi cấu trúc dữ liệu lưu** – chỉ đổi cách hiện số trên màn hình và trong file Excel; số liệu tính toán giữ nguyên độ chính xác.

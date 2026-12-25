@@ -268,7 +268,9 @@ const negP = (x, s) => x<0 ? `(${s})` : s;
 const fmtN = (v, d=0) => { if (v==null || v==='' || isNaN(v)) return ''; let x=Number(v); if (Math.abs(x) < 0.5*Math.pow(10,-d)) x=0; return negP(x, Math.abs(x).toLocaleString('vi-VN', {minimumFractionDigits:d, maximumFractionDigits:d})); }; // không hiện "-0"
 const fmtQ = v => { if (v==null || isNaN(v)) return ''; let x=Number(v); if (Math.abs(x)<0.005) x=0; return negP(x, Math.abs(x).toLocaleString('vi-VN', {maximumFractionDigits:2})); }; // số lượng: tối đa 2 số lẻ
 const fmtQ4 = v => { if (v==null || isNaN(v)) return ''; let x=Number(v); if (Math.abs(x)<0.00005) x=0; return negP(x, Math.abs(x).toLocaleString('vi-VN', {maximumFractionDigits:4})); }; // định mức, tỷ lệ, đơn giá khi sửa: giữ tới 4 số lẻ
-const rQ = v => round(num(v),2), rT = v => Math.round(num(v)); // xuất Excel: số lượng 2 số lẻ, thành tiền số nguyên
+const rQ = v => round(num(v),2), rT = v => Math.round(num(v));
+// Một tờ hóa đơn mua = Số HĐ + Nhà cung cấp + Ngày HĐ (NCC có thể dùng lại số HĐ ở ký hiệu / năm khác, vd 00000044 ngày 02/03 và 13/05). Dòng tách / chuyển ngày nhập kho giữ nguyên Ngày HĐ nên vẫn cùng hóa đơn.
+const hdKey = r => [r.hoaDon||'', r.ncc||'', r.ngayMua||''].join('\u0001'); // xuất Excel: số lượng 2 số lẻ, thành tiền số nguyên
 const fmtPct = v => (v===''||v==null||!num(v)) ? '' : (num(v)*100).toLocaleString('vi-VN',{maximumFractionDigits:4})+'%';
 const pctIn = v => { let t=String(v==null?'':v).trim(); if(!t) return 0; t=t.replace('%','').trim(); if(t.includes(',') && !/\.\d{3}/.test(t)) t=t.replace(',','.'); return num(t)/100; };
 const fmtP = v => { if (v==null || isNaN(v)) return ''; const x=Math.abs(v*100)<0.05 ? 0 : v*100; return negP(x, Math.abs(x).toLocaleString('vi-VN', {maximumFractionDigits:1}) + '%'); };
@@ -606,10 +608,12 @@ function fromDocs(docs){
     state.purchases.forEach(r=>f(r,'ma')); state.sales.forEach(r=>f(r,'ma')); state.issues.forEach(r=>f(r,'maVT')); Object.entries(state.opening.rows).forEach(([ma,o])=>{ if (!o.kho && im[ma] && im[ma].kho) o.kho=im[ma].kho; });
     if (state.items.length) { state.settings.khoV1=1; state._migrated=true; } }
   // 15/11/2026: "Mua hàng chưa HĐ" chuyển thành ô tự nhập – giữ lại nhãn phần mềm đã suy ra trước đây cho các dòng cũ
-  if (!state.settings.chuaHDV1 && state.purchases.length) { const hdG={}; state.purchases.forEach(x=>{ if(!x.hoaDon) return; const k=x.hoaDon+'|'+(x.ncc||''); const o=hdG[k]||(hdG[k]={diff:false,same:false}); if (x.ngayNhap && x.ngayMua && x.ngayNhap!==x.ngayMua) o.diff=true; else o.same=true; });
-    state.purchases.forEach(r=>{ if (r.chuaHD) return; const df=r.ngayNhap && r.ngayMua && r.ngayNhap!==r.ngayMua; const gg=r.hoaDon&&hdG[r.hoaDon+'|'+(r.ncc||'')]; r.chuaHD = (gg && gg.diff && gg.same) ? (df?`x - ${r.hoaDon}`:r.hoaDon) : (df?'x':''); });
+  if (!state.settings.chuaHDV1 && state.purchases.length) { const hdG={}; state.purchases.forEach(x=>{ if(!x.hoaDon) return; const k=hdKey(x); const o=hdG[k]||(hdG[k]={diff:false,same:false}); if (x.ngayNhap && x.ngayMua && x.ngayNhap!==x.ngayMua) o.diff=true; else o.same=true; });
+    state.purchases.forEach(r=>{ if (r.chuaHD) return; const df=r.ngayNhap && r.ngayMua && r.ngayNhap!==r.ngayMua; const gg=r.hoaDon&&hdG[hdKey(r)]; r.chuaHD = (gg && gg.diff && gg.same) ? (df?`x - ${r.hoaDon}`:r.hoaDon) : (df?'x':''); });
     state.settings.chuaHDV1 = 1; state._migrated = true; }
-  if (!state.settings.chuaHDV2 && state.purchases.length) { const gs=new Set(); state.purchases.forEach(r=>{ if (r.hoaDon && /Chuyển nhập kho|Tách /.test(r.ghiChu||'')) gs.add(r.hoaDon+'\u0001'+(r.ncc||'')); }); gs.forEach(k=>{ const [h,n]=k.split('\u0001'); syncChuaHD(h,n); }); state.settings.chuaHDV2 = 1; if (gs.size) state._migrated = true; }
+  if (!state.settings.chuaHDV2 && state.purchases.length) { const gs=new Set(); state.purchases.forEach(r=>{ if (r.hoaDon && /Chuyển nhập kho|Tách /.test(r.ghiChu||'')) gs.add(hdKey(r)); }); gs.forEach(k=>{ const [h,n,m]=k.split('\u0001'); syncChuaHD(h,n,m); }); state.settings.chuaHDV2 = 1; if (gs.size) state._migrated = true; }
+  // 25/12/2026: hóa đơn = Số HĐ + NCC + Ngày HĐ → tính lại cột "Mua hàng chưa HĐ" cho các số HĐ trùng (cùng NCC, khác ngày HĐ) đang bị gộp chung
+  if (!state.settings.chuaHDV3 && state.purchases.length) { const by={}; state.purchases.forEach(r=>{ if (!r.hoaDon) return; const k=r.hoaDon+'\u0001'+(r.ncc||''); (by[k]=by[k]||new Set()).add(hdKey(r)); }); let n=0; Object.values(by).forEach(s=>{ if (s.size<2) return; s.forEach(k=>{ const [h,c,m]=k.split('\u0001'); syncChuaHD(h,c,m); n++; }); }); state.settings.chuaHDV3 = 1; if (n) state._migrated = true; }
   // 04/11/2026: bánh gấu khô lỗi – tạo mã sản phẩm lỗi nếu sản phẩm chính đã có trong danh mục
   if (!state.settings.spLoiV1) { const im={}; state.items.forEach(i=>im[i.ma]=i); let mig=false;
     spLoiList().forEach(r=>{ if (im[r.maSP] && r.maLoi && !im[r.maLoi]) { const sp=im[r.maSP]; state.items.push({_id:uid(), ma:r.maLoi, ten:r.tenLoi||((sp.ten||r.maSP)+' lỗi'), nhom:'Sản phẩm lỗi', dvt:sp.dvt||'Kg', kho:sp.kho||'155'}); mig=true; } });
@@ -1592,7 +1596,6 @@ const GRID = {
     extra:()=>{ const th=['Chủ nhật','Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7']; return {'Thứ':r=>r.ngay?th[dow(r.ngay)]:''}; }, after:{ngay:['Thứ']}},
   purchases:{t:'Nhập liệu định kỳ', cols:[{k:'ngayNhap',t:'Ngày nhập kho',d:1},{k:'ngayMua',t:'Ngày hóa đơn',d:1},{k:'mauSo',t:'Mẫu số HĐ'},{k:'kyHieu',t:'Ký hiệu HĐ'},{k:'hoaDon',t:'Số hóa đơn'},{k:'maNCC',t:'Mã NCC'},{k:'ncc',t:'Nhà cung cấp',w:220},{k:'ma',t:'Mã hàng'},{k:'sl',t:'Số lượng',n:1},{k:'donGia',t:'Đơn giá',n:1},{k:'tt',t:'Thành tiền',n:1},{k:'thueGTGT',t:'% thuế GTGT',n:1,pct:1},{k:'chuaHD',t:'Mua hàng chưa HĐ'},{k:'kho',t:'Kho'}], sortKey:r=>r.ngayNhap+r.hoaDon, kyf:'ngayNhap', noFreeze:1, rowBtn: r => `<button class="btn s" data-split="${r._id}" title="Tách phần số lượng nhập kho ngày khác ra dòng riêng (giữ nguyên số và ngày hóa đơn)">✂ Tách</button>`, after:{ma:['Tên hàng','ĐVT'], thueGTGT:['Tiền thuế GTGT'], chuaHD:['Chênh lệch giá mua','Tỷ lệ chênh lệch']}, xcls:{'Tỷ lệ chênh lệch':r=>pwCls(r,'mua')}, req:['ngayNhap','ma','sl','tt','kho'], codes:['ma'], sumCols:['sl','tt'],
     extra:()=>{ const it=itemMap(); const pc=PW.mua=purchaseChecks(); const g=r=>pc[r._id]||{};
-      const hdG={}; state.purchases.forEach(x=>{ if(!x.hoaDon||x._new) return; const k=x.hoaDon+'|'+(x.ncc||''); const o=hdG[k]||(hdG[k]={diff:false,same:false}); if (x.ngayNhap && x.ngayMua && x.ngayNhap!==x.ngayMua) o.diff=true; else o.same=true; }); // hóa đơn có cả dòng nhập kho đúng ngày HĐ và dòng nhập kho ngày khác = hóa đơn bị tách
       return {'Tên hàng':r=>(it[r.ma]||{}).ten||(r.ma?'⚠ thiếu mã':''), 'ĐVT':r=>(it[r.ma]||{}).dvt||'', 'Tiền thuế GTGT':r=>{ const t=num(r.thueGTGT); return t>0 ? fmtN(Math.round(num(r.tt)*t)) : ''; }, 'Chênh lệch giá mua':r=>{ const o=g(r); if(!o.base) return ''; const u=num(r.donGia)||(num(r.sl)?num(r.tt)/num(r.sl):0); const d=round(u-o.base,0); return d===0?'0':fmtN(d); }, 'Tỷ lệ chênh lệch':r=>pctSigned(g(r).d)}; }, onEdit:(r,k)=>{ if (k==='sl'||k==='donGia') { if (num(r.donGia)) r.tt = round(num(r.sl)*num(r.donGia),0); } else if (k==='tt' && num(r.sl)) r.donGia = num(r.tt)/num(r.sl); if (k==='ngayNhap' && !r.ngayMua) r.ngayMua=r.ngayNhap; }},
   orders:{t:'Lệnh sản xuất', cols:[{k:'ngaySX',t:'Ngày sản xuất',d:1},{k:'maTP',t:'Mã sản phẩm'},{k:'slKH',t:'Số lượng',n:1},{k:'dieuChinhTP',t:'Điều chỉnh (+/- thùng)',n:1},{k:'ghiChu',t:'Ghi chú'}], sortKey:r=>(r.ngaySX||'')+String((prodLevels()[r.maTP]||0))+r.maLenh, kyf:'ngaySX', before:{ngaySX:['Mã lệnh']}, after:{maTP:['Tên sản phẩm','Công đoạn','ĐVT'], dieuChinhTP:['SL thực hiện','Số mẻ (BTP)','Giá thành/đv','Tình trạng']}, req:['ngaySX','maTP'], codes:['maTP'], sumCols:['slKH'],
     extra:p=>{ const it=itemMap(); const c=calc(); const TH=c.TH||{}; const om={}; if(p) p.orders.forEach(o=>om[o.maLenh]=o); const hasAdj=(d)=>state.orders.some(o=>o.ngaySX===d && num(o.dieuChinhTP) && isFinal(it[o.maTP]));
@@ -2644,7 +2647,7 @@ const adjKey = r => `${kyOf(r.ngaySX)}|${r.ngaySX}|${r.maTP}|${r.maVT}`;
 function applyAdjMonths(only, keys){ let tot=0; const ks=calc().list.filter(k=>selKyHas(k) && !isLocked(k) && (!only || only.includes(k))); ks.forEach(k=>{ calcCache=null; tot+=applyAdjCore(buildAdjProposal(calc().periods[k]), keys); }); calcCache=null; return tot; }
 function applyAdjCore(d, keys){ d.rows=d.rows.filter(r=>!isLocked(kyOf(r.ngaySX)) && (!keys || keys.has(adjKey(r)))); d.rows.forEach(r=>state.adjustments.push({_id:uid(), ngaySX:r.ngaySX, maTP:r.maTP, maVT:r.maVT, dieuChinh:r.deXuat, lyDo:r.lyDo||'Đề xuất PM – xử lý tồn âm', nguon:'PM'})); return d.rows.length; }
 // Cột "Mua hàng chưa HĐ" theo hóa đơn: hóa đơn có dòng tách (nhập kho khác ngày hóa đơn) → dòng tách "x - Số HĐ", các dòng còn lại của hóa đơn "Số HĐ"; hóa đơn không tách: nhập kho khác ngày HĐ → "x"
-function syncChuaHD(hoaDon, ncc){ if (!hoaDon) return; const g=state.purchases.filter(r=>r.hoaDon===hoaDon && (r.ncc||'')===(ncc||'')); if (!g.length) return;
+function syncChuaHD(hoaDon, ncc, ngayMua){ if (!hoaDon) return; const g=state.purchases.filter(r=>r.hoaDon===hoaDon && (r.ncc||'')===(ncc||'') && (r.ngayMua||'')===(ngayMua||'')); if (!g.length) return;
   const df=r=>!!(r.ngayNhap && r.ngayMua && r.ngayNhap!==r.ngayMua); const anyDf=g.some(df), anySame=g.some(r=>!df(r));
   g.forEach(r=>{ r.chuaHD = (anyDf && anySame) ? (df(r)?`x - ${hoaDon}`:String(hoaDon)) : (df(r)?'x':''); }); }
 // Bỏ chuyển ngày nhập kho: xóa dòng tách → SL, thành tiền cộng trả dòng gốc; dòng chuyển cả phiếu sửa Ngày nhập kho = Ngày hóa đơn → bỏ ghi chú chuyển
@@ -2652,16 +2655,16 @@ const MV_NOTE=/(\s·\s)?Chuyển nhập kho [^·]*/g;
 function unmoveNote(r){ if (r && r.ngayNhap && r.ngayMua && r.ngayNhap===r.ngayMua && MV_NOTE.test(r.ghiChu||'')) { MV_NOTE.lastIndex=0; r.ghiChu=String(r.ghiChu).replace(MV_NOTE,'').replace(/^\s·\s/,'').trim(); } MV_NOTE.lastIndex=0; }
 // Dòng gốc của dòng tách (sau khi tải lại không còn _splitFrom → tìm dòng cùng HĐ, NCC, mã hàng chưa chuyển ngày)
 function splitSrc(r){ if (!r) return null; if (r._splitFrom) return state.purchases.find(x=>x._id===r._splitFrom)||null; if (!/Tách /.test(r.ghiChu||'') || !MV_RE.test(r.ghiChu||'')) return null;
-  const c=state.purchases.filter(x=>x!==r && x.hoaDon===r.hoaDon && (x.ncc||'')===(r.ncc||'') && x.ma===r.ma && !MV_RE.test(x.ghiChu||'')); return c.length===1 ? c[0] : null; }
+  const c=state.purchases.filter(x=>x!==r && hdKey(x)===hdKey(r) && x.ma===r.ma && !MV_RE.test(x.ghiChu||'')); return c.length===1 ? c[0] : null; }
 // ---- Bỏ chuyển ngày nhập kho (↩): phiếu chuyển nguyên → trả ngày nhập gốc; phiếu tách → gộp lại dòng gốc ----
 const MV_RE=/Chuyển nhập kho (\d{2})\/(\d{2})\/(\d{4}) → /;
 function movedRows(inKy){ const out=[]; state.purchases.forEach(r=>{ const m=MV_RE.exec(r.ghiChu||''); if (!m) return; const goc=`${m[3]}-${m[2]}-${m[1]}`; if (!r.ngayNhap || r.ngayNhap===goc || !inKy(kyOf(r.ngayNhap))) return;
     const tach=/Tách /.test(r.ghiChu||''); const src=tach?splitSrc(r):null; if (isLocked(kyOf(r.ngayNhap)) || isLocked(kyOf(goc)) || (src && isLocked(kyOf(src.ngayNhap)))) return;
     out.push({r, id:r._id, goc, tach, src, ve: src ? src.ngayNhap : goc}); }); return out.sort((a,b)=>a.r.ngayNhap.localeCompare(b.r.ngayNhap) || String(a.r.ma).localeCompare(String(b.r.ma))); }
-function applyUnmove(list){ let n=0; const gs=[]; const del=new Set(); list.forEach(x=>{ const r=state.purchases.find(z=>z._id===x.id); if (!r) return; gs.push([r.hoaDon,r.ncc]);
+function applyUnmove(list){ let n=0; const gs=[]; const del=new Set(); list.forEach(x=>{ const r=state.purchases.find(z=>z._id===x.id); if (!r) return; gs.push([r.hoaDon,r.ncc,r.ngayMua]);
     if (x.src && state.purchases.includes(x.src)) { const s=x.src; s.sl=round(num(s.sl)+num(r.sl),6); s.tt=num(s.tt)+num(r.tt); s.donGia=s.sl?s.tt/s.sl:0; del.add(r._id); }
     else { r.ngayNhap=x.goc; r.ghiChu=String(r.ghiChu||'').replace(/Tách [^–]*–\s*/,'').replace(MV_NOTE,'').replace(/^\s·\s/,'').trim(); MV_NOTE.lastIndex=0; }
-    n++; }); state.purchases=state.purchases.filter(z=>!del.has(z._id)); gs.forEach(([h,c])=>syncChuaHD(h,c)); calcCache=null; return n; }
+    n++; }); state.purchases=state.purchases.filter(z=>!del.has(z._id)); gs.forEach(([h,c,m])=>syncChuaHD(h,c,m)); calcCache=null; return n; }
 function unmoveDialog(list, after){ const all=movedRows(()=>true); if (!all.length) return toast('Không có phiếu nào đã chuyển ngày nhập kho', 3500);
   // khoảng ngày mặc định theo kỳ đang xem (tháng / năm / khoảng ngày)
   let d1, d2; if (selKy && isRange(selKy)) { const r=rangeOf(selKy); d1=r.from; d2=r.to; } else if (selKy && selKy.length===7) { d1=`${selKy}-01`; d2=`${selKy}-${String(daysInMonth(selKy)).padStart(2,'0')}`; } else { const y=(selKy||workYear()).slice(0,4); d1=`${y}-01-01`; d2=`${y}-12-31`; }
@@ -2682,8 +2685,8 @@ function unmoveDialog(list, after){ const all=movedRows(()=>true); if (!all.leng
     document.querySelectorAll('.umk').forEach(i=>i.onchange=()=>{ const ks=[...document.querySelectorAll('.umk')]; if ($('#umAll')) $('#umAll').checked=ks.every(k=>k.checked); upd(); }); upd(); };
   ['umD1','umD2','umF'].forEach(id=>$('#'+id).onchange=draw); draw();
   $('#umOk').onclick=()=>{ const ids=new Set(sel()); if (!ids.size) return; closeModal(); const n=applyUnmove(shown.filter(x=>ids.has(x.id))); changed(); if (after) after(n); else { render(); toast(`Đã bỏ chuyển kho ${n} phiếu mua`, 3500); } }; }
-function delPurchases(ids){ const S=new Set(ids); const gs=[]; state.purchases.forEach(r=>{ if (!S.has(r._id)) return; gs.push([r.hoaDon,r.ncc]); const src=splitSrc(r); if (!src || S.has(src._id)) return; src.sl=round(num(src.sl)+num(r.sl),6); src.tt=num(src.tt)+num(r.tt); src.donGia=src.sl?src.tt/src.sl:0; });
-  state.purchases=state.purchases.filter(x=>!S.has(x._id)); gs.forEach(([h,n])=>syncChuaHD(h,n)); }
+function delPurchases(ids){ const S=new Set(ids); const gs=[]; state.purchases.forEach(r=>{ if (!S.has(r._id)) return; gs.push([r.hoaDon,r.ncc,r.ngayMua]); const src=splitSrc(r); if (!src || S.has(src._id)) return; src.sl=round(num(src.sl)+num(r.sl),6); src.tt=num(src.tt)+num(r.tt); src.donGia=src.sl?src.tt/src.sl:0; });
+  state.purchases=state.purchases.filter(x=>!S.has(x._id)); gs.forEach(([h,n,m])=>syncChuaHD(h,n,m)); }
 // ---- Đề xuất chuyển ngày nhập kho (chạy TRƯỚC cân đối NVL) ----
 // NVL âm cuối tháng → kéo phiếu mua của các tháng sau về ngày bắt đầu thiếu trong tháng (hàng về trước, hóa đơn về sau).
 // Ngày hóa đơn không quá 1 tháng sau ngày nhập kho mới; âm nhiều (1 tháng chưa đủ) thì mở rộng tối đa 2 tháng. Phần còn thiếu mới cân đối NVL.
@@ -2714,7 +2717,7 @@ function applyMoveCore(rows, only){ let n=0; rows.forEach(m=>{ if (only && !only
     if (!m.tach) { r.ngayNhap=m.ngayMoi; if (!r.ngayMua) r.ngayMua=m.ngayHD; r.ghiChu = r.ghiChu ? `${r.ghiChu} · ${note}` : note; }
     else { const sl=num(r.sl), tt=num(r.tt); const tt2=Math.round(tt*m.slChuyen/sl); const nr={...r, _id:uid(), ngayNhap:m.ngayMoi, ngayMua:r.ngayMua||m.ngayHD, sl:m.slChuyen, tt:tt2, ghiChu:`Tách ${fmtQ(m.slChuyen)}/${fmtQ(sl)} – ${note}`, _splitFrom:r._id};
       r.sl=round(sl-m.slChuyen,6); r.tt=tt-tt2; state.purchases.splice(state.purchases.indexOf(r), 0, nr); }
-    syncChuaHD(r.hoaDon, r.ncc); n++; }); return n; }
+    syncChuaHD(r.hoaDon, r.ncc, r.ngayMua); n++; }); return n; }
 // Áp dụng lần lượt từng tháng (tháng trước chuyển xong mới tính đề xuất tháng sau); only = tập id phiếu được chọn (không truyền = tất cả)
 function applyMoveMonths(ks, only){ let tot=0; ks.slice().sort().forEach(k=>{ if (isLocked(k)) return; calcCache=null; const c=calc(); tot+=applyMoveCore(buildMoveProposal(c.periods[k]).rows, only); }); calcCache=null; return tot; }
 function moveDialog(after){ const pm=pendingMoveMonths(); if (!pm.length) { toast('Không có phiếu mua nào cần chuyển ngày nhập kho', 3500); return; }
@@ -3180,7 +3183,7 @@ const NVK_HDR=[['','FILE MẪU CHỨNG TỪ NGHIỆP VỤ KHÁC ĐỂ NHẬP VÀ
 function buildHDChuyen(){
   const items=itemMap(); const inKy=r=>r.ngayMua && selKyHas(kyOf(r.ngayMua));
   const yymmdd=d=>d.slice(2,4)+d.slice(5,7)+d.slice(8,10);
-  const g={}; state.purchases.forEach(r=>{ if (!r.hoaDon) return; const k=r.hoaDon+'|'+(r.ncc||''); (g[k]=g[k]||[]).push(r); });
+  const g={}; state.purchases.forEach(r=>{ if (!r.hoaDon) return; const k=hdKey(r); (g[k]=g[k]||[]).push(r); });
   // Kèm / không kèm HĐ theo cột "Mua hàng chưa HĐ": "x - Số HĐ" (hoặc "x") = chuyển về trước → Không kèm hóa đơn; chỉ "Số HĐ" → Nhận kèm hóa đơn; trống → so ngày nhập kho với ngày HĐ
   const khong=r=>{ const c=String(r.chuaHD||'').trim(); return c ? /^x/i.test(c) : !!(r.ngayNhap && r.ngayMua && r.ngayNhap!==r.ngayMua); };
   const hds=Object.values(g).filter(rs=>rs.some(khong) && rs.some(inKy))

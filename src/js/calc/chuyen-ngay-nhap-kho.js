@@ -1,5 +1,5 @@
 // Cột "Mua hàng chưa HĐ" theo hóa đơn: hóa đơn có dòng tách (nhập kho khác ngày hóa đơn) → dòng tách "x - Số HĐ", các dòng còn lại của hóa đơn "Số HĐ"; hóa đơn không tách: nhập kho khác ngày HĐ → "x"
-function syncChuaHD(hoaDon, ncc){ if (!hoaDon) return; const g=state.purchases.filter(r=>r.hoaDon===hoaDon && (r.ncc||'')===(ncc||'')); if (!g.length) return;
+function syncChuaHD(hoaDon, ncc, ngayMua){ if (!hoaDon) return; const g=state.purchases.filter(r=>r.hoaDon===hoaDon && (r.ncc||'')===(ncc||'') && (r.ngayMua||'')===(ngayMua||'')); if (!g.length) return;
   const df=r=>!!(r.ngayNhap && r.ngayMua && r.ngayNhap!==r.ngayMua); const anyDf=g.some(df), anySame=g.some(r=>!df(r));
   g.forEach(r=>{ r.chuaHD = (anyDf && anySame) ? (df(r)?`x - ${hoaDon}`:String(hoaDon)) : (df(r)?'x':''); }); }
 // Bỏ chuyển ngày nhập kho: xóa dòng tách → SL, thành tiền cộng trả dòng gốc; dòng chuyển cả phiếu sửa Ngày nhập kho = Ngày hóa đơn → bỏ ghi chú chuyển
@@ -7,16 +7,16 @@ const MV_NOTE=/(\s·\s)?Chuyển nhập kho [^·]*/g;
 function unmoveNote(r){ if (r && r.ngayNhap && r.ngayMua && r.ngayNhap===r.ngayMua && MV_NOTE.test(r.ghiChu||'')) { MV_NOTE.lastIndex=0; r.ghiChu=String(r.ghiChu).replace(MV_NOTE,'').replace(/^\s·\s/,'').trim(); } MV_NOTE.lastIndex=0; }
 // Dòng gốc của dòng tách (sau khi tải lại không còn _splitFrom → tìm dòng cùng HĐ, NCC, mã hàng chưa chuyển ngày)
 function splitSrc(r){ if (!r) return null; if (r._splitFrom) return state.purchases.find(x=>x._id===r._splitFrom)||null; if (!/Tách /.test(r.ghiChu||'') || !MV_RE.test(r.ghiChu||'')) return null;
-  const c=state.purchases.filter(x=>x!==r && x.hoaDon===r.hoaDon && (x.ncc||'')===(r.ncc||'') && x.ma===r.ma && !MV_RE.test(x.ghiChu||'')); return c.length===1 ? c[0] : null; }
+  const c=state.purchases.filter(x=>x!==r && hdKey(x)===hdKey(r) && x.ma===r.ma && !MV_RE.test(x.ghiChu||'')); return c.length===1 ? c[0] : null; }
 // ---- Bỏ chuyển ngày nhập kho (↩): phiếu chuyển nguyên → trả ngày nhập gốc; phiếu tách → gộp lại dòng gốc ----
 const MV_RE=/Chuyển nhập kho (\d{2})\/(\d{2})\/(\d{4}) → /;
 function movedRows(inKy){ const out=[]; state.purchases.forEach(r=>{ const m=MV_RE.exec(r.ghiChu||''); if (!m) return; const goc=`${m[3]}-${m[2]}-${m[1]}`; if (!r.ngayNhap || r.ngayNhap===goc || !inKy(kyOf(r.ngayNhap))) return;
     const tach=/Tách /.test(r.ghiChu||''); const src=tach?splitSrc(r):null; if (isLocked(kyOf(r.ngayNhap)) || isLocked(kyOf(goc)) || (src && isLocked(kyOf(src.ngayNhap)))) return;
     out.push({r, id:r._id, goc, tach, src, ve: src ? src.ngayNhap : goc}); }); return out.sort((a,b)=>a.r.ngayNhap.localeCompare(b.r.ngayNhap) || String(a.r.ma).localeCompare(String(b.r.ma))); }
-function applyUnmove(list){ let n=0; const gs=[]; const del=new Set(); list.forEach(x=>{ const r=state.purchases.find(z=>z._id===x.id); if (!r) return; gs.push([r.hoaDon,r.ncc]);
+function applyUnmove(list){ let n=0; const gs=[]; const del=new Set(); list.forEach(x=>{ const r=state.purchases.find(z=>z._id===x.id); if (!r) return; gs.push([r.hoaDon,r.ncc,r.ngayMua]);
     if (x.src && state.purchases.includes(x.src)) { const s=x.src; s.sl=round(num(s.sl)+num(r.sl),6); s.tt=num(s.tt)+num(r.tt); s.donGia=s.sl?s.tt/s.sl:0; del.add(r._id); }
     else { r.ngayNhap=x.goc; r.ghiChu=String(r.ghiChu||'').replace(/Tách [^–]*–\s*/,'').replace(MV_NOTE,'').replace(/^\s·\s/,'').trim(); MV_NOTE.lastIndex=0; }
-    n++; }); state.purchases=state.purchases.filter(z=>!del.has(z._id)); gs.forEach(([h,c])=>syncChuaHD(h,c)); calcCache=null; return n; }
+    n++; }); state.purchases=state.purchases.filter(z=>!del.has(z._id)); gs.forEach(([h,c,m])=>syncChuaHD(h,c,m)); calcCache=null; return n; }
 function unmoveDialog(list, after){ const all=movedRows(()=>true); if (!all.length) return toast('Không có phiếu nào đã chuyển ngày nhập kho', 3500);
   // khoảng ngày mặc định theo kỳ đang xem (tháng / năm / khoảng ngày)
   let d1, d2; if (selKy && isRange(selKy)) { const r=rangeOf(selKy); d1=r.from; d2=r.to; } else if (selKy && selKy.length===7) { d1=`${selKy}-01`; d2=`${selKy}-${String(daysInMonth(selKy)).padStart(2,'0')}`; } else { const y=(selKy||workYear()).slice(0,4); d1=`${y}-01-01`; d2=`${y}-12-31`; }
@@ -37,8 +37,8 @@ function unmoveDialog(list, after){ const all=movedRows(()=>true); if (!all.leng
     document.querySelectorAll('.umk').forEach(i=>i.onchange=()=>{ const ks=[...document.querySelectorAll('.umk')]; if ($('#umAll')) $('#umAll').checked=ks.every(k=>k.checked); upd(); }); upd(); };
   ['umD1','umD2','umF'].forEach(id=>$('#'+id).onchange=draw); draw();
   $('#umOk').onclick=()=>{ const ids=new Set(sel()); if (!ids.size) return; closeModal(); const n=applyUnmove(shown.filter(x=>ids.has(x.id))); changed(); if (after) after(n); else { render(); toast(`Đã bỏ chuyển kho ${n} phiếu mua`, 3500); } }; }
-function delPurchases(ids){ const S=new Set(ids); const gs=[]; state.purchases.forEach(r=>{ if (!S.has(r._id)) return; gs.push([r.hoaDon,r.ncc]); const src=splitSrc(r); if (!src || S.has(src._id)) return; src.sl=round(num(src.sl)+num(r.sl),6); src.tt=num(src.tt)+num(r.tt); src.donGia=src.sl?src.tt/src.sl:0; });
-  state.purchases=state.purchases.filter(x=>!S.has(x._id)); gs.forEach(([h,n])=>syncChuaHD(h,n)); }
+function delPurchases(ids){ const S=new Set(ids); const gs=[]; state.purchases.forEach(r=>{ if (!S.has(r._id)) return; gs.push([r.hoaDon,r.ncc,r.ngayMua]); const src=splitSrc(r); if (!src || S.has(src._id)) return; src.sl=round(num(src.sl)+num(r.sl),6); src.tt=num(src.tt)+num(r.tt); src.donGia=src.sl?src.tt/src.sl:0; });
+  state.purchases=state.purchases.filter(x=>!S.has(x._id)); gs.forEach(([h,n,m])=>syncChuaHD(h,n,m)); }
 // ---- Đề xuất chuyển ngày nhập kho (chạy TRƯỚC cân đối NVL) ----
 // NVL âm cuối tháng → kéo phiếu mua của các tháng sau về ngày bắt đầu thiếu trong tháng (hàng về trước, hóa đơn về sau).
 // Ngày hóa đơn không quá 1 tháng sau ngày nhập kho mới; âm nhiều (1 tháng chưa đủ) thì mở rộng tối đa 2 tháng. Phần còn thiếu mới cân đối NVL.
@@ -69,7 +69,7 @@ function applyMoveCore(rows, only){ let n=0; rows.forEach(m=>{ if (only && !only
     if (!m.tach) { r.ngayNhap=m.ngayMoi; if (!r.ngayMua) r.ngayMua=m.ngayHD; r.ghiChu = r.ghiChu ? `${r.ghiChu} · ${note}` : note; }
     else { const sl=num(r.sl), tt=num(r.tt); const tt2=Math.round(tt*m.slChuyen/sl); const nr={...r, _id:uid(), ngayNhap:m.ngayMoi, ngayMua:r.ngayMua||m.ngayHD, sl:m.slChuyen, tt:tt2, ghiChu:`Tách ${fmtQ(m.slChuyen)}/${fmtQ(sl)} – ${note}`, _splitFrom:r._id};
       r.sl=round(sl-m.slChuyen,6); r.tt=tt-tt2; state.purchases.splice(state.purchases.indexOf(r), 0, nr); }
-    syncChuaHD(r.hoaDon, r.ncc); n++; }); return n; }
+    syncChuaHD(r.hoaDon, r.ncc, r.ngayMua); n++; }); return n; }
 // Áp dụng lần lượt từng tháng (tháng trước chuyển xong mới tính đề xuất tháng sau); only = tập id phiếu được chọn (không truyền = tất cả)
 function applyMoveMonths(ks, only){ let tot=0; ks.slice().sort().forEach(k=>{ if (isLocked(k)) return; calcCache=null; const c=calc(); tot+=applyMoveCore(buildMoveProposal(c.periods[k]).rows, only); }); calcCache=null; return tot; }
 function moveDialog(after){ const pm=pendingMoveMonths(); if (!pm.length) { toast('Không có phiếu mua nào cần chuyển ngày nhập kho', 3500); return; }
