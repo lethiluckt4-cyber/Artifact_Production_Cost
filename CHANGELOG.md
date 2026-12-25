@@ -6,6 +6,33 @@ Mới nhất ở trên cùng. Chi tiết từng lần sửa: `git log` (mỗi co
 
 ---
 
+## TÓM TẮT NHANH – cập nhật 21/12 → 25/12/2026 (bản mới nhất: 1798210406-bbb1)
+
+Chi tiết từng mục, tệp đã sửa: xem các phiên bản bên dưới.
+
+**Mua hàng**
+1. Một hóa đơn = Số HĐ + Nhà cung cấp + **Ngày HĐ** (sửa lỗi 2 hóa đơn trùng số bị gộp).
+2. Cột *Mua hàng chưa HĐ*: dòng chuyển ngày nhập kho ghi `x - Số HĐ`, dòng khác của hóa đơn đó ghi `Số HĐ`.
+
+**File tải kế toán (ASP)**
+
+3. Số chứng từ tối đa **20 ký tự**: `NK260302-00000044`, `NK260302-00000044-1`, `NVK260302-00000044`. Báo đỏ khi quá dài hoặc trùng.
+4. File hóa đơn chuyển ngày lọc theo **tháng nhập kho trước**, mỗi hóa đơn ra **trọn bộ**: phần nhập trước, phần còn lại, NVK.
+
+**Xuất Excel (mọi nút xuất)**
+
+5. Chữ 10,5; dòng cao 20; tiêu đề canh giữa; dòng tổng đậm; dòng xen kẽ `F7F9FC`, kẻ khung `D0D7E2`; cột tự canh rộng.
+6. Số lượng tối đa 2 số lẻ, thành tiền số nguyên; định mức, tỷ lệ tối đa 4 số lẻ.
+
+**Nhập liệu**
+
+7. Ô vàng chỉ hiện khi bấm **Sửa / Tách / Thêm**, bỏ nhấp đúp. Đưa chuột vào ô để xem đủ chữ.
+8. Sửa lỗi: bấm Sửa rồi Lưu có thể ghi đè số đã làm tròn.
+
+**Khi cập nhật app:** cấu trúc cột dữ liệu không đổi. Có 2 bước chuyển đổi chạy 1 lần khi mở: `settings.chuaHDV3`, `chuaHDV4` (`core/luu-tru.js`), ghi lại cột *Mua hàng chưa HĐ*.
+
+---
+
 ## Phiên bản 1798210406-bbb1 – 25/12/2026
 
 | Thay đổi | Sửa ở | Lưu ý khi làm app |
