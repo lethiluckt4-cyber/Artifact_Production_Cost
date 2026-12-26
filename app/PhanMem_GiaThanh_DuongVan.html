@@ -2109,7 +2109,7 @@ function itemUsage(ma){ if(!ma) return []; const u=[]; const has=(arr,f)=>arr.so
 // 26/12/2026 (theo PM Thảo Vy) – tách hóa đơn: đơn giá trên hóa đơn là gốc → thành tiền phần tách = SL tách × đơn giá; phần còn lại = tổng hóa đơn − phần tách
 function splitTT(R, q){ const dg=num(R.donGia), T=num(R.tt), sl=num(R.sl); const tt=Math.round(q*dg); return dg>0 && tt<=T ? tt : (sl ? Math.round(T*q/sl) : 0); }
 function splitPurchase(id){ const src=state.purchases.find(x=>x._id===id); if(!src) return; if (isLocked(kyOf(src.ngayNhap))) return toast('Kỳ đã khóa – không tách được');
-  const n={...src, _id:uid(), _new:true, _splitFrom:src._id, ngayNhap:'', sl:'', tt:'', thueGTGT:'', ngayMua:src.ngayMua||src.ngayNhap, ghiChu:`Tách từ dòng nhập kho ${fmtD(src.ngayNhap)}`};
+  const n={...src, _id:uid(), _new:true, _splitFrom:src._id, ngayNhap:'', sl:'', tt:'', thueGTGT:'', ngayMua:src.ngayMua||src.ngayNhap, ghiChu:''}; /* 26/12/2026 theo PM Thảo Vy: không tự ghi chú khi tách – dòng tách nhận biết bằng dấu tách + ngày nhập kho gốc */
   state.purchases.splice(state.purchases.indexOf(src)+1, 0, n); editRow=n._id; render();
   const f=$(`td.ed[data-id="${n._id}"][data-k="ngayNhap"]`); if (f) f.focus();
   toast(`Nhập Ngày nhập kho và Số lượng của đợt hàng về sau – Thành tiền tự tính, dòng gốc tự trừ ngay khi gõ (tô xanh), bấm Lưu để ghi.`, 4000); }
