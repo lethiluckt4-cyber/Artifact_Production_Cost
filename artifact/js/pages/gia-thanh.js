@@ -29,10 +29,12 @@ function tongHop154(y){ const c=calc(); const ks=Array.from({length:12},(_,i)=>`
   return R.map(([t,f,agg])=>{ const v=ks.map(f); const has=ks.filter(k=>g(k)); const tot = agg==='first' ? (has.length?f(has[0]):0) : agg==='last' ? (has.length?f(has[has.length-1]):0) : agg==='avgTP' ? (()=>{ const rr=(c.rcvAll||[]).filter(r=>r.fin && String(r.d).startsWith(y)); const q=sum(rr,r=>r.sl); return q?sum(rr,r=>r.tt)/q:0; })() : agg==='avg' ? (()=>{ const q=sum(has,k=>g(k).qdNK); return q?sum(has,k=>g(k).c154NK)/q:0; })() : sum(v,x=>x); return {t, v, tot, d: agg==='avg'?0:0}; }); }
 function vGiaThanh(m){
   const p=P(); if(!p) return noData(m);
-  const tab = ['xl','tp'].includes(m.dataset.tab) ? m.dataset.tab : 'xl'; m.dataset.tab=tab; const cdf = m.dataset.cd||''; const items=itemMap();
+  const tab = ['xl','tp'].includes(m.dataset.tab) ? m.dataset.tab : 'tp'; m.dataset.tab=tab; const cdf = m.dataset.cd||''; const items=itemMap();
   const gt={}; const gb = {}; p.sales.forEach(s=>{ const x=gb[s.ma]||(gb[s.ma]={sl:0,ds:0}); x.sl+=s.sl; x.ds+=s.ds; });
   let body='';
   if (tab==='tp') body = tpSummaryTable(p, 'gt_tp');
+  else if (tab==='xl' && !(selKy && !isRange(selKy) && selKy.length===7)) { gt.xlRows=[]; body = `<div class="note">Tab <b>Chi tiết</b> xem theo <b>từng tháng</b> – chọn tháng ở ô "Xem" phía trên. Chi tiết cả năm có hàng chục nghìn dòng, hiện trên màn hình sẽ làm treo trình duyệt; cần số cả năm thì bấm <b>Xuất Excel</b> (sheet ChiTiet).</div>`; }
+  else if (tab==='xl' && !cdf && !search && (gt.n=chiTietRows(p, true).length) > XL_MAX) { gt.xlRows=[]; body = `<div class="note">Tháng ${fmtKy(selKy)} có <b>${fmtQ(gt.n)}</b> dòng chi tiết – quá nhiều để hiện cùng lúc. Chọn <b>Khâu</b> hoặc gõ <b>tìm kiếm</b> (mã lệnh, mã thành phẩm, mã NVL…) để thu hẹp, hoặc bấm <b>Xuất Excel</b>.</div>`; }
   else if (tab==='xl') { const rows=chiTietRows(p, true).filter(r=>(!cdf || r['Khâu']===cdf) && (!search || matchQ(search, searchText([r['Lệnh SX'], r['Mã thành phẩm'], r['Tên thành phẩm'], r['Mã NVL / VT'], r['Tên NVL / VT'], r['Ngày xuất NVL']])))); const keys=rows.length?Object.keys(rows[0]):[];
     const DATEK=new Set(['Ngày xuất NVL','Ngày nhập kho']); const TXTK=new Set(['Lệnh SX','Loại lệnh','Mã thành phẩm','Tên thành phẩm','Khâu','Dòng SP','ĐVT TP','Mã NVL / VT','Tên NVL / VT','Nhóm','ĐVT','Loại','Dở dang']); const MONEY=new Set(['621 Thành tiền','Gia công HKD phân bổ','622 phân bổ','627 phân bổ','154 Giá thành','Giá thành/đv lệnh']);
     const cols = keys.map(k=>({t:k, n:!TXTK.has(k)&&!DATEK.has(k), f:r=>r[k], fmt:v=> (v===''||v==null) ? '' : DATEK.has(k) ? fmtD(v) : TXTK.has(k) ? v : (k==='Tỷ trọng 621 trong lệnh'||k==='Hao hụt') ? fmtP(v) : MONEY.has(k) ? fmtN(v) : fmtQ(v), sum:['621 Thành tiền','Gia công HKD phân bổ','622 phân bổ','627 phân bổ','154 Giá thành'].includes(k)}));
@@ -82,6 +84,7 @@ function orderDetail(o){
   $('#mclose').onclick=()=>{ closeModal(); render(); };
 }
 
+const XL_MAX = 6000; // số dòng tối đa hiện cùng lúc ở tab Chi tiết (nhiều hơn → trình duyệt treo)
 // ---- 🗑 Xóa dữ liệu tính giá thành: chuyển kho / cân đối NVL / lệnh sản xuất – tháng chọn hoặc từ tháng đó đến tháng 12 (bỏ qua tháng đã khóa) ----
 const kyLenh = o => kyOf(o.ngayXuatNVL || o.ngaySX);
 function delCalcInfo(ky, sau){ const inK=k=>!!k && (sau ? (k>=ky && k.slice(0,4)===ky.slice(0,4)) : k===ky) && !isLocked(k);
