@@ -220,7 +220,7 @@ Mỗi dòng xuất NVL và mỗi dòng bán có tồn tại thời điểm đó:
 |---|---|---|---|
 | 1 | Tồn cuối < 0 (mọi loại hàng) | `Âm kho - xử lý ngay` | Rủi ro cao |
 | 2 | NVL / vật tư **không có trong** Định mức, NVL thay thế (gốc hoặc thay thế) và Xuất dùng chung | `Chưa xây dựng định mức` | Rủi ro cao |
-| 2b | Tồn cuối = 0 **và** trong tháng có dòng Cân đối NVL của mã đó (chốt 26/12/2026) | `Tồn = 0 do cân đối NVL (giảm / tăng <SL>) - kiểm tra lại` | Cảnh báo |
+| 2b | Tồn cuối = 0 **và** trong tháng có dòng Cân đối NVL của mã đó (chốt 26/12/2026) | `Tồn = 0 do cân đối NVL (giảm / tăng <SL>) - kiểm tra lại` | Rủi ro cao |
 | 3a | Tồn > 0, có mốc max, số ngày còn dùng > max (hoặc không có phát sinh) | Sản phẩm: `Tồn trên <max> - rủi ro tồn lâu (lưu ý hạn dùng)` · NVL: `Tồn sử dụng trên <max> - không mua thêm (NVL quá dư)` | Rủi ro cao |
 | 3b | Số ngày còn dùng > max/2 | Sản phẩm: `Tồn trên <max/2> - ưu tiên bán / dùng trước` · NVL: `Tồn sử dụng trên <max/2> - SX thêm TP (hạn chế mua)` | Cảnh báo |
 | 4 | Có mốc min, số ngày còn dùng < min; hoặc tồn = 0 mà có tiêu dùng | Sản phẩm: `Tồn thấp - cần sản xuất` · NVL: `Tồn thấp - cần mua` | Cảnh báo |

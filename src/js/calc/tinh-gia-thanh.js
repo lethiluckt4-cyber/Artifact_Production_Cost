@@ -167,7 +167,7 @@ function calc(){
       // Trạng thái rủi ro: 1 trạng thái / mã, ưu tiên mức nặng nhất (theo thiết lập ở Cảnh báo & kiểm tra → Ngưỡng cảnh báo)
       if (cs<-1e-9) { stt='Âm kho - xử lý ngay'; risk='RỦI RO CAO'; }
       else if (!prod && !nvlUsed.has(ma)) { stt='Chưa xây dựng định mức'; risk='RỦI RO CAO'; }
-      else if (Math.abs(cs)<0.005 && dcNVL[ma]) { const q=round(dcNVL[ma].sl,2); stt=`Tồn = 0 do cân đối NVL (${q<0?'giảm':'tăng'} ${fmtQ(Math.abs(q))}) - kiểm tra lại`; risk='CẢNH BÁO'; } // tồn về 0 không phải tự nhiên mà do điều chỉnh tiêu hao
+      else if (Math.abs(cs)<0.005 && dcNVL[ma]) { const q=round(dcNVL[ma].sl,2); stt=`Tồn = 0 do cân đối NVL (${q<0?'giảm':'tăng'} ${fmtQ(Math.abs(q))}) - kiểm tra lại`; risk='RỦI RO CAO'; } // tồn về 0 không phải tự nhiên mà do điều chỉnh tiêu hao
       else if (cs>1e-9 && ng.max && (days==null || days>ng.max/2)) { const dd = days==null ? Infinity : days; const hi = dd>ng.max; // vượt mốc rủi ro = Rủi ro cao; vượt một nửa = Cảnh báo
         const lim = hi ? ngayLbl(ng.max) : ngayLbl(ng.max/2);
         stt = prod ? (hi ? `Tồn trên ${lim} - rủi ro tồn lâu (lưu ý hạn dùng)` : `Tồn trên ${lim} - ưu tiên bán / dùng trước`) : (hi ? `Tồn sử dụng trên ${lim} - không mua thêm (NVL quá dư)` : `Tồn sử dụng trên ${lim} - SX thêm TP (hạn chế mua)`);

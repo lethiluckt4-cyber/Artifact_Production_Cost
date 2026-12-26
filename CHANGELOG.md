@@ -6,7 +6,7 @@ Mới nhất ở trên cùng. Chi tiết từng lần sửa: `git log` (mỗi co
 
 ---
 
-## TÓM TẮT NHANH – cập nhật 21/12 → 26/12/2026 (bản mới nhất: 1798246950-57fb)
+## TÓM TẮT NHANH – cập nhật 21/12 → 26/12/2026 (bản mới nhất: 1798247164-e872)
 
 Chi tiết từng mục, tệp đã sửa: xem các phiên bản bên dưới.
 
@@ -36,11 +36,17 @@ Chi tiết từng mục, tệp đã sửa: xem các phiên bản bên dưới.
 **Định mức & cảnh báo tồn kho (26/12)**
 
 10. Định mức: thêm cột **Tỷ trọng NVL** (theo giá trị), NVL xếp từ tỷ trọng cao xuống thấp trong từng thành phẩm.
-11. NXT, Cảnh báo: báo mã **tồn = 0 do cân đối NVL**.
+11. NXT, Cảnh báo: báo mã **tồn = 0 do cân đối NVL**, phân loại **Rủi ro cao**.
 
 **Khi cập nhật app:** cấu trúc cột dữ liệu không đổi. Có 2 bước chuyển đổi chạy 1 lần khi mở: `settings.chuaHDV3`, `chuaHDV4` (`core/luu-tru.js`), ghi lại cột *Mua hàng chưa HĐ*.
 
 ---
+
+## Phiên bản 1798247164-e872 – 26/12/2026
+
+| Thay đổi | Sửa ở | Lưu ý khi làm app |
+|---|---|---|
+| Trạng thái `Tồn = 0 do cân đối NVL …` chuyển từ Cảnh báo sang **Rủi ro cao**. | `calc/tinh-gia-thanh.js` | Điều kiện và thứ tự xét giữ nguyên như bản 1798246950-57fb. |
 
 ## Phiên bản 1798246950-57fb – 26/12/2026
 
