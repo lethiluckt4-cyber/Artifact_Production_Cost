@@ -106,6 +106,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .tsm .mv:hover:not(:disabled){background:#f1f4f9}.tsm .mv:disabled{opacity:.35;cursor:default}.tsm .mv svg{width:16px;height:16px}
 .tsm .tsf{display:flex;align-items:center;gap:8px;margin-top:12px}.tsm .tsf .sp{flex:1}
 .tsm .tsf .btn{padding:6px 12px}
+.xtms{position:fixed;z-index:60;width:min(560px,90vw);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(15,23,42,.18)}
+.xtms .h,.xtms [data-ma]{display:grid;grid-template-columns:140px 1fr 48px;gap:8px;padding:6px 10px}.xtms .h{position:sticky;top:0;background:#f3f5f9;font-weight:600;font-size:var(--fs-s)}
+.xtms [data-ma]{cursor:pointer}.xtms [data-ma]:hover{background:#f8fafc}.xtms [data-ma].on{background:#eef2ff}
 .modal .in.afm{max-width:760px}
 .malink{color:#1d4ed8;text-decoration:underline;text-underline-offset:2px;font-weight:500}.malink:hover{color:#1e40af}
 .thekho tr.sub td{background:#f8fafc;font-style:italic}
@@ -2444,7 +2447,7 @@ function vHuongDan(m){
   <li><b>BQ/ngày</b> = số lượng phát sinh ÷ số ngày làm việc (Thứ 2 – Thứ 7) từ đầu tháng đến ngày phát sinh cuối.</li>
   <li><b>Nút Kiểm tra đề xuất</b> (chỉ xem, không đổi số liệu): chọn tháng để biết NVL còn nhiều mà vì sao chưa sản xuất thêm. Tab 2 chọn thành phẩm, gõ <i>Thử thêm số thùng</i> để biết thiếu NVL nào, thiếu bao nhiêu. Xét theo tồn NVL cuối tháng (quy từ định mức qua các công đoạn) và công suất điện + gas của tháng; chưa tính bán thành phẩm còn tồn.</li></ul></div>
   <div class="box"><h3>Xuất thêm NVL vào lệnh SX</h3><ul class="small" style="margin:4px 0 0 18px;line-height:1.8">
-  <li>Ở <b>Xuất dùng chung → tab Xuất thêm NVL vào lệnh SX</b>, dùng khi thực tế xuất nhiều hơn định mức. Chọn mã NVL, khoảng ngày của lệnh, tổng số lượng; phần mềm chia vào các lệnh theo tỷ lệ NVL đang xuất.</li>
+  <li>Ở <b>Xuất dùng chung → tab Xuất thêm NVL vào lệnh SX</b>, dùng khi thực tế xuất nhiều hơn định mức. Bấm vào ô Mã NVL để chọn trong danh sách (hoặc gõ mã / tên để lọc), chọn khoảng ngày của lệnh, tổng số lượng; phần mềm chia vào các lệnh theo tỷ lệ NVL đang xuất.</li>
   <li><b>Giới hạn</b>: mỗi lệnh được thêm tối đa 10% lượng theo định mức, cộng tất cả các phiếu (đổi mức ở Thiết lập & sao lưu), và không làm NVL âm ở bất kỳ ngày nào về sau. Số vượt thì chỉ lưu phần xuất được.</li>
   <li>Lưu phiếu thì số lượng vào <b>Cân đối NVL</b> (số dương): tăng 621, tăng giá thành của lệnh, giảm tồn NVL. Định mức không đổi. Sửa / xóa ngay trong tab này.</li>
   <li><b>Đề xuất lại từ đầu</b> hoặc <b>Xóa dữ liệu → Cân đối NVL</b> của tháng thì phiếu xuất thêm của tháng đó cũng bị xóa.</li></ul></div>
@@ -2883,6 +2886,20 @@ function planApplyDialog(){
   modal(`<h3>Tạo / cập nhật Lệnh sản xuất từ đề xuất – ${fmtKy(selKy)}</h3><div class="small">Tạo <b>${nNew}</b> lệnh mới (dòng CHƯA CÓ LỆNH), sửa số lượng <b>${nUpd}</b> lệnh (LỆCH LỆNH). Ngày đã có sản xuất thực tế giữ nguyên. Sau khi tạo vẫn sửa tay được ở Lệnh sản xuất.</div>${stale.length?`<div class="bar" style="margin-top:8px"><label><input type="checkbox" id="plDel" checked> Xóa ${stale.length} lệnh không còn trong đề xuất (ngày chưa khóa)</label></div>`:''}<div style="text-align:right;margin-top:12px"><button class="btn" id="mc">Hủy</button> <button class="btn p" id="mo">Thực hiện & tính lại</button></div>`);
   $('#mc').onclick=closeModal; $('#mo').onclick=()=>{ const del=$('#plDel')?$('#plDel').checked:false; closeModal(); const r=applyPlanCore(pl, monthSel||(isRange(selKy)?'':y), del); changed(); toast(`Đã tạo ${r.nNew}, cập nhật ${r.nUpd}, xóa ${r.nDel} lệnh – đang tính lại…`); runCalcFor(); };
 }
+// ---------- Ô chọn NVL dùng chung: bấm vào hiện danh sách Mã / Tên / ĐVT, gõ để lọc (không dấu), ↑ ↓ Enter hoặc bấm chuột để chọn, Esc đóng ----------
+// o = ô nhập, L = [{ma,ten,dvt}], cur = mã đang chọn, chon(ma) = gọi khi chọn xong (nơi gọi tự vẽ lại)
+function oChonNVL(o, L, cur, chon){
+  const box=document.createElement('div'); box.className='xtms'; box.style.display='none'; o.after(box); let hits=[], hi=-1; const dong=()=>{ box.style.display='none'; };
+  const mark=()=>box.querySelectorAll('[data-ma]').forEach((d,i)=>{ d.classList.toggle('on', i===hi); if (i===hi) d.scrollIntoView({block:'nearest'}); });
+  const lay=ma=>{ o.value=ma; dong(); chon(ma); };
+  const hien=all=>{ const v=all?'':normQ(o.value.trim()); const sc=n=>{ const a=normQ(n.ma), b=normQ(n.ten); return a.startsWith(v)?0 : b.startsWith(v)?1 : a.includes(v)?2 : 3; };
+    hits = v ? L.filter(n=>normQ(n.ma+' '+n.ten).includes(v)).sort((x,y)=>sc(x)-sc(y)||x.ma.localeCompare(y.ma)) : L; hi = hits.length ? Math.max(0, hits.findIndex(n=>n.ma===cur)) : -1;
+    box.innerHTML = hits.length ? '<div class="h"><span>Mã NVL</span><span>Tên NVL</span><span>ĐVT</span></div>'+hits.map(n=>`<div data-ma="${esc(n.ma)}"><b>${esc(n.ma)}</b><span>${esc(n.ten)}</span><span class="mut">${esc(n.dvt)}</span></div>`).join('') : '<div class="mut" style="padding:8px 10px">Không có NVL nào khớp</div>';
+    const r=o.getBoundingClientRect(); box.style.left=r.left+'px'; box.style.top=(r.bottom+3)+'px'; box.style.maxHeight=Math.max(140, Math.min(320, window.innerHeight-r.bottom-14))+'px'; box.style.display='block'; mark();
+    box.querySelectorAll('[data-ma]').forEach(d=>d.onclick=()=>lay(d.dataset.ma)); };
+  box.onmousedown=e=>e.preventDefault(); o.addEventListener('focus', ()=>{ o.select(); hien(true); }); o.addEventListener('click', ()=>{ if (box.style.display==='none') hien(true); }); o.addEventListener('input', ()=>hien(false)); o.addEventListener('blur', dong);
+  o.addEventListener('keydown', e=>{ const mo=box.style.display!=='none'; if (e.key==='ArrowDown'||e.key==='ArrowUp') { e.preventDefault(); if (!mo) return hien(true); hi=Math.max(0, Math.min(hits.length-1, hi+(e.key==='ArrowDown'?1:-1))); mark(); } else if (e.key==='Enter' && mo) { e.preventDefault(); if (hits[hi]) lay(hits[hi].ma); } else if (e.key==='Escape' && mo) { e.stopPropagation(); dong(); } });
+}
 // ---------- Xuất dùng chung → tab "Xuất thêm NVL vào lệnh SX" (cân đối số dương, không đổi định mức) ----------
 // Mỗi phiếu XTyyyy-mm.dd-nn = các dòng Cân đối NVL số dương có trường xt (số phiếu), ngayXT (ngày đưa ra đề xuất), chia vào các lệnh SX trong khoảng ngày có dùng NVL đó,
 // theo tỷ lệ lượng NVL lệnh đang xuất. Giới hạn: mỗi lệnh tối đa x% (cộng mọi phiếu) lượng theo định mức (settings.xtMaxPct, mặc định 10%) và không làm NVL âm ở bất kỳ ngày nào về sau.
@@ -2933,7 +2950,7 @@ function xuatThemDialog(edit){
   const draw=()=>{ const pl=xtPlan(f, old), dv=(it[f.maVT]||{}).dvt||'', tps=f.maVT?xtTPs(f.maVT):[]; const mx=pl.err?0:xtPlan({...f, sl:pl.sumLim||0.001}, old).done;
     modal(`<div class="tsh"><h3>Xuất thêm NVL vào lệnh sản xuất${edit?' – sửa '+esc(edit):''}</h3><button class="tsx" id="xtX" title="Đóng" aria-label="Đóng">${icon('x')}</button></div>
     <div style="display:grid;grid-template-columns:150px 1fr;gap:8px 12px;align-items:center">
-      <label for="xtM">Mã NVL</label><div style="display:flex;gap:10px;align-items:center"><input type="text" id="xtM" list="xtML" autocomplete="off" style="width:170px" placeholder="Gõ mã / tên" value="${esc(f.go)}"><datalist id="xtML">${L.map(n=>`<option value="${esc(n.ma)}">${esc(n.ten)}</option>`).join('')}</datalist><span>${f.maVT?esc((it[f.maVT]||{}).ten||''):(f.go?'<span style="color:var(--bad)">Chọn một mã trong danh sách</span>':'')}</span></div>
+      <label for="xtM">Mã NVL</label><div style="display:flex;gap:10px;align-items:center"><input type="text" id="xtM" autocomplete="off" style="width:170px" placeholder="Gõ mã / tên…" value="${esc(f.go)}"><span>${f.maVT?esc((it[f.maVT]||{}).ten||''):(f.go?'<span style="color:var(--bad)">Chọn một mã trong danh sách</span>':'')}</span></div>
       <label for="xtD">Ngày đưa ra đề xuất</label><div><input type="date" id="xtD" value="${f.ngayXT}" style="width:170px"></div>
       <label for="xtF">Lệnh SX từ ngày</label><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input type="date" id="xtF" value="${f.from}" style="width:170px"> đến ngày <input type="date" id="xtT" value="${f.to}" style="width:170px"></div>
       <label>Sản phẩm</label><div style="display:flex;gap:4px 14px;flex-wrap:wrap">${f.maVT?`<label><input type="checkbox" id="xtAll" ${f.tps.length?'':'checked'}> Tất cả</label>${tps.map(t=>`<label title="${esc((it[t]||{}).ten||'')}"><input type="checkbox" class="xtTP" value="${esc(t)}" ${f.tps.includes(t)?'checked':''}> ${esc(t)}</label>`).join('')}`:'<span class="mut">Chọn mã NVL trước</span>'}</div>
@@ -2947,6 +2964,7 @@ function xuatThemDialog(edit){
     { const mi=$('#modal .in'); mi.classList.add('tsm'); mi.style.width='min(1080px,96vw)'; mi.style.maxWidth='96vw'; }
     const doc=()=>{ const go=$('#xtM').value.trim(), ma=xtResolve(go)||''; if (ma!==f.maVT) f.tps=[]; else f.tps=[...document.querySelectorAll('.xtTP:checked')].map(i=>i.value); f.maVT=ma; f.go=ma||go; f.from=$('#xtF').value; f.to=$('#xtT').value; f.ngayXT=$('#xtD').value; f.sl=num($('#xtS').value)||''; f.lyDo=$('#xtL').value.trim(); };
     const re=()=>setTimeout(()=>{ if (!$('#xtGo')) return; const a=document.activeElement&&document.activeElement.id; draw(); if (a && $('#'+a) && a!=='xtGo') $('#'+a).focus(); },0); // vẽ lại sau khi con trỏ đã sang ô kế tiếp
+    oChonNVL($('#xtM'), L, f.maVT, ()=>{ doc(); $('#xtS').focus(); re(); });
     ['xtM','xtF','xtT','xtS'].forEach(id=>$('#'+id).onchange=()=>{ doc(); re(); }); ['xtD','xtL'].forEach(id=>$('#'+id).onchange=doc);
     document.querySelectorAll('.xtTP').forEach(i=>i.onchange=()=>{ doc(); re(); }); if ($('#xtAll')) $('#xtAll').onchange=()=>{ document.querySelectorAll('.xtTP').forEach(i=>i.checked=false); doc(); re(); };
     $('#xtX').onclick=$('#xtC').onclick=()=>{ closeModal(); render(); };
@@ -2987,9 +3005,10 @@ function kdData(k){
 // Số thùng còn làm thêm được và điều kiện chặn; nl=false → giả sử đủ năng lượng
 function kdLimit(D, t, nl=true){ let lim=nl?Math.floor(D.conKg/t.dm+1e-9):Infinity, by=nl?{nl:true}:null; t.nvl.forEach(n=>{ if (n.me<lim) { lim=n.me; by=n; } }); return {lim, kg:lim*t.dm, by}; }
 const kdTen = n => n ? (n.nl ? 'công suất năng lượng' : `${n.ten||n.ma} (${n.ma})`) : '';
-function kdNvlRows(D){
-  const q=(kdS.q||'').trim(); const duTon=D.tps.filter(t=>t.bq>0); const du = duTon.length && duTon.every(t=>t.days>=D.maxDays);
-  return D.p.nxt.filter(x=>!isProd(D.it[x.ma]||{}) && !isLoi(D.it[x.ma]||{})).filter(x=> q ? matchQ(q,[x.ma,x.ten].join(' ')) : x.closeSL>0.005 && (kdS.all || /^Tồn sử dụng trên/.test(x.status||''))).map(x=>{
+const kdLaNVL = (D,x) => !isProd(D.it[x.ma]||{}) && !isLoi(D.it[x.ma]||{});
+function kdNvlRows(D){ // ô tìm: chọn trong danh sách → đúng 1 mã; gõ chữ → lọc theo mã / tên
+  const q=(kdS.q||'').trim(), dung=D.p.nxt.some(x=>x.ma===q); const duTon=D.tps.filter(t=>t.bq>0); const du = duTon.length && duTon.every(t=>t.days>=D.maxDays);
+  return D.p.nxt.filter(x=>kdLaNVL(D,x)).filter(x=> dung ? x.ma===q : q ? matchQ(q,[x.ma,x.ten].join(' ')) : x.closeSL>0.005 && (kdS.all || /^Tồn sử dụng trên/.test(x.status||''))).map(x=>{
     const L=D.tps.filter(t=>t.nvl.some(n=>n.ma===x.ma)); if (!L.length && /nhiên liệu/i.test((D.it[x.ma]||{}).nhom||'')) return {x, vi:'Nhiên liệu, không nằm trong định mức', cach:'Xuất ở Xuất dùng chung (627)'};
     if (!L.length) return {x, vi:'Không nằm trong định mức nào', cach:'Kiểm tra Định mức, NVL thay thế hoặc Xuất dùng chung'};
     const best=L.map(t=>({t, l:kdLimit(D,t), l2:kdLimit(D,t,false), n:t.nvl.find(n=>n.ma===x.ma)})).sort((a,b)=>b.l.kg-a.l.kg||b.l2.kg-a.l2.kg)[0]; const {t,l,l2,n}=best; let vi,cach='',st='';
@@ -3007,7 +3026,7 @@ function kdDraw(){
   const S=kdS, D=kdData(S.k); if (!D) return toast('Tháng này chưa có số liệu'); if (D.err) return toast(D.err,5000);
   const C={bad:'color:var(--bad)', ok:'color:#15803d', warn:'color:#b45309'}; let body=''; const w='white-space:normal;min-width:210px';
   if (S.tab==='nvl') { const R=kdNvlRows(D);
-    body=`<div class="bar" style="margin:8px 0"><input type="text" id="kdQ" placeholder="Tìm mã / tên NVL" value="${esc(S.q)}" style="width:220px"><label><input type="radio" name="kdA" value="0" ${S.all?'':'checked'}> NVL tồn vượt mốc cảnh báo</label><label><input type="radio" name="kdA" value="1" ${S.all?'checked':''}> Tất cả NVL còn tồn</label></div>
+    body=`<div class="bar" style="margin:8px 0"><input type="text" id="kdQ" autocomplete="off" placeholder="Tìm mã / tên NVL" value="${esc(S.q)}" style="width:220px"><label><input type="radio" name="kdA" value="0" ${S.all?'':'checked'} ${S.q?'disabled':''}> NVL tồn vượt mốc cảnh báo</label><label><input type="radio" name="kdA" value="1" ${S.all?'checked':''} ${S.q?'disabled':''}> Tất cả NVL còn tồn</label></div>
     <div class="tw" style="max-height:56vh"><table id="kdTb"><thead><tr><th>Mã NVL</th><th>Tên NVL</th><th class="n">Tồn cuối</th><th>ĐVT</th><th class="n">Số ngày còn dùng</th><th class="n" title="Kg bánh gấu kem tươi còn làm thêm được khi xét đủ các NVL khác và năng lượng">Làm thêm được (kg bánh)</th><th>Vì sao</th><th>Cách xử lý</th><th>Thành phẩm dùng</th><th class="n" title="Kg bánh gấu kem tươi mà riêng NVL này đủ làm">NVL này đủ làm (kg bánh)</th><th class="n">Cần / 100 kg bánh</th></tr></thead><tbody>${R.map(r=>`<tr><td>${esc(r.x.ma)}</td><td>${esc(r.x.ten)}</td><td class="n">${fmtQ(r.x.closeSL)||0}</td><td>${esc(r.x.dvt)}</td><td class="n">${r.x.days==null?'':fmtN(r.x.days,0)}</td><td class="n"><b style="${C[r.st]||''}">${r.L?fmtN(r.kg):''}</b></td><td style="${w};${r.st==='bad'?C.bad:''}">${esc(r.vi)}</td><td style="${w}">${esc(r.cach)}</td><td style="white-space:normal">${(r.L||[]).map(t=>`<a href="#" data-kt="${esc(t.ma)}" title="${esc(t.ten)}">${esc(t.ma)}</a>`).join(', ')}</td><td class="n">${r.L?fmtN(r.nkg):''}</td><td class="n">${r.L?fmtQ(r.q100):''}</td></tr>`).join('')||`<tr><td colspan="11" class="mut">${S.q?'Không có NVL nào khớp':'Không có NVL nào tồn vượt mốc'}</td></tr>`}</tbody></table></div>`;
   } else { if (!D.tps.some(t=>t.ma===S.tp)) S.tp=D.tps[0].ma; const t=D.tps.find(t=>t.ma===S.tp), l=kdLimit(D,t), N=Math.max(0,num(S.n)), nlT=Math.floor(D.conKg/t.dm+1e-9);
     const thieu=N>0?[...(N>nlT?[`vượt công suất ${fmtN((N-nlT)*t.dm)} kg bánh`]:[]), ...t.nvl.filter(n=>n.q*N>n.ton+1e-9).map(n=>`thiếu ${fmtQ(n.q*N-n.ton)} ${n.dvt} ${n.ten||n.ma}`)]:[];
@@ -3026,7 +3045,7 @@ function kdDraw(){
   $('#kdX').onclick=$('#kdC').onclick=closeModal; $('#kdK').onchange=e=>{ S.k=e.target.value; re(); };
   box.querySelectorAll('[data-kd]').forEach(b=>b.onclick=()=>{ S.tab=b.dataset.kd; re(); }); box.querySelectorAll('[data-kt]').forEach(a=>a.onclick=e=>{ e.preventDefault(); S.tab='tp'; S.tp=a.dataset.kt; S.n=0; re(); });
   box.querySelectorAll('[name=kdA]').forEach(r=>r.onchange=()=>{ S.all=r.value==='1'; re(); });
-  if ($('#kdQ')) $('#kdQ').oninput=e=>{ S.q=e.target.value; clearTimeout(kdDraw.t); kdDraw.t=setTimeout(()=>{ if (!$('#kdQ')) return; kdDraw(); const i=$('#kdQ'); i.focus(); i.setSelectionRange(i.value.length,i.value.length); },350); };
+  if ($('#kdQ')) { const o=$('#kdQ'); oChonNVL(o, D.p.nxt.filter(x=>kdLaNVL(D,x)).map(x=>({ma:x.ma, ten:x.ten, dvt:x.dvt})).sort((a,b)=>a.ma.localeCompare(b.ma)), S.q, ma=>{ S.q=ma; re(); }); o.onchange=()=>{ S.q=o.value.trim(); re(); }; } // xóa trắng ô = xem lại cả danh sách
   if ($('#kdT')) $('#kdT').onchange=e=>{ S.tp=e.target.value; re(); }; if ($('#kdN')) $('#kdN').onchange=e=>{ S.n=num(e.target.value); re(); };
   $('#kdXl').onclick=()=>exportTable($('#kdTb'), `KiemTraDeXuat_${S.tab==='tp'?S.tp+'_':''}${S.k}.xlsx`, 'Kiem tra');
 }

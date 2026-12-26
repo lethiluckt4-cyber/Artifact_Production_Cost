@@ -16,9 +16,10 @@ function kdData(k){
 // Số thùng còn làm thêm được và điều kiện chặn; nl=false → giả sử đủ năng lượng
 function kdLimit(D, t, nl=true){ let lim=nl?Math.floor(D.conKg/t.dm+1e-9):Infinity, by=nl?{nl:true}:null; t.nvl.forEach(n=>{ if (n.me<lim) { lim=n.me; by=n; } }); return {lim, kg:lim*t.dm, by}; }
 const kdTen = n => n ? (n.nl ? 'công suất năng lượng' : `${n.ten||n.ma} (${n.ma})`) : '';
-function kdNvlRows(D){
-  const q=(kdS.q||'').trim(); const duTon=D.tps.filter(t=>t.bq>0); const du = duTon.length && duTon.every(t=>t.days>=D.maxDays);
-  return D.p.nxt.filter(x=>!isProd(D.it[x.ma]||{}) && !isLoi(D.it[x.ma]||{})).filter(x=> q ? matchQ(q,[x.ma,x.ten].join(' ')) : x.closeSL>0.005 && (kdS.all || /^Tồn sử dụng trên/.test(x.status||''))).map(x=>{
+const kdLaNVL = (D,x) => !isProd(D.it[x.ma]||{}) && !isLoi(D.it[x.ma]||{});
+function kdNvlRows(D){ // ô tìm: chọn trong danh sách → đúng 1 mã; gõ chữ → lọc theo mã / tên
+  const q=(kdS.q||'').trim(), dung=D.p.nxt.some(x=>x.ma===q); const duTon=D.tps.filter(t=>t.bq>0); const du = duTon.length && duTon.every(t=>t.days>=D.maxDays);
+  return D.p.nxt.filter(x=>kdLaNVL(D,x)).filter(x=> dung ? x.ma===q : q ? matchQ(q,[x.ma,x.ten].join(' ')) : x.closeSL>0.005 && (kdS.all || /^Tồn sử dụng trên/.test(x.status||''))).map(x=>{
     const L=D.tps.filter(t=>t.nvl.some(n=>n.ma===x.ma)); if (!L.length && /nhiên liệu/i.test((D.it[x.ma]||{}).nhom||'')) return {x, vi:'Nhiên liệu, không nằm trong định mức', cach:'Xuất ở Xuất dùng chung (627)'};
     if (!L.length) return {x, vi:'Không nằm trong định mức nào', cach:'Kiểm tra Định mức, NVL thay thế hoặc Xuất dùng chung'};
     const best=L.map(t=>({t, l:kdLimit(D,t), l2:kdLimit(D,t,false), n:t.nvl.find(n=>n.ma===x.ma)})).sort((a,b)=>b.l.kg-a.l.kg||b.l2.kg-a.l2.kg)[0]; const {t,l,l2,n}=best; let vi,cach='',st='';
@@ -36,7 +37,7 @@ function kdDraw(){
   const S=kdS, D=kdData(S.k); if (!D) return toast('Tháng này chưa có số liệu'); if (D.err) return toast(D.err,5000);
   const C={bad:'color:var(--bad)', ok:'color:#15803d', warn:'color:#b45309'}; let body=''; const w='white-space:normal;min-width:210px';
   if (S.tab==='nvl') { const R=kdNvlRows(D);
-    body=`<div class="bar" style="margin:8px 0"><input type="text" id="kdQ" placeholder="Tìm mã / tên NVL" value="${esc(S.q)}" style="width:220px"><label><input type="radio" name="kdA" value="0" ${S.all?'':'checked'}> NVL tồn vượt mốc cảnh báo</label><label><input type="radio" name="kdA" value="1" ${S.all?'checked':''}> Tất cả NVL còn tồn</label></div>
+    body=`<div class="bar" style="margin:8px 0"><input type="text" id="kdQ" autocomplete="off" placeholder="Tìm mã / tên NVL" value="${esc(S.q)}" style="width:220px"><label><input type="radio" name="kdA" value="0" ${S.all?'':'checked'} ${S.q?'disabled':''}> NVL tồn vượt mốc cảnh báo</label><label><input type="radio" name="kdA" value="1" ${S.all?'checked':''} ${S.q?'disabled':''}> Tất cả NVL còn tồn</label></div>
     <div class="tw" style="max-height:56vh"><table id="kdTb"><thead><tr><th>Mã NVL</th><th>Tên NVL</th><th class="n">Tồn cuối</th><th>ĐVT</th><th class="n">Số ngày còn dùng</th><th class="n" title="Kg bánh gấu kem tươi còn làm thêm được khi xét đủ các NVL khác và năng lượng">Làm thêm được (kg bánh)</th><th>Vì sao</th><th>Cách xử lý</th><th>Thành phẩm dùng</th><th class="n" title="Kg bánh gấu kem tươi mà riêng NVL này đủ làm">NVL này đủ làm (kg bánh)</th><th class="n">Cần / 100 kg bánh</th></tr></thead><tbody>${R.map(r=>`<tr><td>${esc(r.x.ma)}</td><td>${esc(r.x.ten)}</td><td class="n">${fmtQ(r.x.closeSL)||0}</td><td>${esc(r.x.dvt)}</td><td class="n">${r.x.days==null?'':fmtN(r.x.days,0)}</td><td class="n"><b style="${C[r.st]||''}">${r.L?fmtN(r.kg):''}</b></td><td style="${w};${r.st==='bad'?C.bad:''}">${esc(r.vi)}</td><td style="${w}">${esc(r.cach)}</td><td style="white-space:normal">${(r.L||[]).map(t=>`<a href="#" data-kt="${esc(t.ma)}" title="${esc(t.ten)}">${esc(t.ma)}</a>`).join(', ')}</td><td class="n">${r.L?fmtN(r.nkg):''}</td><td class="n">${r.L?fmtQ(r.q100):''}</td></tr>`).join('')||`<tr><td colspan="11" class="mut">${S.q?'Không có NVL nào khớp':'Không có NVL nào tồn vượt mốc'}</td></tr>`}</tbody></table></div>`;
   } else { if (!D.tps.some(t=>t.ma===S.tp)) S.tp=D.tps[0].ma; const t=D.tps.find(t=>t.ma===S.tp), l=kdLimit(D,t), N=Math.max(0,num(S.n)), nlT=Math.floor(D.conKg/t.dm+1e-9);
     const thieu=N>0?[...(N>nlT?[`vượt công suất ${fmtN((N-nlT)*t.dm)} kg bánh`]:[]), ...t.nvl.filter(n=>n.q*N>n.ton+1e-9).map(n=>`thiếu ${fmtQ(n.q*N-n.ton)} ${n.dvt} ${n.ten||n.ma}`)]:[];
@@ -55,7 +56,7 @@ function kdDraw(){
   $('#kdX').onclick=$('#kdC').onclick=closeModal; $('#kdK').onchange=e=>{ S.k=e.target.value; re(); };
   box.querySelectorAll('[data-kd]').forEach(b=>b.onclick=()=>{ S.tab=b.dataset.kd; re(); }); box.querySelectorAll('[data-kt]').forEach(a=>a.onclick=e=>{ e.preventDefault(); S.tab='tp'; S.tp=a.dataset.kt; S.n=0; re(); });
   box.querySelectorAll('[name=kdA]').forEach(r=>r.onchange=()=>{ S.all=r.value==='1'; re(); });
-  if ($('#kdQ')) $('#kdQ').oninput=e=>{ S.q=e.target.value; clearTimeout(kdDraw.t); kdDraw.t=setTimeout(()=>{ if (!$('#kdQ')) return; kdDraw(); const i=$('#kdQ'); i.focus(); i.setSelectionRange(i.value.length,i.value.length); },350); };
+  if ($('#kdQ')) { const o=$('#kdQ'); oChonNVL(o, D.p.nxt.filter(x=>kdLaNVL(D,x)).map(x=>({ma:x.ma, ten:x.ten, dvt:x.dvt})).sort((a,b)=>a.ma.localeCompare(b.ma)), S.q, ma=>{ S.q=ma; re(); }); o.onchange=()=>{ S.q=o.value.trim(); re(); }; } // xóa trắng ô = xem lại cả danh sách
   if ($('#kdT')) $('#kdT').onchange=e=>{ S.tp=e.target.value; re(); }; if ($('#kdN')) $('#kdN').onchange=e=>{ S.n=num(e.target.value); re(); };
   $('#kdXl').onclick=()=>exportTable($('#kdTb'), `KiemTraDeXuat_${S.tab==='tp'?S.tp+'_':''}${S.k}.xlsx`, 'Kiem tra');
 }

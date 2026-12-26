@@ -97,6 +97,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .tsm .mv:hover:not(:disabled){background:#f1f4f9}.tsm .mv:disabled{opacity:.35;cursor:default}.tsm .mv svg{width:16px;height:16px}
 .tsm .tsf{display:flex;align-items:center;gap:8px;margin-top:12px}.tsm .tsf .sp{flex:1}
 .tsm .tsf .btn{padding:6px 12px}
+.xtms{position:fixed;z-index:60;width:min(560px,90vw);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(15,23,42,.18)}
+.xtms .h,.xtms [data-ma]{display:grid;grid-template-columns:140px 1fr 48px;gap:8px;padding:6px 10px}.xtms .h{position:sticky;top:0;background:#f3f5f9;font-weight:600;font-size:var(--fs-s)}
+.xtms [data-ma]{cursor:pointer}.xtms [data-ma]:hover{background:#f8fafc}.xtms [data-ma].on{background:#eef2ff}
 .modal .in.afm{max-width:760px}
 .malink{color:#1d4ed8;text-decoration:underline;text-underline-offset:2px;font-weight:500}.malink:hover{color:#1e40af}
 .thekho tr.sub td{background:#f8fafc;font-style:italic}

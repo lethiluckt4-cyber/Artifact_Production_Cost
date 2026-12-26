@@ -43,7 +43,7 @@ function vHuongDan(m){
   <li><b>BQ/ngày</b> = số lượng phát sinh ÷ số ngày làm việc (Thứ 2 – Thứ 7) từ đầu tháng đến ngày phát sinh cuối.</li>
   <li><b>Nút Kiểm tra đề xuất</b> (chỉ xem, không đổi số liệu): chọn tháng để biết NVL còn nhiều mà vì sao chưa sản xuất thêm. Tab 2 chọn thành phẩm, gõ <i>Thử thêm số thùng</i> để biết thiếu NVL nào, thiếu bao nhiêu. Xét theo tồn NVL cuối tháng (quy từ định mức qua các công đoạn) và công suất điện + gas của tháng; chưa tính bán thành phẩm còn tồn.</li></ul></div>
   <div class="box"><h3>Xuất thêm NVL vào lệnh SX</h3><ul class="small" style="margin:4px 0 0 18px;line-height:1.8">
-  <li>Ở <b>Xuất dùng chung → tab Xuất thêm NVL vào lệnh SX</b>, dùng khi thực tế xuất nhiều hơn định mức. Chọn mã NVL, khoảng ngày của lệnh, tổng số lượng; phần mềm chia vào các lệnh theo tỷ lệ NVL đang xuất.</li>
+  <li>Ở <b>Xuất dùng chung → tab Xuất thêm NVL vào lệnh SX</b>, dùng khi thực tế xuất nhiều hơn định mức. Bấm vào ô Mã NVL để chọn trong danh sách (hoặc gõ mã / tên để lọc), chọn khoảng ngày của lệnh, tổng số lượng; phần mềm chia vào các lệnh theo tỷ lệ NVL đang xuất.</li>
   <li><b>Giới hạn</b>: mỗi lệnh được thêm tối đa 10% lượng theo định mức, cộng tất cả các phiếu (đổi mức ở Thiết lập & sao lưu), và không làm NVL âm ở bất kỳ ngày nào về sau. Số vượt thì chỉ lưu phần xuất được.</li>
   <li>Lưu phiếu thì số lượng vào <b>Cân đối NVL</b> (số dương): tăng 621, tăng giá thành của lệnh, giảm tồn NVL. Định mức không đổi. Sửa / xóa ngay trong tab này.</li>
   <li><b>Đề xuất lại từ đầu</b> hoặc <b>Xóa dữ liệu → Cân đối NVL</b> của tháng thì phiếu xuất thêm của tháng đó cũng bị xóa.</li></ul></div>

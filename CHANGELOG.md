@@ -6,7 +6,7 @@ Mới nhất ở trên cùng. Chi tiết từng lần sửa: `git log` (mỗi co
 
 ---
 
-## TÓM TẮT NHANH – cập nhật 21/12 → 26/12/2026 (bản mới nhất: 1798249411-17d3)
+## TÓM TẮT NHANH – cập nhật 21/12 → 26/12/2026 (bản mới nhất: 1798249707-b2c4)
 
 Chi tiết từng mục, tệp đã sửa: xem các phiên bản bên dưới.
 
@@ -42,10 +42,17 @@ Chi tiết từng mục, tệp đã sửa: xem các phiên bản bên dưới.
 
 12. Xuất dùng chung: tab **Xuất thêm NVL vào lệnh SX** (phiếu `XTyyyy-mm.dd-nn`, tối đa 10% định mức mỗi lệnh, không làm âm kho).
 13. Nhập – Xuất – Tồn: nút **Kiểm tra đề xuất** (chỉ xem): NVL còn nhiều, vì sao chưa sản xuất thêm.
+14. Hai ô chọn / tìm NVL ở mục 12, 13: bấm vào hiện danh sách **Mã / Tên / ĐVT**, gõ để lọc.
 
 **Khi cập nhật app:** `adjustments` thêm 2 cột **ở cuối**: `xt`, `ngayXT` (dữ liệu cũ đọc bình thường, để trống). Thêm `settings.xtMaxPct`. Có 2 bước chuyển đổi chạy 1 lần khi mở: `settings.chuaHDV3`, `chuaHDV4` (`core/luu-tru.js`), ghi lại cột *Mua hàng chưa HĐ*.
 
 ---
+
+## Phiên bản 1798249707-b2c4 – 26/12/2026
+
+| Thay đổi | Sửa ở | Lưu ý khi làm app |
+|---|---|---|
+| **Ô chọn NVL có danh sách** Mã / Tên / ĐVT như PM Thảo Vy: ở *Xuất thêm NVL* và ô tìm của *Kiểm tra đề xuất*. Gõ mã hoặc tên (không cần dấu) để lọc; chọn bằng chuột hoặc ↑ ↓ Enter; Esc đóng. | Tệp mới `ui/o-chon-nvl.js` – `oChonNVL(o, L, cur, chon)`; `app.css` – `.xtms` | Bấm lại vào ô đã có mã thì hiện đủ danh sách. Ở *Kiểm tra đề xuất*: chọn mã thì hiện đúng mã đó, gõ chữ rồi Tab thì lọc theo mã / tên, xóa trắng thì về danh sách ban đầu. |
 
 ## Phiên bản 1798249411-17d3 – 26/12/2026
 

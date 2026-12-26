@@ -48,7 +48,7 @@ function xuatThemDialog(edit){
   const draw=()=>{ const pl=xtPlan(f, old), dv=(it[f.maVT]||{}).dvt||'', tps=f.maVT?xtTPs(f.maVT):[]; const mx=pl.err?0:xtPlan({...f, sl:pl.sumLim||0.001}, old).done;
     modal(`<div class="tsh"><h3>Xuất thêm NVL vào lệnh sản xuất${edit?' – sửa '+esc(edit):''}</h3><button class="tsx" id="xtX" title="Đóng" aria-label="Đóng">${icon('x')}</button></div>
     <div style="display:grid;grid-template-columns:150px 1fr;gap:8px 12px;align-items:center">
-      <label for="xtM">Mã NVL</label><div style="display:flex;gap:10px;align-items:center"><input type="text" id="xtM" list="xtML" autocomplete="off" style="width:170px" placeholder="Gõ mã / tên" value="${esc(f.go)}"><datalist id="xtML">${L.map(n=>`<option value="${esc(n.ma)}">${esc(n.ten)}</option>`).join('')}</datalist><span>${f.maVT?esc((it[f.maVT]||{}).ten||''):(f.go?'<span style="color:var(--bad)">Chọn một mã trong danh sách</span>':'')}</span></div>
+      <label for="xtM">Mã NVL</label><div style="display:flex;gap:10px;align-items:center"><input type="text" id="xtM" autocomplete="off" style="width:170px" placeholder="Gõ mã / tên…" value="${esc(f.go)}"><span>${f.maVT?esc((it[f.maVT]||{}).ten||''):(f.go?'<span style="color:var(--bad)">Chọn một mã trong danh sách</span>':'')}</span></div>
       <label for="xtD">Ngày đưa ra đề xuất</label><div><input type="date" id="xtD" value="${f.ngayXT}" style="width:170px"></div>
       <label for="xtF">Lệnh SX từ ngày</label><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input type="date" id="xtF" value="${f.from}" style="width:170px"> đến ngày <input type="date" id="xtT" value="${f.to}" style="width:170px"></div>
       <label>Sản phẩm</label><div style="display:flex;gap:4px 14px;flex-wrap:wrap">${f.maVT?`<label><input type="checkbox" id="xtAll" ${f.tps.length?'':'checked'}> Tất cả</label>${tps.map(t=>`<label title="${esc((it[t]||{}).ten||'')}"><input type="checkbox" class="xtTP" value="${esc(t)}" ${f.tps.includes(t)?'checked':''}> ${esc(t)}</label>`).join('')}`:'<span class="mut">Chọn mã NVL trước</span>'}</div>
@@ -62,6 +62,7 @@ function xuatThemDialog(edit){
     { const mi=$('#modal .in'); mi.classList.add('tsm'); mi.style.width='min(1080px,96vw)'; mi.style.maxWidth='96vw'; }
     const doc=()=>{ const go=$('#xtM').value.trim(), ma=xtResolve(go)||''; if (ma!==f.maVT) f.tps=[]; else f.tps=[...document.querySelectorAll('.xtTP:checked')].map(i=>i.value); f.maVT=ma; f.go=ma||go; f.from=$('#xtF').value; f.to=$('#xtT').value; f.ngayXT=$('#xtD').value; f.sl=num($('#xtS').value)||''; f.lyDo=$('#xtL').value.trim(); };
     const re=()=>setTimeout(()=>{ if (!$('#xtGo')) return; const a=document.activeElement&&document.activeElement.id; draw(); if (a && $('#'+a) && a!=='xtGo') $('#'+a).focus(); },0); // vẽ lại sau khi con trỏ đã sang ô kế tiếp
+    oChonNVL($('#xtM'), L, f.maVT, ()=>{ doc(); $('#xtS').focus(); re(); });
     ['xtM','xtF','xtT','xtS'].forEach(id=>$('#'+id).onchange=()=>{ doc(); re(); }); ['xtD','xtL'].forEach(id=>$('#'+id).onchange=doc);
     document.querySelectorAll('.xtTP').forEach(i=>i.onchange=()=>{ doc(); re(); }); if ($('#xtAll')) $('#xtAll').onchange=()=>{ document.querySelectorAll('.xtTP').forEach(i=>i.checked=false); doc(); re(); };
     $('#xtX').onclick=$('#xtC').onclick=()=>{ closeModal(); render(); };
