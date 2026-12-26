@@ -26,10 +26,12 @@ function buildTransfer(only){ const c=calcLive(); const it=itemMap(); const rows
         const avail=round(num(r.sl)-(used[r._id]||0),6); if (avail<=1e-9) return; const q=Math.min(avail, need); used[r._id]=(used[r._id]||0)+q; need=round(need-q,6);
         rows.push({k, ma:x.ma, ten:x.ten||(it[x.ma]||{}).ten||'', dvt:x.dvt||'', close:x.closeSL, id:r._id, hoaDon:r.hoaDon||'', ncc:r.ncc||'', ngayMua:hd, from:r.ngayNhap, to:nd, slPhieu:num(r.sl), q:round(q,6), gt:num(r.sl)?Math.round(num(r.tt)*q/num(r.sl)):0, split: q < num(r.sl)-1e-9, gap:dayDiff(hd, nd), on:true}); }); }); });
   return {rows, notEnded}; }
+// Tách hóa đơn: đơn giá trên hóa đơn là gốc → thành tiền phần tách = SL tách × đơn giá; phần còn lại = tổng hóa đơn − phần tách (hai phần cộng lại luôn đúng tờ hóa đơn)
+function splitTT(R, q){ const dg=num(R.donGia), T=num(R.tt), sl=num(R.sl); const tt=Math.round(q*dg); return dg>0 && tt<=T ? tt : (sl ? Math.round(T*q/sl) : 0); }
 function applyTransfer(sel){ let n=0;
   sel.forEach(t=>{ const R=state.purchases.find(r=>r._id===t.id); if (!R) return; const sl=num(R.sl); if (sl<=0) return; const q=Math.min(t.q, sl); const note=`PM chuyển ngày nhập kho từ ${fmtD(R.ngayNhap)}`;
     if (q >= sl-1e-9) { if (!R.nkGoc) R.nkGoc=R.ngayNhap; R.ngayNhap=t.to; R.ghiChu = R.ghiChu ? R.ghiChu+'; '+note : note; }
-    else { const tt=Math.round(num(R.tt)*q/sl); const tx=Math.round(num(R.tienThue)*q/sl); const nr={...R, _id:uid(), sl:round(q,6), tt, tienThue:tx, ngayNhap:t.to, nkGoc:R.nkGoc||R.ngayNhap, ghiChu:note+' (tách '+fmtQ(q)+')'}; delete nr._new; delete nr._splitOf; R.sl=round(sl-q,6); R.tt=num(R.tt)-tt; R.tienThue=num(R.tienThue)-tx; state.purchases.push(nr); }
+    else { const tt=splitTT(R, q); const tx=num(R.tt)?Math.round(num(R.tienThue)*tt/num(R.tt)):0; const nr={...R, _id:uid(), sl:round(q,6), tt, tienThue:tx, ngayNhap:t.to, nkGoc:R.nkGoc||R.ngayNhap, ghiChu:note+' (tách '+fmtQ(q)+')'}; delete nr._new; delete nr._splitOf; R.sl=round(sl-q,6); R.tt=num(R.tt)-tt; R.tienThue=num(R.tienThue)-tx; state.purchases.push(nr); }
     n++; });
   return n; }
 // bỏ chuyển ngày nhập kho: trả phiếu về ngày nhập gốc, dòng tách thì gộp lại vào dòng gốc

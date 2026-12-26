@@ -4,6 +4,21 @@ Mỗi phase ghi: ngày, phiên bản artifact trên claude.ai, commit trên nhá
 
 ---
 
+## Phase 26/12/2026 (bổ sung 2) – Tách hóa đơn theo đơn giá trên hóa đơn
+
+- **Phiên bản artifact:** `1798254957-09f9` (trước đó: `1798253923-43e2`)
+- **Kiểm tra:** `node tools/build.js --check` → giống từng byte bản đang chạy; 21 màn hình + tab con không lỗi JavaScript; thử tách tự động và tách tay: tổng tiền, tổng thuế hai phần bằng tờ hóa đơn, đơn giá giữ nguyên, bỏ chuyển kho gộp lại đúng dòng gốc. **Không sửa các dòng đã tách trước đây.**
+
+**Nguyên tắc (chốt 26/12/2026): đơn giá trên hóa đơn là gốc**, thành tiền tính từ số lượng × đơn giá, không suy ngược đơn giá từ thành tiền.
+- **Chuyển kho tự động tách:** phần tách = SL tách × đơn giá hóa đơn (trước chia thành tiền theo tỷ lệ số lượng); phần còn lại = tổng tiền hóa đơn − phần tách; tiền thuế chia theo thành tiền.
+- **Nút Tách tay (Mua hàng):** cả hai phần giữ đơn giá hóa đơn (trước đây phần còn lại bị tính lại = thành tiền ÷ số lượng, làm Bỏ chuyển kho có thể không tìm được dòng gốc); sửa thành tiền dòng tách không đổi đơn giá; dòng tách mang theo Mã NCC, Mẫu số, Ký hiệu, thuế suất.
+- **Sửa dòng Mua hàng:** chỉ suy ra đơn giá khi người dùng sửa thành tiền lệch quá 1 đồng so với số lượng × đơn giá.
+- **File tải ASP:** cột Đơn giá lấy đơn giá ở Mua hàng (trước tính lại = thành tiền ÷ số lượng).
+
+Tệp: `screens/can-doi-nvl/xu-ly-nvl-am.js` (`splitTT`, `applyTransfer`), `core/luoi-nhap-lieu.js`, `screens/nhap-lieu/cau-hinh-luoi.js` (`onEdit`), `screens/file-tai-ke-toan/file-tai-ke-toan.js`, `screens/huong-dan/huong-dan.js`.
+
+---
+
 ## Phase 26/12/2026 (bổ sung) – Sửa lỗi đọc số lẻ khi lưu, thuế suất GTGT ở Mua hàng
 
 - **Phiên bản artifact:** `1798253923-43e2` (trước đó: `1798252198-eb11`)
@@ -14,7 +29,7 @@ Mỗi phase ghi: ngày, phiên bản artifact trên claude.ai, commit trên nhá
 - **Nay:** dấu chấm = phân cách nghìn, dấu phẩy = số lẻ; vẫn nhận `662.24`, `0.125`, `1,234.5`, `1,234,567`.
 - **Khi Lưu** chỉ ghi ô số người dùng thật sự sửa; ô không sửa giữ nguyên số gốc (không lấy lại số đã làm tròn trên màn hình).
 - **Nhập / dán từ Excel** dạng chữ: xét cả bảng để biết kiểu Việt hay kiểu Anh; `1,234` không rõ kiểu thì hiểu là 1234 như trước.
-- Rà số liệu ngày 26/12/2026: Mua hàng, Bán hàng, Định mức chưa thấy dòng sai do lỗi này; chưa rà Cân đối NVL và Lệnh sản xuất thực tế.
+- Rà số liệu ngày 26/12/2026: Mua hàng, Bán hàng, Định mức, Lệnh sản xuất thực tế, Cân đối NVL – chưa thấy dòng sai do lỗi này.
 
 Tệp: `core/tien-ich.js` (`num`, `numStyle`, `numImp`), `core/luoi-nhap-lieu.js` (`numTxt`, `saveRow`), `screens/tai-du-lieu/tai-du-lieu.js`.
 
