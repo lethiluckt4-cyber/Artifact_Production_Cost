@@ -300,6 +300,7 @@ function calc(){
     const lastAny = [ ...lines.map(l=>l.ngayXuatNVL), ...P.sales.map(s=>s.ngay) ].sort().pop();
     P.daysData = lastAny ? netDays(d0, lastAny) : 0;
     const nvlUsed = new Set(); state.bom.forEach(b=>nvlUsed.add(b.maNVL)); state.subs.forEach(x=>{ nvlUsed.add(x.maNVL); nvlUsed.add(x.maThayThe); }); state.issues.forEach(x=>nvlUsed.add(x.maVT)); state.gc.forEach(g=>{ nvlUsed.add(g.maGui); nvlUsed.add(g.maDV); nvlUsed.add(g.maNhan); });
+    const dcNVL = new Set(); lines.forEach(l=>{ if (!l.prod && Math.abs(num(l.dc))>1e-6) dcNVL.add(l.maVT); });   // mã NVL có cân đối (+/-) trong tháng
     allCodes.forEach(ma=>{
       const o=O(ma), n0=P.nhap[ma]||{sl:0,tt:0}, xs=P.xuat[ma]||0, gv=P.giaVon[ma]||0; const xt = xs*gv + (P.uUsed[ma]||0); const tl=(P.nhapTL||{})[ma]||0; const n = tl ? {sl:n0.sl+tl, tt:n0.tt+tl*gv} : n0; /* nhập gồm cả hàng bán bị trả lại (theo giá vốn BQ tháng) */
       const cs = round(o.sl+n.sl-xs, 9); const ct = cs===0 ? 0 : o.tt+n.tt-xt;
@@ -315,6 +316,7 @@ function calc(){
       const ng = nguongFor(it); let stt='', risk='OK';
       if (cs<-1e-9) { stt='Âm kho - xử lý ngay'; risk='RỦI RO CAO'; }
       else if (!prod && !NO_BOM_CHECK.has(it.nhom) && !nvlUsed.has(ma) && (cs>1e-9 || o.sl>1e-9)) { stt='Chưa xây dựng định mức'; risk='RỦI RO CAO'; }
+      else if (!prod && Math.abs(cs)<0.005 && dcNVL.has(ma)) { stt='Hết hàng: (Đang bị CĐNVL)'; risk='RỦI RO CAO'; }   /* tồn về 0 không phải tự nhiên mà do cân đối tiêu hao – chỉ đổi dòng trạng thái, số liệu giữ nguyên */
       else if (fin && dongOf(it)==='DDH' && cs>1e-9) { const hi = !ng.max || days==null || days>ng.max; stt = (hi && ng.max) ? `Hàng may theo đơn tồn trên ${ngayLbl(ng.max)} - kiểm tra giao hàng / lệnh SX` : 'Hàng may theo đơn còn tồn - kiểm tra giao hàng / lệnh SX'; risk = hi ? 'RỦI RO CAO' : 'CẢNH BÁO'; }
       else if (cs>1e-9 && ng.max && (days==null || days>ng.max/2)) { const dd = days==null ? Infinity : days; const hi = dd>ng.max;
         const lim = hi ? ngayLbl(ng.max) : ngayLbl(ng.max/2);
@@ -353,7 +355,7 @@ function priceLvl(d, v, dd){ const a=Math.abs(d); return a>=dd ? 'R' : (a>=v ? '
 function diffMsg(d, label, base, ratio){ return `${d>0?'Cao':'Thấp'} hơn ${fmtP(Math.abs(d))} so với ${label} ${fmtN(base)}${zeroHint(ratio)}`; }
 // Mua: so với giá mua bình quân tháng gần nhất trước đó (tối đa 12 tháng); chưa có thì so với giá giữa (trung vị) trong tháng khi có từ 2 lần mua
 // Thuế GTGT đầu vào (không tính vào giá vốn): thuế suất 8 / 8% / 0,08 đều hiểu là 8%; tiền thuế trống = thành tiền × thuế suất
-function normVat(r){ const t=String(r.thueSuat==null?'':r.thueSuat).trim(); if (t==='') r.thueSuat=''; else { let v = t.includes('%') ? pctIn(t) : num(t.replace(',','.')); if (v>1) v=v/100; r.thueSuat=round(v,6); } if ((r.thueGTGT===''||r.thueGTGT==null||!num(r.thueGTGT)) && r.thueSuat!=='') r.thueGTGT=Math.round(num(r.tt)*num(r.thueSuat)); else r.thueGTGT = r.thueGTGT===''||r.thueGTGT==null ? '' : Math.round(num(r.thueGTGT)); return r; }
+function normVat(r){ const t=String(r.thueSuat==null?'':r.thueSuat).trim(); if (t==='') r.thueSuat=''; else { let v = t.includes('%') ? pctIn(t) : num(t); if (v>1) v=v/100; r.thueSuat=round(v,6); } if ((r.thueGTGT===''||r.thueGTGT==null||!num(r.thueGTGT)) && r.thueSuat!=='') r.thueGTGT=Math.round(num(r.tt)*num(r.thueSuat)); else r.thueGTGT = r.thueGTGT===''||r.thueGTGT==null ? '' : Math.round(num(r.thueGTGT)); return r; }
 function purchaseChecks(){ const ng=giaNg(); const by={}; const up=r=>num(r.donGia)||(num(r.sl)?num(r.tt)/num(r.sl):0);
   state.purchases.forEach(r=>{ if(!r.ma||!r.ngayNhap) return; const k=kyOf(r.ngayNhap); const a=(by[r.ma]=by[r.ma]||{}); const x=(a[k]=a[k]||{sl:0,tt:0,ps:[]}); x.sl+=num(r.sl); x.tt+=num(r.tt); const u=up(r); if(u>0) x.ps.push(u); });
   const res={}; state.purchases.forEach(r=>{ if(!r.ma||!r.ngayNhap) return; const k=kyOf(r.ngayNhap); const u=up(r); const o={base:0,label:'',d:null,lvl:'',msg:''};

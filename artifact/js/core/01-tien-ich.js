@@ -43,6 +43,7 @@ function startNegPaint(){ if (startNegPaint.on) return; startNegPaint.on=1; pain
     .observe(document.body, {childList:true, subtree:true, characterData:true}); }
 const fmtN = (v, d=0) => { if (v==null || v==='' || isNaN(v)) return ''; return negWrap(Number(v).toLocaleString('vi-VN', {minimumFractionDigits:d, maximumFractionDigits:d})); };
 const fmtQ = v => (v==null || isNaN(v)) ? '' : negWrap(Number(v).toLocaleString('vi-VN', {maximumFractionDigits:2}));   /* số lượng: tối đa 2 số lẻ */
+const fmtQ4 = v => (v==null || v==='' || isNaN(v)) ? '' : negWrap(Number(v).toLocaleString('vi-VN', {maximumFractionDigits:4}));   /* định mức, tỷ lệ, số khi sửa: giữ tới 4 số lẻ */
 const fmtDG = v => (v==null || v==='' || isNaN(v)) ? '' : negWrap(Number(v).toLocaleString('vi-VN', {maximumFractionDigits:2}));   /* đơn giá: tối đa 2 số lẻ */
 const fmtTien = v => (v==null || v==='' || isNaN(v)) ? '' : negWrap(Math.round(Number(v)).toLocaleString('vi-VN', {maximumFractionDigits:0}));   /* trị giá: làm tròn đồng */
 /* Loại cột theo tiêu đề: 'dg' đơn giá (2 số lẻ), 'tien' trị giá (làm tròn), 'sl' số lượng (2 số lẻ), '' không đổi */
@@ -52,12 +53,21 @@ const colKind = t => { t=String(t||'').replace(/<[^>]*>/g,''); if (/%|tỷ lệ|
   if (/\bSL\b|số lượng|số đôi|tồn|nhập|xuất|\bđôi\b|\bcái\b|\bkg\b/i.test(t)) return 'sl'; return ''; };
 const fmtCot = (t, v, d) => { const k=colKind(t); if (k==='tien') return fmtTien(v); if (k==='dg') return fmtDG(v); if (k==='sl') return fmtQ(v); return fmtN(v, d||0); };
 const fmtPct = v => (v===''||v==null||!num(v)) ? '' : negWrap((num(v)*100).toLocaleString('vi-VN',{maximumFractionDigits:4})+'%');
-const pctIn = v => { let t=String(v==null?'':v).trim(); if(!t) return 0; t=t.replace('%','').trim(); if(t.includes(',') && !/\.\d{3}/.test(t)) t=t.replace(',','.'); return num(t)/100; };
+const pctIn = v => { const t=String(v==null?'':v).replace('%','').trim(); if(!t) return 0; return (/^[+-]?\d+\.\d+$/.test(t) ? parseFloat(t) : num(t))/100; };   // 8,125% · 8.125% → 0.08125
 const fmtP = v => (v==null || isNaN(v)) ? '' : negWrap((v*100).toLocaleString('vi-VN', {maximumFractionDigits:1}) + '%');
 const fmtD = s => { if(!s) return ''; const [y,m,d]=String(s).split('-'); return d && m && y ? `${d}/${m}/${y}` : s; };
 const fmtKy = ky => { if(!ky) return ''; if(ky.startsWith('R:')) { const [,a,b]=ky.split(':'); return `${fmtD(a)} – ${fmtD(b)}`; } if(ky.length===4) return `cả năm ${ky}`; const [y,m]=ky.split('-'); return `${m}/${y}`; };
 const kyOf = s => (s||'').slice(0,7);
-const num = v => { if (v==null || v==='') return 0; if (typeof v==='number') return v; let t=String(v).replace(/\u2060/g,'').trim().replace(/\s/g,''); { const pm=t.match(/^\((.+)\)$/); if (pm) { const x=num(pm[1]); return x ? -Math.abs(x) : 0; } } let x; if(/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) x=parseFloat(t.replace(/\./g,'').replace(',','.')); else if(/^-?\d+,(\d{1,2}|\d{4,})$/.test(t) || /^-?0,\d+$/.test(t)) x=parseFloat(t.replace(',','.')); else x=parseFloat(t.replace(/,/g,'')); return isNaN(x)?0:x; };
+// Đọc số người dùng gõ / dán theo kiểu Việt Nam: dấu phẩy = số lẻ, dấu chấm = hàng nghìn (0,125 → 0.125 · 950,125 → 950.125 · 1.234,5 → 1234.5 · 1.234 → 1234).
+// Có cả hai dấu: dấu đứng sau là số lẻ (1,234.5 → 1234.5). Nhiều nhóm phẩy (1,234,567) = hàng nghìn. Bắt đầu bằng 0 (0.125) = số lẻ. Số thật (typeof number) giữ nguyên.
+const num = v => { if (v==null || v==='') return 0; if (typeof v==='number') return v; let t=String(v).replace(/\u2060/g,'').trim().replace(/\s/g,''); { const m=t.match(/^\((.+)\)$/); if (m) t='-'+m[1].replace(/^-/,''); }
+  const c=t.lastIndexOf(','), d=t.lastIndexOf('.');
+  if (c>=0 && d>=0) t = c>d ? t.replace(/\./g,'').replace(',','.') : t.replace(/,/g,'');
+  else if (c>=0) t = /^[+-]?\d{1,3}(,\d{3}){2,}$/.test(t) ? t.replace(/,/g,'') : t.replace(',','.');
+  else if (/^[+-]?[1-9]\d{0,2}(\.\d{3})+$/.test(t)) t=t.replace(/\./g,'');
+  const x=parseFloat(t); return isNaN(x)?0:x; };
+// Một tờ hóa đơn mua = Số HĐ + Nhà cung cấp + Ngày HĐ (nhà cung cấp có thể dùng lại số HĐ ở ký hiệu / năm khác)
+const hdKey = r => [r.hoaDon||'', r.ncc||'', r.ngayMua||''].join('\u0001');
 const daysInMonth = ky => { const [y,m]=ky.split('-').map(Number); return new Date(y,m,0).getDate(); };
 const nextKy = ky => { let [y,m]=ky.split('-').map(Number); m++; if(m>12){m=1;y++;} return `${y}-${String(m).padStart(2,'0')}`; };
 const todayKy = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; };
@@ -89,10 +99,10 @@ function toKy(v){
 }
 function toast(msg, ms=2600){ const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(), ms); }
 
-// ---------- Ghi tệp Excel (tự ghi OOXML): phông Aptos Narrow cỡ 11, ngày dd/mm/yyyy, tháng mm/yyyy ----------
+// ---------- Ghi tệp Excel (tự ghi OOXML): phông Aptos Narrow cỡ 10.5, dòng cao 20, tiêu đề canh giữa nền xanh, dòng tổng đậm, dòng dữ liệu xen kẽ, ngày dd/mm/yyyy, tháng mm/yyyy ----------
 // Dùng như SheetJS: XW.book_new / aoa_to_sheet / json_to_sheet / sheet_add_aoa / book_append_sheet / write. Đọc tệp vẫn dùng SheetJS.
 const XW = (()=>{
-  const FONT='Aptos Narrow', SZ=11;
+  const FONT='Aptos Narrow', SZ=10.5, HT=20;
   const book_new = () => ({SheetNames:[], Sheets:{}, _xw:true});
   const aoa_to_sheet = aoa => ({_aoa:(aoa||[]).map(r=>(r||[]).slice()), _bold:new Set([0])});
   const json_to_sheet = json => { const keys=[]; (json||[]).forEach(o=>Object.keys(o).forEach(k=>{ if(!keys.includes(k)) keys.push(k); })); const ws=aoa_to_sheet([keys, ...(json||[]).map(o=>keys.map(k=>o[k]??''))]); ws['!cols']=keys.map(k=>({wch:Math.max(10,Math.min(40,String(k).length+2))})); return ws; };
@@ -101,32 +111,57 @@ const XW = (()=>{
   const xesc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
   const colName = c => { let s=''; c++; while (c>0) { const m=(c-1)%26; s=String.fromCharCode(65+m)+s; c=Math.floor((c-1)/26); } return s; };
   const serial = (y,m,d) => Math.round((Date.UTC(y,m-1,d) - Date.UTC(1899,11,30))/86400000);
-  // kiểu ô: 0 thường, 1 ngày dd/mm/yyyy, 2 tháng mm/yyyy, 3 tiêu đề đậm, 4 ngày đậm (không dùng)
-  const cell = (v, ref, bold, bd) => { const K=bd?6:0;   /* bd: ô nằm trong bảng → kiểu có kẻ khung (chỉ số kiểu + 6) */
-    if (v==null || v==='') return bd ? `<c r="${ref}" s="6"/>` : '';
-    if (typeof v==='object' && !(v instanceof Date) && ('v' in v || 'f' in v)) { const st = v.s==='b' ? 12 : v.s==='nb' ? 14 : 13; const x=+v.v; return `<c r="${ref}" s="${st}">${v.f?`<f>${xesc(v.f)}</f>`:''}${isFinite(x)?`<v>${x}</v>`:''}</c>`; }   /* ô số có kiểu: {v, f (công thức), s:'b' chữ xanh | 'n' thường | 'nb' đậm} */
-    if (v instanceof Date && !isNaN(v)) return `<c r="${ref}" s="${1+K}"><v>${serial(v.getFullYear(), v.getMonth()+1, v.getDate())}</v></c>`;
-    if (typeof v==='number') { if (!isFinite(v)) return bd ? `<c r="${ref}" s="6"/>` : ''; const st = bold ? 3 : v<0 ? (Number.isInteger(v)?4:5) : 0; return `<c r="${ref}"${st+K?` s="${st+K}"`:''}><v>${v}</v></c>`; }
-    if (typeof v==='boolean') return `<c r="${ref}" t="b"${K?` s="6"`:''}><v>${v?1:0}</v></c>`;
+  // Kiểu ô = loại số liệu × vị trí. Loại: 0 chữ, 1 ngày dd/mm/yyyy, 2 tháng mm/yyyy, 3 số nguyên #,##0, 4 số lẻ #,##0.0###, 5 phần trăm (âm → (…) đỏ)
+  // Vị trí: 0 ngoài bảng, 1 ngoài bảng đậm (tên báo cáo), 2 dòng dữ liệu nhạt, 3 dòng dữ liệu đậm (tô xanh xám rất nhạt F7F9FC, xen kẽ; kẻ khung D0D7E2), 4 tiêu đề cột (đậm, nền xanh, canh giữa), 5 dòng tổng / cộng (đậm, nền xanh)
+  const NV=6, sid = (k, p) => k*NV + p;
+  const cell = (v, ref, pos) => {
+    const S = k => { const x=sid(k,pos); return x?` s="${x}"`:''; };
+    if (v==null || v==='') return pos>=2 ? `<c r="${ref}"${S(0)}/>` : '';
+    if (typeof v==='object' && !(v instanceof Date) && 'v' in v && !v.pct) v=+v.v;   /* ô số dạng {v} */
+    if (v && typeof v==='object' && v.pct) return isFinite(v.v) ? `<c r="${ref}"${S(5)}><v>${v.v}</v></c>` : (pos>=2?`<c r="${ref}"${S(0)}/>`:'');
+    if (v instanceof Date && !isNaN(v)) return `<c r="${ref}"${S(1)}><v>${serial(v.getFullYear(), v.getMonth()+1, v.getDate())}</v></c>`;
+    if (typeof v==='number') return isFinite(v) ? `<c r="${ref}"${S(Math.abs(v-Math.round(v))<1e-9?3:4)}><v>${+v.toPrecision(15)}</v></c>` : (pos>=2?`<c r="${ref}"${S(0)}/>`:'');
+    if (typeof v==='boolean') return `<c r="${ref}" t="b"${S(0)}><v>${v?1:0}</v></c>`;
     const s=String(v); let m;
-    if ((m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/))) return `<c r="${ref}" s="${1+K}"><v>${serial(+m[1],+m[2],+m[3])}</v></c>`;
-    if ((m=s.match(/^(\d{4})-(\d{2})$/)) && +m[2]>=1 && +m[2]<=12) return `<c r="${ref}" s="${2+K}"><v>${serial(+m[1],+m[2],1)}</v></c>`;
-    const st=(bold?3:0)+K; return `<c r="${ref}" t="inlineStr"${st?` s="${st}"`:''}><is><t xml:space="preserve">${xesc(s)}</t></is></c>`;
+    if ((m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/))) return `<c r="${ref}"${S(1)}><v>${serial(+m[1],+m[2],+m[3])}</v></c>`;
+    if ((m=s.match(/^(\d{4})-(\d{2})$/)) && +m[2]>=1 && +m[2]<=12) return `<c r="${ref}"${S(2)}><v>${serial(+m[1],+m[2],1)}</v></c>`;
+    return `<c r="${ref}" t="inlineStr"${S(0)}><is><t xml:space="preserve">${xesc(s)}</t></is></c>`;
   };
-  /* Vùng bảng của một sheet để kẻ khung: bắt đầu ở dòng tiêu đề cột (dòng đầu tiên có từ nửa số cột trở lên có chữ), kết thúc ở dòng trống đầu tiên; sau dòng trống nếu lại gặp dòng tiêu đề thì là bảng tiếp theo.
-     Trả về mảng: với mỗi dòng, số cột được kẻ khung (0 = không kẻ). */
-  const tblMap = aoa => { const n=aoa.length; const cnt=r=>(r||[]).reduce((k,v)=>k+((v==null||v==='')?0:1),0); const out=new Array(n).fill(0); let i=0;
-    while (i<n) { let st=-1; for (let j=i;j<n;j++) { const c=cnt(aoa[j]); if (c>=2 && c*2>=maxW(aoa,j)) { st=j; break; } }
-      if (st<0) break; let en=st; while (en+1<n && cnt(aoa[en+1])) en++; const ww=maxW(aoa,st); for (let j=st;j<=en;j++) out[j]=ww; i=en+1; }
-    return out; };
-  const maxW = (aoa, j) => { let w=0, k=j; while (k<aoa.length && (aoa[k]||[]).some(v=>!(v==null||v===''))) { let L=(aoa[k]||[]).length; while (L>0 && (aoa[k][L-1]==null || aoa[k][L-1]==='')) L--; w=Math.max(w,L); k++; } return w; };
+  // độ dài hiển thị của một ô (để tự đặt độ rộng cột)
+  const dlen = v => { if (v==null || v==='') return 0; if (v && typeof v==='object' && v.pct) return 8; if (v instanceof Date) return 10; if (typeof v==='boolean') return 5;
+    if (typeof v==='number') { if (!isFinite(v)) return 0; const a=Math.abs(v); const t = Math.abs(v-Math.round(v))<1e-9 ? Math.round(a).toLocaleString('en-US') : a.toLocaleString('en-US',{minimumFractionDigits:1, maximumFractionDigits:4}); return t.length + (v<0?2:0) + 1; } // đúng chuỗi Excel hiện: #,##0 / #,##0.0### / (âm)
+    const s=String(v); if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return 10; if (/^\d{4}-\d{2}$/.test(s)) return 7; return Math.max(...s.split('\n').map(x=>x.length)); };
+  // dòng tổng / cộng: dòng được đánh dấu đậm sau phần tiêu đề, hoặc ô chữ đầu tiên của dòng bắt đầu bằng "Tổng" / "Cộng"
+  const TOT_RE=/^(tổng|cộng)/i;
+  const isTotRow = r => { const f=(r||[]).find(v=>v!==''&&v!=null); return typeof f==='string' && TOT_RE.test(f.trim()); };
   const sheetXml = ws => {
-    const cols = (ws['!cols']||[]).map((c,i)=>c&&c.wch?`<col min="${i+1}" max="${i+1}" width="${Math.max(4,c.wch)+1}" customWidth="1"/>`:'').join('');
-    const TB = ws._noBorder ? [] : tblMap(ws._aoa); const rows = ws._aoa.map((r,i)=>{ const b=ws._bold.has(i); const w=TB[i]||0; const R=Array.from(r||[]); while (R.length<w) R.push(''); const cs=R.map((v,j)=>cell(v, colName(j)+(i+1), b, j<w)).join(''); return cs?`<row r="${i+1}">${cs}</row>`:''; }).join('');
+    const A=ws._aoa; const nz=r=>(r||[]).filter(v=>v!==''&&v!=null).length;
+    // vùng bảng = từ dòng đầu đến dòng cuối có ≥ 2 ô dữ liệu (bỏ các dòng tiêu đề / ghi chú một ô)
+    let r0=-1, r1=-1; A.forEach((r,i)=>{ if (nz(r)>=2) { if (r0<0) r0=i; r1=i; } });
+    // tiêu đề cột = dòng đậm đầu tiên (trong 3 dòng từ r0) + các dòng đậm liền sau + 1 dòng nhóm cột ngay trên (vd "Chi tiết hạch toán"); dòng trong vùng bảng nằm trên tiêu đề (mã cột ẩn của mẫu ASP) để trơn
+    let hs=r0, h1=r0; if (r0>=0) { let f=-1; for (let i=r0;i<=Math.min(r1,r0+3);i++) if (ws._bold.has(i)) { f=i; break; } if (f>=0) { h1=f; while (h1+1<=r1 && ws._bold.has(h1+1)) h1++; hs=Math.max(r0, f-1); } }
+    const pos=[]; let band=0; A.forEach((r,i)=>{ const inT = r0>=0 && i>=hs && i<=r1;
+      if (!inT) { pos[i] = ws._bold.has(i) ? 1 : 0; return; }
+      if (i<=h1) { pos[i]=4; band=0; return; }
+      if (ws._bold.has(i) || isTotRow(r)) { pos[i]=5; band=0; return; }
+      pos[i] = (band++ % 2) ? 3 : 2; });
+    const maxC = r0<0 ? 0 : Math.max(...A.slice(r0, r1+1).map(r=>(r||[]).length));
+    const W=[]; const a0=r0<0?0:r0; (r0<0 ? A : A.slice(r0, r1+1)).forEach((r,k)=>{ const bf=(pos[a0+k]===4||pos[a0+k]===5)?1.12:1; (r||[]).forEach((v,j)=>{ W[j]=Math.max(W[j]||0, Math.ceil(dlen(v)*bf)); }); });
+    const given=ws['!cols']||[]; const nCol=Math.max(W.length, given.length);
+    const cols = Array.from({length:nCol},(_,i)=>{ const w = W[i] ? Math.min(60, Math.max(7, W[i]+2)) : (given[i]&&given[i].wch ? given[i].wch : 0); return w?`<col min="${i+1}" max="${i+1}" width="${w+1}" customWidth="1"/>`:''; }).join('');
+    const rows = A.map((r,i)=>{ const inT = r0>=0 && i>=hs && i<=r1; const n = inT ? Math.max(maxC, (r||[]).length) : (r||[]).length;
+      let cs=''; for (let j=0;j<n;j++) cs += cell((r||[])[j], colName(j)+(i+1), inT && j>=maxC ? 0 : pos[i]); return cs?`<row r="${i+1}" ht="${HT}" customHeight="1">${cs}</row>`:''; }).join('');
     const fz=ws['!freeze']; const sv = fz ? `<sheetViews><sheetView workbookViewId="0"><pane${fz.x?` xSplit="${fz.x}"`:''}${fz.y?` ySplit="${fz.y}"`:''} topLeftCell="${colName(fz.x||0)}${(fz.y||0)+1}" activePane="${fz.x&&fz.y?'bottomRight':fz.x?'topRight':'bottomLeft'}" state="frozen"/></sheetView></sheetViews>` : '';
-    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${sv}<sheetFormatPr defaultRowHeight="15"/>${cols?`<cols>${cols}</cols>`:''}<sheetData>${rows}</sheetData></worksheet>`;
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${sv}<sheetFormatPr defaultRowHeight="${HT}" customHeight="1"/>${cols?`<cols>${cols}</cols>`:''}<sheetData>${rows}</sheetData></worksheet>`;
   };
-  const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="4"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="mm/yyyy"/><numFmt numFmtId="166" formatCode="#,##0;[Red](#,##0)"/><numFmt numFmtId="167" formatCode="#,##0.00##;[Red](#,##0.00##)"/></numFmts><fonts count="3"><font><sz val="${SZ}"/><name val="${FONT}"/><family val="2"/></font><font><b/><sz val="${SZ}"/><name val="${FONT}"/><family val="2"/></font><font><sz val="${SZ}"/><color rgb="FF0000FF"/><name val="${FONT}"/><family val="2"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF000000"/></left><right style="thin"><color rgb="FF000000"/></right><top style="thin"><color rgb="FFBFBFBF"/></top><bottom style="thin"><color rgb="FFBFBFBF"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="15"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="167" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/><xf numFmtId="167" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/><xf numFmtId="166" fontId="2" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/><xf numFmtId="166" fontId="1" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  // styles.xml: 6 loại số liệu × 6 vị trí = 36 kiểu ô (xem sid)
+  const STYLES = (()=>{ const FMT=[0,164,165,166,168,167];
+    // vị trí: [font (0 thường, 1 đậm), nền (0 không, 2 xanh tiêu đề, 3 dòng xen kẽ), khung, canh]
+    const P=[[0,0,0,''],[1,0,0,''],[0,0,1,'<alignment vertical="center"/>'],[0,3,1,'<alignment vertical="center"/>'],[1,2,1,'<alignment horizontal="center" vertical="center"/>'],[1,2,1,'<alignment vertical="center"/>']];
+    const xfs=[]; FMT.forEach(f=>P.forEach(([fo,fi,b,al])=>{ xfs.push(`<xf numFmtId="${f}" fontId="${fo}" fillId="${fi}" borderId="${b}" xfId="0"${f?' applyNumberFormat="1"':''}${fo?' applyFont="1"':''}${fi?' applyFill="1"':''}${b?' applyBorder="1"':''}${al?` applyAlignment="1">${al}</xf>`:'/>'}`); }));
+    const font=b=>`<font>${b?'<b/>':''}<sz val="${SZ}"/><name val="${FONT}"/><family val="2"/></font>`;
+    const fill=c=>`<fill><patternFill patternType="solid"><fgColor rgb="${c}"/><bgColor indexed="64"/></patternFill></fill>`;
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="5"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="mm/yyyy"/><numFmt numFmtId="166" formatCode="#,##0;[Red]\(#,##0\)"/><numFmt numFmtId="167" formatCode="0.0%;[Red]\(0.0%\)"/><numFmt numFmtId="168" formatCode="#,##0.0###;[Red]\(#,##0.0###\)"/></numFmts><fonts count="2">${font(0)}${font(1)}</fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fill('FFBDD7EE')}${fill('FFF7F9FC')}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD0D7E2"/></left><right style="thin"><color rgb="FFD0D7E2"/></right><top style="thin"><color rgb="FFD0D7E2"/></top><bottom style="thin"><color rgb="FFD0D7E2"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`; })();
   // ZIP (lưu không nén) + CRC32
   const CRC = (()=>{ const t=new Uint32Array(256); for (let n=0;n<256;n++){ let c=n; for (let k=0;k<8;k++) c = c&1 ? 0xEDB88320^(c>>>1) : c>>>1; t[n]=c>>>0; } return t; })();
   const crc32 = u => { let c=0xFFFFFFFF; for (let i=0;i<u.length;i++) c = CRC[(c^u[i])&0xFF]^(c>>>8); return (c^0xFFFFFFFF)>>>0; };

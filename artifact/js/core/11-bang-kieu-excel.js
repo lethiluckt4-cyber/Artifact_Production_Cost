@@ -3,7 +3,7 @@
 // ---------- Bảng kiểu Excel: lọc cột, sắp xếp, thanh cuộn trên, cột đầu cố định ----------
 const tblState = {}; // key -> {filters:{col:Set|null, search}, sort:{col,dir}, on:boolean}
 function cellVal(td){ return (td.textContent||'').trim(); }
-function cellNum(s){ let x=String(s).replace(/[\s\u2060]/g,'').replace(/^\+/,''); let neg=false; { const pm=x.match(/^\((.+)\)$/); if (pm) { x=pm[1]; neg=true; } } if (!/^-?[\d.,]+%?$/.test(x)) return null; let t=x.replace('%',''); if (/^-?\d+,\d+$/.test(t)) t=t.replace(',','.'); const v=num(t); return isNaN(v)?null:(neg?-Math.abs(v):v); } // số kiểu VN: 1.234,5 · 13,9%
+function cellNum(s){ let x=String(s).replace(/[\s\u2060]/g,'').replace(/^\+/,''); let neg=false; { const pm=x.match(/^\((.+)\)$/); if (pm) { x=pm[1]; neg=true; } } if (!/^-?[\d.,]+%?$/.test(x)) return null; const v=num(x.replace('%','')); return isNaN(v)?null:(neg?-Math.abs(v):v); } // số kiểu VN: 1.234,5 · 13,9%
 // Cố định cột (như Freeze Panes của Excel): n cột đầu đứng yên khi cuộn ngang
 // Mặc định cố định cột đầu tiên của mọi bảng; người dùng có thể mở rộng "từ cột đầu đến cột X" qua nút ▼ của cột (ghi nhớ trên máy)
 // Độ rộng cột đã kéo: ghi nhớ trên máy, lần sau mở lại giữ nguyên (nhấp đúp mép cột để trả về mặc định)
@@ -100,7 +100,7 @@ const XF_NUM_OPS = [['eq','Bằng'],['ne','Khác'],['gt','Lớn hơn'],['ge','L�
 const XF_TXT_OPS = [['eq','Bằng'],['ne','Khác'],['bw','Bắt đầu bằng'],['ew','Kết thúc bằng'],['ct','Có chứa'],['nct','Không chứa']];
 const XF_NUM_ITEMS = [['eq','Bằng...'],['ne','Khác...'],['gt','Lớn hơn...'],['ge','Lớn hơn hoặc bằng...'],['lt','Nhỏ hơn...'],['le','Nhỏ hơn hoặc bằng...'],['bt','Nằm giữa...'],['cu','Bộ lọc tùy chỉnh...']];
 const XF_TXT_ITEMS = [['eq','Bằng...'],['ne','Khác...'],['bw','Bắt đầu bằng...'],['ew','Kết thúc bằng...'],['ct','Có chứa...'],['nct','Không chứa...'],['cu','Bộ lọc tùy chỉnh...']];
-const xfNum = t => { const x=String(t).trim().replace(/%$/,''); if (/^-?\d+,\d+$/.test(x)) return parseFloat(x.replace(',','.')); return num(x); };
+const xfNum = t => num(String(t).trim().replace(/%$/,''));
 function xfOne(c, v){ if (!c || !c.op || c.v==null || String(c.v).trim()==='') return null;
   if (c.n) { const n=cellNum(v); if (n==null) return false; const x=xfNum(c.v); return c.op==='eq'?Math.abs(n-x)<1e-9 : c.op==='ne'?Math.abs(n-x)>=1e-9 : c.op==='gt'?n>x : c.op==='ge'?n>=x : c.op==='lt'?n<x : c.op==='le'?n<=x : c.op==='abs'?Math.abs(n)>=x : true; }
   const a=String(v).toLowerCase(), b=String(c.v).toLowerCase(); return c.op==='eq'?a===b : c.op==='ne'?a!==b : c.op==='bw'?a.startsWith(b) : c.op==='ew'?a.endsWith(b) : c.op==='ct'?a.includes(b) : c.op==='nct'?!a.includes(b) : true; }

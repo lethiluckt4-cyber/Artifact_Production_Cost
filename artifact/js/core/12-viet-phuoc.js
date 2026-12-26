@@ -788,6 +788,22 @@ function bomThemTP(themLe){ const L=state.items.filter(i=>(isFinal(i) && tpChuoi
   $('#btMoi').onclick=()=>bomMoTP('');
   $('#btX').onclick=()=>closeModal();
   $('#btLe').onclick=e=>{ e.preventDefault(); closeModal(); themLe(); }; }
+// Định mức – cột Tỷ trọng NVL (chỉ để xem và xếp thứ tự, không dùng khi tính giá thành) = SL/SP × (1 + hao hụt) × đơn giá ÷ tổng của định mức đó (cùng Mã TP + Loại ĐM, cùng thời gian hiệu lực).
+// Đơn giá: NVL = giá mua BQ năm đang xem; đế / BTP = giá thành BQ trong năm; chưa có thì lấy giá mua các năm khác, tồn đầu kỳ, hoặc cộng từ định mức.
+let bomPct = new Map(); // tính lại mỗi lần vẽ bảng Định mức
+function giaNVLNam(){ const pe=periodEnd(), nam=pe.slice(0,4), it=itemMap(); const A={}, B={}, BT={}; const add=(o,k,sl,tt)=>{ const x=o[k]||(o[k]=[0,0]); x[0]+=sl; x[1]+=tt; }; const q=x=>x&&x[0]>0?x[1]/x[0]:0;
+  state.purchases.forEach(r=>{ const sl=num(r.sl), tt=num(r.tt); if (!r.ma || sl<=0 || tt<=0) return; add(B,r.ma,sl,tt); if (String(r.ngayMua||r.ngayNhap||'').slice(0,4)===nam) add(A,r.ma,sl,tt); });
+  try { const c=calc(); c.list.filter(k=>k.slice(0,4)===nam).forEach(k=>((c.periods[k]||{}).orders||[]).forEach(o=>{ if (num(o.slTH)>0 && num(o.c154)>0) add(BT,o.maTP,num(o.slTH),num(o.c154)); })); } catch(e){ console.warn(e); }
+  const ix=new Map(); state.bom.forEach(b=>{ if (!b.maTP || !b.maNVL) return; const k=b.maTP+'\u0001'+(b.loai||'DM'); const L=ix.get(k); if (L) L.push(b); else ix.set(k,[b]); });
+  const dm=(ma,loai,d)=>(ix.get(ma+'\u0001'+(loai||'DM'))||[]).filter(b=>(!b.tuNgay || d>=b.tuNgay) && (!b.denNgay || d<=b.denNgay));
+  const memo={}; const gia=(ma,sau)=>{ if (ma in memo) return memo[ma]; let g=q(BT[ma])||q(A[ma])||q(B[ma]); if (!g) { const o=((state.opening||{}).rows||{})[ma]; if (o && num(o.sl)>0) g=num(o.tt)/num(o.sl); }
+    if (!g && it[ma] && isProd(it[ma]) && sau<8) g=sum(dm(ma,'DM',pe), b=>v(b,sau+1)); if (sau===0) memo[ma]=g; return g; };
+  const v=(b,sau)=>num(b.slTP)?num(b.slNVL)/num(b.slTP)*(1+num(b.haoHut))*gia(b.maNVL,sau||0):0;
+  return {gia:ma=>gia(ma,0), v, dm, pe}; }
+function bomTyTrong(){ const {v, dm, pe}=giaNVLNam();
+  const out=new Map(), T={}; state.bom.forEach(b=>{ if (!b.maTP || !b.maNVL) return; const x=v(b); if (!(x>0)) return;
+    const d = b.denNgay && b.denNgay<pe ? b.denNgay : b.tuNgay && b.tuNgay>pe ? b.tuNgay : pe; /* dòng hết / chưa hiệu lực: so với định mức lúc dòng đó còn áp dụng */
+    const k=b.maTP+'|'+(b.loai||'DM')+'|'+d; const t = k in T ? T[k] : (T[k]=sum(dm(b.maTP,b.loai,d), y=>v(y))); if (t>0) out.set(b, x/t); }); return out; }
 // Định mức: sắp theo thành phẩm → công đoạn trước sau (Quai → Dán đế → May đế / giày → Hoàn thiện)
 const bomTT = {t:0, M:null};
 function bomSortKey(r){ const t=Date.now();
@@ -797,7 +813,7 @@ function bomSortKey(r){ const t=Date.now();
     bomTT.M=M; bomTT.ix=ix; bomTT.im=im; bomTT.t=t; }
   const nv=bomTT.im[r.maNVL]; const ng=bomTT.M[r.maNVL] ? 0 : nv && /^(BTP|TP)/.test(String(nv.nhom)) ? 1 : nv ? 2 : 3;
   const k=bomTT.M[r.maTP] || ('9999'+r.maTP+'|9');
-  return k+'|'+(r.loai||'')+'|'+(r.tuNgay||'')+'|'+ng+String(nv?bomTT.ix(nv.nhom):99).padStart(3,'0')+'|'+String(state.bom.indexOf(r)).padStart(5,'0'); }
+  return k+'|'+(r.loai||'')+'|'+(r.tuNgay||'')+'|'+String(Math.round((1-(bomPct.get(r)||0))*1e7)).padStart(8,'0')+'|'+ng+String(nv?bomTT.ix(nv.nhom):99).padStart(3,'0')+'|'+String(state.bom.indexOf(r)).padStart(5,'0'); }
 
 // Nạp 1 lần dữ liệu mua vào 2026 (data/mua-2026.js). Không nhân đôi: dòng nào đã có (cùng ngày nhập, số HĐ, mã, SL, thành tiền) thì bỏ qua.
 async function vpNapMua2026(){ const fx=(state.settings.nhomFix=state.settings.nhomFix||{}); if (store.readOnly || fx.__mua2026) return 0;

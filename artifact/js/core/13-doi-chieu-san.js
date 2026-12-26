@@ -15,7 +15,9 @@ function dcsCfg(){ const s=(typeof state!=='undefined' && state.settings) ? stat
 /* ---------- tiện ích ---------- */
 const dcsN = s => String(s==null?'':s).normalize('NFC').replace(/[\u00a0\s]+/g,' ').replace(/\s*[|\/]\s*/g,'/').trim().toLowerCase();
 const dcsR = v => Math.round((+v||0)*100)/100;
-function dcsSo(v){ if (v==null || v==='') return 0; if (typeof v==='number') return isFinite(v)?v:0; return (typeof num==='function') ? num(v) : (+String(v).replace(/[^\d.-]/g,'')||0); }
+/* Số dạng chữ trong báo cáo sàn / sổ: file máy xuất ghi 179,000 = 179000 (không phải số người gõ) → đọc riêng, không dùng num() */
+function dcsSo(v){ if (v==null || v==='') return 0; if (typeof v==='number') return isFinite(v)?v:0; let t=String(v).replace(/\u2060/g,'').trim().replace(/\s/g,''); { const pm=t.match(/^\((.+)\)$/); if (pm) { const x=dcsSo(pm[1]); return x ? -Math.abs(x) : 0; } }
+  let x; if(/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) x=parseFloat(t.replace(/\./g,'').replace(',','.')); else if(/^-?\d+,(\d{1,2}|\d{4,})$/.test(t) || /^-?0,\d+$/.test(t)) x=parseFloat(t.replace(',','.')); else x=parseFloat(t.replace(/,/g,'')); return isNaN(x)?0:x; }
 function dcsD(v){ if (v==null || v==='') return '';
   if (v instanceof Date && !isNaN(v)) return `${v.getFullYear()}-${String(v.getMonth()+1).padStart(2,'0')}-${String(v.getDate()).padStart(2,'0')}`;
   if (typeof v==='number') { if (v>20000 && v<90000) { const d=new Date(Math.round((v-25569)*86400000)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`; } return ''; }

@@ -68,7 +68,7 @@ const F = {
   hkdtt:    ['ngay','hkd','khau','tuNgay','denNgay','soTien','ghiChu'],
   hkdbk:    ['ngay','hkd','khau','ma','sl','donGia','tt','ghiChu','ngayTra'],              // bảng kê mua HKD (nhập theo bảng kê HKD gửi)
           // tiền thực trả HKD gia công
-  adjustments:['ngaySX','maTP','maVT','dieuChinh','lyDo','nguon'],
+  adjustments:['ngaySX','maTP','maVT','dieuChinh','lyDo','nguon','xt','ngayXT'],   /* xt = số phiếu Xuất thêm NVL, ngayXT = ngày đưa ra đề xuất (2 cột cuối, dữ liệu cũ đọc bình thường) */
   issues:   ['maPhieu','ngay','maVT','sl','lyDo','loai','kho'],
   sales:    ['ngay','ma','sl','donGia','doanhSo','ghiChu','hoaDon','khach','kho','kenh'],
   plan:     ['ngaySX','maTP','soMe','ghiChu'],
