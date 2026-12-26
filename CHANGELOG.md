@@ -6,7 +6,7 @@ Mới nhất ở trên cùng. Chi tiết từng lần sửa: `git log` (mỗi co
 
 ---
 
-## TÓM TẮT NHANH – cập nhật 21/12 → 26/12/2026 (bản mới nhất: 1798249707-b2c4)
+## TÓM TẮT NHANH – cập nhật 21/12 → 26/12/2026 (bản mới nhất: 1798250201-7fe2)
 
 Chi tiết từng mục, tệp đã sửa: xem các phiên bản bên dưới.
 
@@ -43,10 +43,18 @@ Chi tiết từng mục, tệp đã sửa: xem các phiên bản bên dưới.
 12. Xuất dùng chung: tab **Xuất thêm NVL vào lệnh SX** (phiếu `XTyyyy-mm.dd-nn`, tối đa 10% định mức mỗi lệnh, không làm âm kho).
 13. Nhập – Xuất – Tồn: nút **Kiểm tra đề xuất** (chỉ xem): NVL còn nhiều, vì sao chưa sản xuất thêm.
 14. Hai ô chọn / tìm NVL ở mục 12, 13: bấm vào hiện danh sách **Mã / Tên / ĐVT**, gõ để lọc.
+15. Hướng dẫn: thêm mục **Cập nhật mới** ở đầu trang, bổ sung các phần còn thiếu. Từ nay mỗi thay đổi đều ghi vào Hướng dẫn và nhật ký này.
 
 **Khi cập nhật app:** `adjustments` thêm 2 cột **ở cuối**: `xt`, `ngayXT` (dữ liệu cũ đọc bình thường, để trống). Thêm `settings.xtMaxPct`. Có 2 bước chuyển đổi chạy 1 lần khi mở: `settings.chuaHDV3`, `chuaHDV4` (`core/luu-tru.js`), ghi lại cột *Mua hàng chưa HĐ*.
 
 ---
+
+## Phiên bản 1798250201-7fe2 – 26/12/2026
+
+| Thay đổi | Sửa ở | Lưu ý khi làm app |
+|---|---|---|
+| **Hướng dẫn: mục Cập nhật mới** ở đầu trang, liệt kê thay đổi theo ngày. | `screens/huong-dan.js` – `#hdMoi` | Mỗi lần đổi nội dung: thêm 1 dòng ở đây, sửa phần hướng dẫn liên quan, ghi CHANGELOG. |
+| Bổ sung phần thiếu: cách nhận biết một hóa đơn mua (Số HĐ + Nhà cung cấp + Ngày HĐ), nơi đổi mức xuất thêm 10%, cách dùng ô tìm NVL. | `screens/huong-dan.js` | Chỉ thêm chữ, số liệu không đổi. |
 
 ## Phiên bản 1798249707-b2c4 – 26/12/2026
 
