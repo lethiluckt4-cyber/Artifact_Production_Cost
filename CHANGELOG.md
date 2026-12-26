@@ -6,7 +6,7 @@ Mới nhất ở trên cùng. Chi tiết từng lần sửa: `git log` (mỗi co
 
 ---
 
-## TÓM TẮT NHANH – cập nhật 21/12 → 26/12/2026 (bản mới nhất: 1798251439-87c7)
+## TÓM TẮT NHANH – cập nhật 21/12 → 26/12/2026 (bản mới nhất: 1798257442-07db)
 
 Chi tiết từng mục, tệp đã sửa: xem các phiên bản bên dưới.
 
@@ -47,10 +47,30 @@ Chi tiết từng mục, tệp đã sửa: xem các phiên bản bên dưới.
 16. File tải HĐ chuyển ngày, sheet Mua hàng trong nước: dòng **Không kèm hóa đơn** để trống Số hóa đơn, Ngày hóa đơn (và Mẫu số, Ký hiệu).
 17. File tải HĐ chuyển ngày: ô **Tìm số hóa đơn**, ra đủ các dòng của hóa đơn đó, cả dòng không kèm hóa đơn.
 18. File tải HĐ chuyển ngày: cột **% thuế GTGT** ghi số, không có ký hiệu % (8% ghi là `8`).
+19. **Sửa lỗi đọc số** có đúng 3 số lẻ: `0,125` → 0,125 (trước thành 125), `950,125` → 950,125 (trước thành 950.125). Áp dụng khi gõ, Sửa rồi Lưu, dán, nhập csv, lọc và Xuất Excel.
+20. **Tách hóa đơn** (chuyển kho tự động và nút Tách): thành tiền phần tách = SL tách × đơn giá hóa đơn; hai phần giữ đơn giá hóa đơn.
+21. Mua hàng: cột **Tiền thuế GTGT** tự tính, sửa tay được. % thuế gõ `0` = không chịu thuế, trống = chưa nhập.
+22. File tải HĐ chuyển ngày: cảnh báo **thiếu % thuế GTGT** và **số phiếu trùng, chỉ khác số 0 đầu**.
+23. NXT: trạng thái mã hết hàng do cân đối đổi thành **Hết hàng: (Đang bị CĐNVL)**, vẫn Rủi ro cao.
 
-**Khi cập nhật app:** `adjustments` thêm 2 cột **ở cuối**: `xt`, `ngayXT` (dữ liệu cũ đọc bình thường, để trống). Thêm `settings.xtMaxPct`. Có 2 bước chuyển đổi chạy 1 lần khi mở: `settings.chuaHDV3`, `chuaHDV4` (`core/luu-tru.js`), ghi lại cột *Mua hàng chưa HĐ*.
+**Khi cập nhật app:** `adjustments` thêm 2 cột **ở cuối**: `xt`, `ngayXT`; `purchases` thêm 1 cột **ở cuối**: `tienThue` (trống = tự tính). Dữ liệu cũ đọc bình thường. Thêm `settings.xtMaxPct`. Có 2 bước chuyển đổi chạy 1 lần khi mở: `settings.chuaHDV3`, `chuaHDV4` (`core/luu-tru.js`), ghi lại cột *Mua hàng chưa HĐ*.
 
 ---
+
+## Phiên bản 1798257442-07db – 26/12/2026
+
+| Thay đổi | Sửa ở | Lưu ý khi làm app |
+|---|---|---|
+| **Sửa lỗi đọc số có đúng 3 số lẻ.** Một dấu phẩy = số lẻ; chấm nhóm 3 = hàng nghìn; có cả hai dấu thì dấu đứng sau là số lẻ; `0.125` = số lẻ. | `core/tien-ich.js` – `num()`, `pctIn()`, `numI()`; `ui/bang-excel-loc-sap-xep.js` – `cellNum()`, `xfNum()` | Không đổi số thành chữ rồi gọi `num()` (`String(950.125)` sẽ thành 950125). Ô `type=number` dùng `numI(el)`. File Excel **Định mức** xuất trước bản này ghi sai SL/SP dưới 1 có 3 số lẻ (0,015 thành 15). |
+| **Sửa rồi Lưu mà không gõ** thì giữ nguyên số gốc, ở cả hộp thoại chứng từ, Số dư đầu kỳ, Chi phí 622/627. | `ui/luoi-nhap-lieu.js` – `dataset.o`; `so-du-dau-ky.js`, `chi-phi-622-627.js` | Trước đó hộp thoại ghi lại số đã làm tròn 4 số lẻ. |
+| **Dán / nhập csv:** tự nhận kiểu số tiếng Việt hay tiếng Anh theo cả vùng; không xác định được (chỉ có dạng `1,234`) thì hỏi lại. | `screens/tai-du-lieu.js` – `kieuSo()`, `doiSoAnh()`; `ui/nhap-excel-hop-thoai.js` | csv đọc UTF-8, giữ chữ gốc. File xlsx có ô số thật không ảnh hưởng. |
+| **Chuyển kho tự động:** thành tiền dòng tách = SL tách × đơn giá hóa đơn (trước chia theo tỷ lệ số lượng). Dòng gốc nhận phần còn lại. | `calc/chuyen-ngay-nhap-kho.js` – `ttTach()` | Tổng tiền hóa đơn không đổi. Không có đơn giá thì chia theo tỷ lệ. |
+| **Nút Tách tay:** hai phần giữ đơn giá hóa đơn (trước đơn giá phần còn lại tính ngược từ thành tiền). Ô đơn giá của dòng tách bị khóa. | `ui/luoi-nhap-lieu.js` – `liveCalc()`, `commitRow()`; `gopDong()` khi gộp lại | Gộp lại trả đúng SL, thành tiền, đơn giá, thuế ban đầu. |
+| **Tiền thuế GTGT ở Mua hàng** tự tính, sửa tay được. Đổi SL / đơn giá / thành tiền / % thuế thì về tự tính. | `thueTu()`, `thueTay()`, `thueCua()`, `tachThue()`; `cau-hinh-luoi.js` | Cột dữ liệu mới `tienThue` ở **cuối** `purchases`. Số sửa tay đi thẳng vào file tải. |
+| **Cảnh báo ở File tải HĐ chuyển ngày:** hóa đơn thiếu % thuế; số phiếu trùng chỉ khác số 0 đầu. Hỏi lại trước khi xuất. | `xuat-phieu-ke-toan.js` – `H.thieu`, `H.khac0`, `ctOfHD()` | `thueGTGT` trống = thiếu, 0 = không chịu thuế (không báo). Số phiếu so với mọi hóa đơn mua cùng ngày. |
+| **NXT:** trạng thái `Hết hàng: (Đang bị CĐNVL)` thay `Tồn = 0 do cân đối NVL …`. | `calc/tinh-gia-thanh.js` | Điều kiện và phân loại Rủi ro cao giữ nguyên. |
+
+Đã đối chiếu trên dữ liệu thật: 11 kỳ tính giống hệt bản trước; 288 dòng mua, 501 dòng bán, 24 dòng định mức, 22 mã tồn đầu không có dòng nào sai do lỗi đọc số.
 
 ## Phiên bản 1798251439-87c7 – 26/12/2026
 

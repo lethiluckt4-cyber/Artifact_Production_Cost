@@ -81,7 +81,7 @@ function orderDetail(o){
   <div style="text-align:right;margin-top:12px"><button class="btn" id="mclose">Đóng</button></div>`;
   modal(html);
   const reopen = () => { const p=P(); const no=p && p.orders.find(x=>x.maLenh===o.maLenh); if (no) orderDetail(no); else { closeModal(); render(); } };
-  $('#adjAdd').onclick=()=>{ if (isLocked(kyOf(o.ngaySX))) return toast('Kỳ đã khóa – mở khóa để cân đối'); const sl=num($('#adjSL').value); if(!sl) return toast('Nhập số lượng cân đối'); state.adjustments.push({_id:uid(), ngaySX:o.ngaySX, maTP:o.maTP, maVT:$('#adjVT').value, dieuChinh:sl, lyDo:$('#adjLy').value, nguon:'Tay'}); changed(); calcCache=null; reopen(); };
+  $('#adjAdd').onclick=()=>{ if (isLocked(kyOf(o.ngaySX))) return toast('Kỳ đã khóa – mở khóa để cân đối'); const sl=numI($('#adjSL')); if(!sl) return toast('Nhập số lượng cân đối'); state.adjustments.push({_id:uid(), ngaySX:o.ngaySX, maTP:o.maTP, maVT:$('#adjVT').value, dieuChinh:sl, lyDo:$('#adjLy').value, nguon:'Tay'}); changed(); calcCache=null; reopen(); };
   document.querySelectorAll('#adjList [data-del]').forEach(b=>b.onclick=()=>{ state.adjustments = state.adjustments.filter(a=>a._id!==b.dataset.del); changed(); calcCache=null; reopen(); });
   $('#mclose').onclick=()=>{ closeModal(); render(); };
 }

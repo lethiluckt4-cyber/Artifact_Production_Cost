@@ -21,7 +21,7 @@ function vCosts(m){
     const rows = MR.map(x=>mk(x, x.ky, f=>num((state.costs[x.ky]||{})[f.k]))); const T=costTotals(MR); rows.push(mk(T, 'Cả năm', f=>sum(MR,x=>num((state.costs[x.ky]||{})[f.k]))));
     exportSheet(`ChiPhi_622_627_${y}.xlsx`, 'ChiPhi', rows); };
   curSave = ()=>saveC(editRow);
-  const saveC = ky => { const c=state.costs[ky]||(state.costs[ky]={}); m.querySelectorAll(`input.ci[data-ky="${ky}"]`).forEach(inp=>{ c[inp.dataset.k]=num(inp.value); }); editRow=null; changed(); render(); toast('Đã lưu'); };
+  const saveC = ky => { const c=state.costs[ky]||(state.costs[ky]={}); m.querySelectorAll(`input.ci[data-ky="${ky}"]`).forEach(inp=>{ if (inp.value===inp.defaultValue) return; c[inp.dataset.k]=num(inp.value); }); editRow=null; changed(); render(); toast('Đã lưu'); };
   const startEdit = ky => guardEdit(()=>{ if (isLocked(ky)) return toast('Kỳ đã khóa'); editRow=ky; render(); const f=$(`input.ci[data-ky="${ky}"]`); if(f){ f.focus(); f.select(); } });
   m.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>startEdit(b.dataset.edit));
   m.querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>saveC(b.dataset.save));

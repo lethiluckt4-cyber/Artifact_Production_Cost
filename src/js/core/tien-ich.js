@@ -10,12 +10,20 @@ const rQ = v => round(num(v),2), rT = v => Math.round(num(v));
 // Một tờ hóa đơn mua = Số HĐ + Nhà cung cấp + Ngày HĐ (NCC có thể dùng lại số HĐ ở ký hiệu / năm khác, vd 00000044 ngày 02/03 và 13/05). Dòng tách / chuyển ngày nhập kho giữ nguyên Ngày HĐ nên vẫn cùng hóa đơn.
 const hdKey = r => [r.hoaDon||'', r.ncc||'', r.ngayMua||''].join('\u0001'); // xuất Excel: số lượng 2 số lẻ, thành tiền số nguyên
 const fmtPct = v => (v===''||v==null||!num(v)) ? '' : (num(v)*100).toLocaleString('vi-VN',{maximumFractionDigits:4})+'%';
-const pctIn = v => { let t=String(v==null?'':v).trim(); if(!t) return 0; t=t.replace('%','').trim(); if(t.includes(',') && !/\.\d{3}/.test(t)) t=t.replace(',','.'); return num(t)/100; };
+const pctIn = v => { const t=String(v==null?'':v).replace('%','').trim(); if(!t) return 0; return (/^[+-]?\d+\.\d+$/.test(t) ? parseFloat(t) : num(t))/100; }; // 8,125% · 8.125% → 0.08125
 const fmtP = v => { if (v==null || isNaN(v)) return ''; const x=Math.abs(v*100)<0.05 ? 0 : v*100; return negP(x, Math.abs(x).toLocaleString('vi-VN', {maximumFractionDigits:1}) + '%'); };
 const fmtD = s => { if(!s) return ''; const [y,m,d]=String(s).split('-'); return d && m && y ? `${d}/${m}/${y}` : s; };
 const fmtKy = ky => { if(!ky) return ''; if(ky.startsWith('R:')) { const [,a,b]=ky.split(':'); return `${fmtD(a)} – ${fmtD(b)}`; } if(ky.length===4) return `cả năm ${ky}`; const [y,m]=ky.split('-'); return `${m}/${y}`; };
 const kyOf = s => (s||'').slice(0,7);
-const num = v => { if (v==null || v==='') return 0; if (typeof v==='number') return v; let t=String(v).trim().replace(/\s/g,''); { const m=t.match(/^\((.+)\)$/); if (m) t='-'+m[1].replace(/^-/,''); } let x; if(/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) x=parseFloat(t.replace(/\./g,'').replace(',','.')); else if(/^-?\d+,(\d{1,2}|\d{4,})$/.test(t)) x=parseFloat(t.replace(',','.')); else x=parseFloat(t.replace(/,/g,'')); return isNaN(x)?0:x; };
+// Đọc số người dùng gõ / dán: kiểu Việt Nam – dấu phẩy = số lẻ, dấu chấm = hàng nghìn (0,125 → 0.125 · 950,125 → 950.125 · 1.234,5 → 1234.5 · 1.234 → 1234).
+// Có cả hai dấu: dấu đứng sau là số lẻ (1,234.5 → 1234.5). Nhiều nhóm phẩy (1,234,567) = hàng nghìn. Bắt đầu bằng 0 (0.125) = số lẻ. Truyền số (typeof number) thì giữ nguyên – KHÔNG đổi số thành chữ rồi gọi num().
+const num = v => { if (v==null || v==='') return 0; if (typeof v==='number') return v; let t=String(v).trim().replace(/\s/g,''); { const m=t.match(/^\((.+)\)$/); if (m) t='-'+m[1].replace(/^-/,''); }
+  const c=t.lastIndexOf(','), d=t.lastIndexOf('.');
+  if (c>=0 && d>=0) t = c>d ? t.replace(/\./g,'').replace(',','.') : t.replace(/,/g,'');
+  else if (c>=0) t = /^[+-]?\d{1,3}(,\d{3}){2,}$/.test(t) ? t.replace(/,/g,'') : t.replace(',','.');
+  else if (/^[+-]?[1-9]\d{0,2}(\.\d{3})+$/.test(t)) t=t.replace(/\./g,'');
+  const x=parseFloat(t); return isNaN(x)?0:x; };
+const numI = el => el.type==='number' ? (Number(el.value)||0) : num(el.value); // ô <input type=number> trả về dấu chấm = số lẻ
 const daysInMonth = ky => { const [y,m]=ky.split('-').map(Number); return new Date(y,m,0).getDate(); };
 const nextKy = ky => { let [y,m]=ky.split('-').map(Number); m++; if(m>12){m=1;y++;} return `${y}-${String(m).padStart(2,'0')}`; };
 const todayKy = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; };

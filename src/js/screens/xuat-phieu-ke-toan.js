@@ -19,7 +19,10 @@ function ctIssues(list, dsHD){ const out=[]; const dai=[...new Set(list.map(Stri
   const c={}; (dsHD||[]).forEach(r=>{ c[r[0]]=(c[r[0]]||0)+1; }); const trung=Object.keys(c).filter(k=>c[k]>1);
   if (trung.length) out.push(`<b>${trung.length} số phiếu bị trùng</b> (các nhà cung cấp khác nhau có cùng số và cùng ngày hóa đơn): ${trung.slice(0,8).map(esc).join(', ')}${trung.length>8?'…':''}`);
   return out; }
-const ctOfHD = H => ctIssues([...H.mua.map(r=>r[6]), ...H.nvk.map(r=>r[3])], H.ds);
+const ctOfHD = H => { const a=ctIssues([...H.mua.map(r=>r[6]), ...H.nvk.map(r=>r[3])], H.ds); const ds=l=>`${l.slice(0,8).map(esc).join(', ')}${l.length>8?'…':''}`;
+  if (H.khac0.length) a.push(`<b>${H.khac0.length} số phiếu trùng, chỉ khác số 0 đầu</b>: ${ds(H.khac0.map(x=>x.join(' và ')))}`);
+  if (H.thieu.length) a.push(`<b>${H.thieu.length} hóa đơn thiếu % thuế GTGT</b>: ${ds(H.thieu)}`);
+  return a; };
 const ctBox = a => a.length ? `<div class="warnbox" style="background:#fee2e2;border-color:#fca5a5;color:var(--bad)">⚠ ${a.join('<br>⚠ ')}</div>` : '';
 const ctGuard = (a, go) => a.length ? confirmBox(`${ctBox(a)}Vẫn xuất file?`, go) : go();
 // ---- File tải HĐ chuyển ngày nhập kho (Mua hàng trong nước + Nghiệp vụ khác khai thuế phần không kèm HĐ) ----
@@ -46,7 +49,7 @@ function buildHDChuyen(){
     const r0=rs[0], ngHD=r0.ngayMua, soHD=r0.hoaDon, ncc=r0.ncc||'', goc=`NK${yymmdd(ngHD)}-${soHD}`; const pick=k=>{ const x=rs.find(r=>String(r[k]||'').trim()); return x?String(x[k]).trim():''; }; const maNCC=pick('maNCC'), mauSo=pick('mauSo'), kyHieu=pick('kyHieu');
     // thuế: tổng theo từng thuế suất trên tờ hóa đơn, chia về từng dòng, phần lẻ dồn vào dòng lớn nhất
     const tax=new Map(); const byRate={};
-    rs.forEach(r=>{ const t=num(r.thueGTGT); if (t>0) (byRate[t]=byRate[t]||[]).push(r); });
+    rs.forEach(r=>{ if (thueTay(r)) { tax.set(r, num(r.tienThue)); return; } const t=num(r.thueGTGT); if (t>0) (byRate[t]=byRate[t]||[]).push(r); });
     Object.entries(byRate).forEach(([t,list])=>{ const T=Math.round(sum(list,r=>num(r.tt))*t); let a=0; list.forEach(r=>{ const v=Math.round(num(r.tt)*t); tax.set(r,v); a+=v; }); if (a!==T) { const big=list.reduce((x,y)=>num(y.tt)>num(x.tt)?y:x); tax.set(big, tax.get(big)+T-a); } });
     // phiếu theo ngày nhập kho
     const byD={}; rs.forEach(r=>{ const k=(khong(r)?'2':'1')+(r.ngayNhap||ngHD); (byD[k]=byD[k]||[]).push(r); });
@@ -59,12 +62,17 @@ function buildHDChuyen(){
         mua.push([++stt,'Mua hàng trong nước nhập kho','Chưa thanh toán', kem?'Nhận kèm hóa đơn':'Không kèm hóa đơn', d, d, so, kem?mauSo:'', kem?kyHieu:'', kem?soHD:'', kem?ngHD:'', maNCC, ncc, dg, r.ma, it.ten||'', k155?'155':kho, k155?'1551':tkOfKho(kho,'152'), 331, it.dvt||'', round(num(r.sl),4), round(num(r.donGia),4), tt, kem&&num(r.thueGTGT)>0?tsASP(r.thueGTGT):'', kem&&t?t:'', kem&&t?1331:'', 1]); mua[mua.length-1]._hd=soHD; // để ô tìm theo số HĐ ra cả dòng không kèm hóa đơn
         if (kem) { kemTT+=tt; thueMua+=t; } else { khongTT+=tt; if (t) { thueNVK+=t; if (!nvDg) nvDg=dg; const x=(nv[num(r.thueGTGT)]=nv[num(r.thueGTGT)]||{tt:0,t:0}); x.tt+=tt; x.t+=t; } } });
     });
-    Object.keys(nv).map(Number).sort((a,b)=>a-b).forEach(ts=>{ const x=nv[ts]; const dgT=`Thuế GTGT hàng nhập kho trước hóa đơn - Số HĐ ${soHD} (${fmtD(ngHD)})`; nvk.push([++sttN, ngHD, ngHD, 'NVK'+goc.slice(2), dgT, dgT, 1331, 331, x.t, maNCC, dgT, x.tt, tsASP(ts), '', x.t, 1331, ngHD, soHD, mauSo, kyHieu, 1, maNCC, ncc]); });
+    Object.keys(nv).map(Number).sort((a,b)=>a-b).forEach(ts=>{ const x=nv[ts]; const dgT=`Thuế GTGT hàng nhập kho trước hóa đơn - Số HĐ ${soHD} (${fmtD(ngHD)})`; nvk.push([++sttN, ngHD, ngHD, 'NVK'+goc.slice(2), dgT, dgT, 1331, 331, x.t, maNCC, dgT, x.tt, ts?tsASP(ts):'', '', x.t, 1331, ngHD, soHD, mauSo, kyHieu, 1, maNCC, ncc]); });
     const tongTT=sum(rs,r=>num(r.tt)), tongThue=sum([...tax.values()],v=>v);
     ds.push([goc, soHD, tongTT, tongThue]);
     dc.push([soHD, ngHD, ncc, kemTT, khongTT, tongTT, kemTT+khongTT-tongTT, thueMua, thueNVK, tongThue, thueMua+thueNVK-tongThue, kemTT+khongTT+thueMua+thueNVK, tongTT+tongThue, kemTT+khongTT+thueMua+thueNVK-tongTT-tongThue]);
   });
-  return {mua, nvk, ds, dc, n:hds.length};
+  // thiếu % thuế: ô trống (0 = 0% / không chịu thuế thì không báo)
+  const thieu=hds.filter(rs=>rs.some(r=>r.thueGTGT===''||r.thueGTGT==null)).map(rs=>rs[0].hoaDon);
+  // số phiếu trùng, chỉ khác số 0 đầu (117 và 00000117 cùng ngày hóa đơn) – so với mọi hóa đơn mua đã nhập
+  const b0=r=>(r.ngayMua||'')+'|'+String(r.hoaDon).trim().replace(/^0+(?=.)/,''), nh={}; Object.values(g).forEach(rs=>{ (nh[b0(rs[0])]=nh[b0(rs[0])]||new Set()).add(String(rs[0].hoaDon).trim()); });
+  const khac0=[...new Set(hds.map(rs=>b0(rs[0])))].filter(k=>nh[k].size>1).map(k=>[...nh[k]].map(s=>`NK${yymmdd(k.split('|')[0])}-${s}`));
+  return {mua, nvk, ds, dc, thieu, khac0, n:hds.length};
 }
 function xuatHDChuyen(){
   const H=buildHDChuyen(); if (!H.n) return toast('Kỳ đang xem không có hóa đơn chuyển ngày nhập kho', 3500);

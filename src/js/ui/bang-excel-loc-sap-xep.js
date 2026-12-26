@@ -13,7 +13,7 @@ function txtCond(c, v){ const raw=String(v??'').trim(); if (c.op==='tblank') ret
   let q=lowNFC(c.val), t=lowNFC(raw); if (normQ(q)===q) { t=normQ(raw); }
   switch(c.op){ case 'tc': return t.includes(q); case 'tnc': return !t.includes(q); case 'tsw': return t.startsWith(q); case 'tew': return t.endsWith(q); case 'teq': return t===q; case 'tne': return t!==q; } return true; }
 function cellDate(s){ const v=String(s).trim(); let m=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); if (m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`; m=v.match(/^(\d{1,2})\/(\d{4})$/); if (m) return `${m[2]}-${m[1].padStart(2,'0')}`; return null; } // ngày dd/mm/yyyy → yyyy-mm-dd; tháng mm/yyyy → yyyy-mm
-function cellNum(s){ let x=String(s).replace(/\s/g,'').replace(/^\+/,''); { const m=x.match(/^\((.+)\)$/); if (m) x='-'+m[1]; } if (!/^-?[\d.,]+%?$/.test(x)) return null; let t=x.replace('%',''); if (/^-?\d+,\d+$/.test(t)) t=t.replace(',','.'); const v=num(t); return isNaN(v)?null:v; } // số kiểu VN: 1.234,5 · 13,9%
+function cellNum(s){ let x=String(s).replace(/\s/g,'').replace(/^\+/,''); { const m=x.match(/^\((.+)\)$/); if (m) x='-'+m[1]; } if (!/^-?[\d.,]+%?$/.test(x)) return null; const v=num(x.replace('%','')); return isNaN(v)?null:v; } // số kiểu VN: 1.234,5 · 13,9%
 // Cố định cột (như Freeze Panes của Excel): n cột đầu đứng yên khi cuộn ngang
 function freezeCols(tbl){ const N=+tbl.dataset.freeze||0; if (N<2) return; const ths=[...tbl.querySelectorAll('thead th')]; const rows=[...tbl.querySelectorAll('tbody tr')];
   const tw=tbl.closest('.tw'); const cap=tw ? tw.clientWidth*0.86 : 1e9; // màn hình hẹp: bớt cột cố định để vẫn còn chỗ cuộn
@@ -76,7 +76,7 @@ const XF = {
   txt:{lbl:'chữ', ops:[['eq','bằng'],['ne','khác'],['sw','bắt đầu bằng'],['ew','kết thúc bằng'],['c','chứa'],['nc','không chứa'],['blank','trống'],['nblank','không trống']],
        menu:[['eq','Bằng…'],['ne','Khác…'],['sw','Bắt đầu bằng…'],['ew','Kết thúc bằng…'],['c','Chứa…'],['nc','Không chứa…'],['','Bộ lọc tùy chỉnh…']]}
 };
-const xfNum = v => num(String(v).trim().replace(/%$/,'').replace(/^(-?\d+),(\d+)$/,'$1.$2'));
+const xfNum = v => num(String(v).trim().replace(/%$/,''));
 function condOne(k, c, v){ if (!c || !c.op) return true;
   if (k==='num') { if (c.op==='neg') { const n=cellNum(v); return n!=null && n<0; } const n=cellNum(v); if (n==null) return c.op==='ne'; const x=xfNum(c.val); const E=1e-9;
     switch(c.op){ case 'eq': return Math.abs(n-x)<E; case 'ne': return Math.abs(n-x)>=E; case 'gt': return n>x; case 'ge': return n>=x-E; case 'lt': return n<x; case 'le': return n<=x+E; case 'abs': return Math.abs(n)>=x-E; } return true; }

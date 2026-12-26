@@ -20,7 +20,7 @@ const CAL_TYPES = ['Nghỉ lễ / công ty','Nghỉ chờ việc','Tăng ca / l�
 const F = {
   items:    ['ma','ten','nhom','dvt','kho'],
   bom:      ['loai','maTP','maNVL','slTP','slNVL','lanNgay','haoHut','maThayThe','tuNgay','denNgay','tyLe','ghiChu'],
-  purchases:['ngayNhap','ngayMua','hoaDon','ncc','ma','sl','donGia','tt','kho','ghiChu','chuaHD','thueGTGT','maNCC','mauSo','kyHieu'],
+  purchases:['ngayNhap','ngayMua','hoaDon','ncc','ma','sl','donGia','tt','kho','ghiChu','chuaHD','thueGTGT','maNCC','mauSo','kyHieu','tienThue'],
   orders:   ['maLenh','ngayXuatNVL','ngaySX','maTP','loaiDM','slKH','dieuChinhTP','ghiChu','khoa','nguon','slDX','slGoc'],
   adjustments:['ngaySX','maTP','maVT','dieuChinh','lyDo','nguon','xt','ngayXT'],
   issues:   ['maPhieu','ngay','maVT','sl','lyDo','loai','kho'],
@@ -72,7 +72,7 @@ const TEMPLATE = {
   TonDau:      {ent:'opening', cols:[['ky','Kỳ (mm/yyyy)'],['ma','Mã hàng'],['sl','Tồn đầu kỳ - Số lượng'],['tt','Tồn đầu kỳ - Giá trị'],['kho','Kho']]},
   DinhMuc:     {ent:'bom', cols:[['loai','Loại ĐM'],['maTP','Mã TP'],['maNVL','Mã NVL'],['slTP','SL TP/lần'],['slNVL','SL NVL/lần'],['lanNgay','Lần/ngày'],['haoHut','Hao hụt % (gõ 2% hoặc 0.02)'],['tuNgay','Hiệu lực từ (trống = từ đầu)'],['denNgay','Hiệu lực đến (trống = vô thời hạn)'],['ghiChu','Ghi chú']]},
   NVLThayThe:  {ent:'subs', cols:[['maTP','Mã TP (trống = mọi TP)'],['maNVL','Mã NVL gốc'],['maThayThe','Mã NVL thay thế'],['tuNgay','Từ ngày'],['denNgay','Đến ngày (trống = vô thời hạn)'],['tyLe','Tỷ lệ thay thế (0.3 = 30%, trống = 100%)'],['ghiChu','Ghi chú']]},
-  MuaHang:     {ent:'purchases', cols:[['ngayNhap','Ngày nhập kho'],['ngayMua','Ngày hóa đơn'],['hoaDon','Số hóa đơn'],['ncc','Nhà cung cấp'],['ma','Mã hàng'],['sl','Số lượng'],['donGia','Đơn giá'],['tt','Thành tiền'],['kho','Kho'],['ghiChu','Ghi chú'],['chuaHD','Mua hàng chưa HĐ (tự ghi, để trống được)'],['thueGTGT','% thuế GTGT (gõ 8% hoặc 0.08)'],['maNCC','Mã nhà cung cấp'],['mauSo','Mẫu số HĐ'],['kyHieu','Ký hiệu HĐ']]},
+  MuaHang:     {ent:'purchases', cols:[['ngayNhap','Ngày nhập kho'],['ngayMua','Ngày hóa đơn'],['hoaDon','Số hóa đơn'],['ncc','Nhà cung cấp'],['ma','Mã hàng'],['sl','Số lượng'],['donGia','Đơn giá'],['tt','Thành tiền'],['kho','Kho'],['ghiChu','Ghi chú'],['chuaHD','Mua hàng chưa HĐ (tự ghi, để trống được)'],['thueGTGT','% thuế GTGT (gõ 8% hoặc 0.08)'],['maNCC','Mã nhà cung cấp'],['mauSo','Mẫu số HĐ'],['kyHieu','Ký hiệu HĐ'],['tienThue','Tiền thuế GTGT (trống = tự tính)']]},
   LenhSX:      {ent:'orders', cols:[['khoa','Khóa kế hoạch (MÃ#yyyymmdd@SL~mẻ – nếu có thì bỏ trống các cột sau)'],['ngaySX','Ngày sản xuất'],['maTP','Mã sản phẩm'],['slKH','Số lượng'],['dieuChinhTP','Điều chỉnh TP (+/- thùng, chỉ dòng thành phẩm)'],['loaiDM','Loại ĐM'],['ghiChu','Ghi chú']]},
   CanDoiNVL:   {ent:'adjustments', cols:[['ngaySX','Ngày sản xuất'],['maTP','Mã sản phẩm'],['maVT','Mã VT/HH'],['dieuChinh','SL cân đối (+/-)'],['lyDo','Lý do']]},
   XuatChung:   {ent:'issues', cols:[['maPhieu','Số chứng từ (trống = tự sinh)'],['ngay','Ngày xuất'],['maVT','Mã VT'],['sl','Số lượng'],['lyDo','Lý do'],['loai','Loại xuất (627 / 641)'],['kho','Kho']]},

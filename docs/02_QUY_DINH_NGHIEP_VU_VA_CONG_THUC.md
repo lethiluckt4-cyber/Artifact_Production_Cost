@@ -220,7 +220,7 @@ Mỗi dòng xuất NVL và mỗi dòng bán có tồn tại thời điểm đó:
 |---|---|---|---|
 | 1 | Tồn cuối < 0 (mọi loại hàng) | `Âm kho - xử lý ngay` | Rủi ro cao |
 | 2 | NVL / vật tư **không có trong** Định mức, NVL thay thế (gốc hoặc thay thế) và Xuất dùng chung | `Chưa xây dựng định mức` | Rủi ro cao |
-| 2b | Tồn cuối = 0 **và** trong tháng có dòng Cân đối NVL của mã đó (chốt 26/12/2026) | `Tồn = 0 do cân đối NVL (giảm / tăng <SL>) - kiểm tra lại` | Rủi ro cao |
+| 2b | Tồn cuối = 0 **và** trong tháng có dòng Cân đối NVL của mã đó (chốt 26/12/2026) | `Hết hàng: (Đang bị CĐNVL)` | Rủi ro cao |
 | 3a | Tồn > 0, có mốc max, số ngày còn dùng > max (hoặc không có phát sinh) | Sản phẩm: `Tồn trên <max> - rủi ro tồn lâu (lưu ý hạn dùng)` · NVL: `Tồn sử dụng trên <max> - không mua thêm (NVL quá dư)` | Rủi ro cao |
 | 3b | Số ngày còn dùng > max/2 | Sản phẩm: `Tồn trên <max/2> - ưu tiên bán / dùng trước` · NVL: `Tồn sử dụng trên <max/2> - SX thêm TP (hạn chế mua)` | Cảnh báo |
 | 4 | Có mốc min, số ngày còn dùng < min; hoặc tồn = 0 mà có tiêu dùng | Sản phẩm: `Tồn thấp - cần sản xuất` · NVL: `Tồn thấp - cần mua` | Cảnh báo |
@@ -377,6 +377,8 @@ Tỷ lệ giá/giá so sánh ≥ 8 → "nghi gõ thừa số 0". Tỷ lệ ≤ 0
     - Hóa đơn (Số HĐ + NCC + Ngày HĐ) có **ít nhất 1 dòng** chuyển ngày nhập kho (Ngày nhập kho ≠ Ngày hóa đơn) → **mọi dòng** của hóa đơn hiện **số hóa đơn**; dòng chuyển ngày thêm `x - ` phía trước: `x - <số HĐ>`.
     - Chuyển hết cả hóa đơn → mọi dòng `x - <số HĐ>`. Không có dòng nào chuyển → trống. Dòng không có số HĐ mà khác ngày → `x`.
 12. **Tách hóa đơn mua** (nút ✂ Tách ở từng dòng) – trường hợp mua hàng trước, hóa đơn về sau, hàng về nhiều đợt:
+    - **Hai phần giữ đơn giá hóa đơn** (chốt 26/12/2026, cả tách tay và chuyển kho tự động): thành tiền phần tách = SL tách × đơn giá hóa đơn; phần còn lại = thành tiền hóa đơn − phần tách.
+    - **Tiền thuế GTGT** = Thành tiền × % thuế, sửa tay được (`tienThue`; trống = tự tính). % thuế trống = chưa nhập (file tải cảnh báo), 0 = không chịu thuế.
     - Chèn ngay dưới dòng gốc một dòng mới **cùng hóa đơn**, giữ **Ngày hóa đơn cũ**. Người dùng nhập **Ngày nhập kho mới** và **Số lượng**.
     - Thành tiền tự nhảy, và **dòng gốc tự trừ ngay khi gõ** (tô xanh xem trước; tô đỏ nếu vượt số gốc).
     - Bấm Lưu thì dòng gốc giảm SL / thành tiền tương ứng (tổng hóa đơn không đổi). Ghi chú tự ghi "Tách từ dòng nhập kho dd/mm/yyyy".
