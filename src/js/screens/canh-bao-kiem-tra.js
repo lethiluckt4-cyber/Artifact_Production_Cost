@@ -17,7 +17,7 @@ function vCanhBao(m){
   const pwRows=[...state.purchases.filter(r=>selHas(r.ngayNhap) && (pcM[r._id]||{}).lvl).map(r=>({...pcM[r._id], loai:'Mua', ngay:r.ngayNhap, hd:r.hoaDon, ma:r.ma, dg:num(r.donGia)||(num(r.sl)?num(r.tt)/num(r.sl):0), go:'d_purchases'})),
     ...state.sales.filter(r=>selHas(r.ngay) && (pcB[r._id]||{}).lvl).map(r=>({...pcB[r._id], loai:'Bán', ngay:r.ngay, hd:r.hoaDon, ma:r.ma, dg:num(r.sl)?num(r.doanhSo)/num(r.sl):0, go:'d_sales'}))]
     .sort((a,b)=>(a.lvl===b.lvl?0:a.lvl==='R'?-1:1) || a.loai.localeCompare(b.loai) || (a.ngay||'').localeCompare(b.ngay||''));
-  const prio = p ? p.nxt.filter(x=>x.closeSL<-1e-9 || x.risk==='RỦI RO CAO' || (x.status && x.status.includes('cần mua'))) : [];
+  const prio = p ? p.nxt.filter(x=>x.closeSL<-1e-9 || x.risk==='RỦI RO CAO' || (x.status && /cần mua|cân đối NVL/.test(x.status))) : [];
   const badOrd = (p ? p.orders : []).filter(o=>o.status!=='Đủ').sort((a,b)=>(a.ngaySX+a.maLenh).localeCompare(b.ngaySX+b.maLenh)); const cw = c.warnings.filter(w=>w.loai!=='Lệnh SX');
   const sec=(t,ok,body)=>`<div class="box"><h3>${t} <span class="pill ${ok?'ok':'bad'}">${ok?'Đạt':'Cần xử lý'}</span></h3>${body}</div>`;
   // Sai sót do thao tác: chỉ hiện mục chưa đạt; tất cả đạt thì ẩn cả nhóm

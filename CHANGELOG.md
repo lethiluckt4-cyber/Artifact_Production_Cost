@@ -6,7 +6,7 @@ Mới nhất ở trên cùng. Chi tiết từng lần sửa: `git log` (mỗi co
 
 ---
 
-## TÓM TẮT NHANH – cập nhật 21/12 → 26/12/2026 (bản mới nhất: 1798246744-99be)
+## TÓM TẮT NHANH – cập nhật 21/12 → 26/12/2026 (bản mới nhất: 1798246950-57fb)
 
 Chi tiết từng mục, tệp đã sửa: xem các phiên bản bên dưới.
 
@@ -33,9 +33,22 @@ Chi tiết từng mục, tệp đã sửa: xem các phiên bản bên dưới.
 
 9. Đề xuất **1 bước**, giới hạn **2 tháng**: một danh sách, Áp dụng một lần.
 
+**Định mức & cảnh báo tồn kho (26/12)**
+
+10. Định mức: thêm cột **Tỷ trọng NVL** (theo giá trị), NVL xếp từ tỷ trọng cao xuống thấp trong từng thành phẩm.
+11. NXT, Cảnh báo: báo mã **tồn = 0 do cân đối NVL**.
+
 **Khi cập nhật app:** cấu trúc cột dữ liệu không đổi. Có 2 bước chuyển đổi chạy 1 lần khi mở: `settings.chuaHDV3`, `chuaHDV4` (`core/luu-tru.js`), ghi lại cột *Mua hàng chưa HĐ*.
 
 ---
+
+## Phiên bản 1798246950-57fb – 26/12/2026
+
+| Thay đổi | Sửa ở | Lưu ý khi làm app |
+|---|---|---|
+| **Định mức: cột Tỷ trọng NVL**, đứng sau *Số lượng/SP*. Công thức: `SL/SP × (1 + hao hụt) × đơn giá` ÷ tổng của định mức. Mỗi thành phẩm cộng lại 100%. | `calc/ky-va-dinh-muc.js` – `giaNVLNam()`, `bomTyTrong()`; `cau-hinh-luoi.js` – `GRID.bom.extra` | Tính theo **giá trị** vì NVL khác đơn vị (kg, quả, cái). Đơn giá = giá mua BQ cả năm; bán thành phẩm = giá thành BQ trong năm. Dòng hết hiệu lực so với định mức lúc còn áp dụng. |
+| **NVL xếp theo tỷ trọng cao → thấp** trong từng thành phẩm (trước xếp theo mã). | `cau-hinh-luoi.js` – `GRID.bom.sortKey` | Chỉ đổi thứ tự hiện, không đổi dữ liệu. |
+| **Cảnh báo mới:** `Tồn = 0 do cân đối NVL (giảm / tăng …) - kiểm tra lại`, phân loại Cảnh báo. Hiện ở NXT và *Rủi ro tồn kho cần xử lý*. | `calc/tinh-gia-thanh.js` – `dcNVL`; `screens/canh-bao-kiem-tra.js`, `screens/tong-quan.js` | Điều kiện: tồn cuối = 0 và trong tháng có dòng cân đối của mã. Xét sau *Âm kho* và *Chưa xây dựng định mức*, trước các mốc tồn. |
 
 ## Phiên bản 1798246744-99be – 26/12/2026
 

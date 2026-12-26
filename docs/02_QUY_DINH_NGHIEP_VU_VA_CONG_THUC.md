@@ -39,6 +39,7 @@ Cột **Nhóm hàng** trong Danh mục quyết định mã được tính theo c
 - Định mức có **SL TP/lần > 1** thì sản phẩm đó sản xuất **theo mẻ**, cỡ mẻ = SL TP/lần. Thiên Hồng: bánh khô, kem tươi 100 kg/mẻ.
 - Số mẻ = SL thực hiện ÷ cỡ mẻ.
 - **Định mức cho 1 đơn vị** (cột "Số lượng/SP") = SL NVL/lần ÷ SL TP/lần.
+- **Tỷ trọng NVL** (chốt 26/12/2026) = `SL/SP × (1 + hao hụt) × đơn giá` ÷ tổng của định mức (cùng Mã TP + Loại ĐM, cùng thời gian hiệu lực). Đơn giá = giá mua BQ cả năm; bán thành phẩm = giá thành BQ trong năm. Trong 1 thành phẩm, NVL xếp theo tỷ trọng **cao → thấp**.
 
 ### 1.5 Hiệu lực định mức & NVL thay thế  [CHUNG]
 - Mỗi dòng định mức có **Hiệu lực từ / Hiệu lực đến**. Để trống nghĩa là từ đầu / vô thời hạn. Lệnh dùng các dòng có hiệu lực tại **ngày xuất NVL** của lệnh.
@@ -219,6 +220,7 @@ Mỗi dòng xuất NVL và mỗi dòng bán có tồn tại thời điểm đó:
 |---|---|---|---|
 | 1 | Tồn cuối < 0 (mọi loại hàng) | `Âm kho - xử lý ngay` | Rủi ro cao |
 | 2 | NVL / vật tư **không có trong** Định mức, NVL thay thế (gốc hoặc thay thế) và Xuất dùng chung | `Chưa xây dựng định mức` | Rủi ro cao |
+| 2b | Tồn cuối = 0 **và** trong tháng có dòng Cân đối NVL của mã đó (chốt 26/12/2026) | `Tồn = 0 do cân đối NVL (giảm / tăng <SL>) - kiểm tra lại` | Cảnh báo |
 | 3a | Tồn > 0, có mốc max, số ngày còn dùng > max (hoặc không có phát sinh) | Sản phẩm: `Tồn trên <max> - rủi ro tồn lâu (lưu ý hạn dùng)` · NVL: `Tồn sử dụng trên <max> - không mua thêm (NVL quá dư)` | Rủi ro cao |
 | 3b | Số ngày còn dùng > max/2 | Sản phẩm: `Tồn trên <max/2> - ưu tiên bán / dùng trước` · NVL: `Tồn sử dụng trên <max/2> - SX thêm TP (hạn chế mua)` | Cảnh báo |
 | 4 | Có mốc min, số ngày còn dùng < min; hoặc tồn = 0 mà có tiêu dùng | Sản phẩm: `Tồn thấp - cần sản xuất` · NVL: `Tồn thấp - cần mua` | Cảnh báo |

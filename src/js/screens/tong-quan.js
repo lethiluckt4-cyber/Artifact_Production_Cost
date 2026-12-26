@@ -2,7 +2,7 @@
 function vTongQuan(m){
   const p = P(); if (!p) return noData(m);
   const bien = p.doanhSo ? p.lai/p.doanhSo : 0;
-  const c = calc(); const prio = p.nxt.filter(x=>x.risk==='RỦI RO CAO' || (x.status && x.status.includes('cần mua'))).slice(0,40);
+  const c = calc(); const prio = p.nxt.filter(x=>x.risk==='RỦI RO CAO' || (x.status && /cần mua|cân đối NVL/.test(x.status))).slice(0,40);
   const warns = c.warnings.length; const tp154 = sum(p.orders.filter(o=>o.cd==='TP'),o=>o.c154);
   m.innerHTML = head(`Tổng quan điều hành`) + emptyNote() +
   `<div class="cards">
