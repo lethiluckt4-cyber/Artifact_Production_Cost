@@ -63,6 +63,7 @@ window.app = { state, calc, napImport, autoGcLots, importDocs: d=>{ fromDocs(d);
   try { if (typeof vpTP1127==='function' && vpTP1127()) store.schedule(); } catch(e){ console.error(e); }
   try { if (typeof vpVP12De050==='function' && vpVP12De050()) store.schedule(); } catch(e){ console.error(e); }
   try { if (typeof vpKhuonMaDe==='function' && vpKhuonMaDe()) store.schedule(); } catch(e){ console.error(e); }
+  try { if (typeof vpDe2612==='function' && vpDe2612()) store.schedule(); } catch(e){ console.error(e); }
   try { if (typeof vpKhuonDe02==='function' && vpKhuonDe02()) store.schedule(); } catch(e){ console.error(e); }
   try { if (typeof vpKhuonDe040051==='function' && vpKhuonDe040051()) store.schedule(); } catch(e){ console.error(e); }
   try { if (typeof vpKhuonDM15k==='function' && vpKhuonDM15k()) store.schedule(); } catch(e){ console.error(e); }

@@ -1148,6 +1148,32 @@ function vpVP12De050(){ const fx=(state.settings.nhomFix=state.settings.nhomFix|
     ['DPU050','DD050'].forEach(m=>{ if (!B().some(b=>b.maNVL===m)) state.bom.push({_id:uid(), loai:'DM', maTP:tp, maNVL:m, slTP:1, slNVL:1, lanNgay:'', haoHut:'', maThayThe:'', tuNgay:'', denNgay:'', tyLe:'', ghiChu:''}); }); R.push(tp); });
   calcCache=null; changed(); if (R.length) setTimeout(()=>toast(`Đã đổi đế của dép VP-12 đến VP-17 sang DPU050 + DD050 (${R.length} mã). Chạy lại bước 1 và ▶ Tính giá thành.`, 10000), 4600); return R.length+1; }
 
+/* Định mức đế KT chốt 26/12/2026 (một lần):
+   – D03, D05, D013 chỉ có MẶT TRÊN: DP03 (0,3 kg keo phế), DP05 (0,331 kg keo phế – mã mới), DZ013 (0,3 kg keo PU, tên cũ DPU013); mực PU đế 013 dồn vào mặt trên 0,05 kg/đôi như đế 040, 051. D050 chỉ có MẶT DƯỚI: DD050.
+   – Dép VP-12…VP-17: DP03 + DD030.
+   Mã không còn dùng (DD03, DD05, DD013) được xóa khi không còn lệnh / tồn / phát sinh nào – với DD013 là sau khi chạy lại toàn bộ (vpDonDeCu). DPU050 giữ mã vì có tồn đầu kỳ, bỏ đơn giá đổ đế để không lập lệnh mới. */
+const DE_BO_2612 = ['DD03','DD05','DD013'];
+function vpDonDeCu(){ if (store.readOnly || !(state.settings.nhomFix||{}).__de2612) return 0; let n=0; const op=(state.opening||{}).rows||{};
+  DE_BO_2612.forEach(ma=>{ if (!state.items.some(i=>i.ma===ma)) return; const lien=state.bom.some(b=>b.maNVL===ma) || !!op[ma] || state.orders.some(o=>o.maTP===ma) || state.hkdbk.some(r=>r.ma===ma) || ['purchases','sales','issues','adjustments'].some(e=>(state[e]||[]).some(x=>x.ma===ma||x.maVT===ma||x.maTP===ma)); if (lien) return;
+    state.items=state.items.filter(i=>i.ma!==ma); state.bom=state.bom.filter(b=>b.maTP!==ma); state.gcp=state.gcp.filter(g=>g.ma!==ma); state.subs=(state.subs||[]).filter(x=>x.maNVL!==ma && x.maThayThe!==ma); n++; });
+  if (n) calcCache=null; return n; }
+function vpDe2612(){ const fx=(state.settings.nhomFix=state.settings.nhomFix||{}); if (store.readOnly || fx.__de2612) return 0; const it=ma=>state.items.find(i=>i.ma===ma); if (!it('KEO_PHE') || !it('KEO_PU')) return 0; fx.__de2612=1; const R=[]; const laDM=b=>!b.loai || b.loai==='DM';
+  const dm=(tp,nvl,sl)=>{ const L=state.bom.filter(b=>b.maTP===tp && b.maNVL===nvl && laDM(b)); if (L.length) { L[0].slTP=1; L[0].slNVL=sl; } else state.bom.push({_id:uid(), loai:'DM', maTP:tp, maNVL:nvl, slTP:1, slNVL:sl, lanNgay:'', haoHut:'', maThayThe:'', tuNgay:'', denNgay:'', tyLe:'', ghiChu:''}); };
+  /* 1. DPU013 → DZ013 (đổi mã ở mọi nơi, giữ nguyên số liệu) */
+  if (it('DPU013') && !it('DZ013')) { const C='DPU013', M='DZ013'; const i=it(C); i.ma=M; i.ten='Đế Zin 013';
+    ['bom','subs','orders','gcp','hkdbk','purchases','sales','issues','adjustments'].forEach(e=>(state[e]||[]).forEach(x=>['ma','maTP','maNVL','maVT','maThayThe'].forEach(k=>{ if (x[k]===C) x[k]=M; })));
+    Object.values(state.settings.hkdDC||{}).forEach(d=>{ if (d && Array.isArray(d.rows)) d.rows.forEach(r=>{ if (r.ma===C) r.ma=M; }); }); (state.settings.khuon||[]).forEach(b=>{ if ((b.maDe||[]).includes(C)) b.maDe=b.maDe.map(x=>x===C?M:x); });
+    const op=(state.opening||{}).rows||{}; if (op[C]) { op[M]=op[C]; delete op[C]; } R.push('DPU013 → DZ013'); }
+  if (it('DZ013')) { dm('DZ013','KEO_PU',0.3); if (it('MUC_PU')) dm('DZ013','MUC_PU',0.05); }
+  /* 2. D013 bỏ mặt dưới; đơn giá đổ các mặt dưới không còn dùng */
+  state.bom=state.bom.filter(b=>!(b.maTP==='D013' && b.maNVL==='DD013' && laDM(b))); state.gcp=state.gcp.filter(g=>!DE_BO_2612.includes(g.ma) && g.ma!=='DPU050'); R.push('D013 chỉ còn mặt trên');
+  /* 3. DP05 – mặt trên của D05 */
+  if (!it('DP05')) { const mau=it('DP03')||it('DP01')||{}; const o={}; Object.keys(mau).forEach(k=>{ o[k]=''; }); state.items.push(Object.assign(o, {_id:uid(), ma:'DP05', ten:'Đế phao 05', nhom:mau.nhom||G_MDT, dvt:'Đôi', kho:mau.kho||'155-MD'})); R.push('thêm DP05'); }
+  dm('DP05','KEO_PHE',0.331); if (!state.gcp.some(g=>g.ma==='DP05')) { const g=state.gcp.find(x=>x.ma==='DP03' && x.khau==='Đổ đế mặt trên'); if (g) state.gcp.push({...g, _id:uid(), ma:'DP05'}); }
+  /* 4. VP-12…VP-17: DP03 + DD030 */
+  if (it('DP03') && it('DD030')) { let n=0; ['12','13','14','15','16','17'].forEach(x=>{ const tp='DAN_DNVP'+x; if (!it(tp)) return; state.bom=state.bom.filter(b=>!(b.maTP===tp && laDM(b) && [G_MDT,G_MDD].includes((it(b.maNVL)||{}).nhom) && !['DP03','DD030'].includes(b.maNVL))); dm(tp,'DP03',1); dm(tp,'DD030',1); n++; }); if (n) R.push(`VP-12 đến VP-17 dùng DP03 + DD030 (${n} mã)`); }
+  vpDonDeCu(); fx.__chay1127=0; calcCache=null; changed(); setTimeout(()=>toast(`Định mức đế 26/12: ${R.join(' · ')}. Bấm Đồng ý ở hộp "Chạy lại toàn bộ" để tính lại giá thành.`, 12000), 4000); return 1; }
+
 /* Sổ khuôn: mỗi đôi khuôn ước lượng ép được 10.000 đôi đế – điền cho các bộ khuôn chưa có sản lượng định mức (một lần) */
 function vpKhuonDM10k(){ const fx=(state.settings.nhomFix=state.settings.nhomFix||{}); if (store.readOnly || fx.__khuonDM10k) return 0; fx.__khuonDM10k=1; let n=0; (state.settings.khuon||[]).forEach(b=>{ if (!(num(b.dm1)>0)) { b.dm1=10000; n++; } });
   if (n) { calcCache=null; changed(); setTimeout(()=>toast(`Sổ khuôn: đã điền sản lượng định mức 10.000 đôi đế / 1 đôi khuôn cho ${n} bộ khuôn.`, 8000), 5000); } return n; }
@@ -1189,7 +1215,7 @@ async function vpChayLaiTatCa(){ const W=ms=>new Promise(r=>setTimeout(r,ms)); c
     genSubOrders(); hkdGanHoDan(); calcCache=null; B.chuyen=mv; B.am1=amList();
     await buoc('Bước 4/5 – cân đối NVL…'); let dc=0; { const n0=state.adjustments.length; state.adjustments=state.adjustments.filter(a=>{ const ka=kyOf(a.ngaySX); return !(a.nguon==='PM' && !kyXong(ka) && !isLocked(ka)); }); if (state.adjustments.length!==n0) calcCache=null; }   /* tháng chưa kết thúc: không cân đối NVL, bỏ cả dòng cân đối PM cũ của tháng đó */
     B.kyChuaXong=ks.filter(k=>!kyXong(k)); for (const k of ks) { if (isLocked(k) || !kyXong(k)) continue; calcCache=null; const p=calc().periods[k]; const a=buildAdjProposal(p); if (!a.rows.length) continue; dc+=applyAdjCore({rows:a.rows}); } calcCache=null; B.canDoi=dc; { const b0=vpBoBTP0(); B.boBTP0=b0.bo; B.cdBTP=b0.cd; } B.am2=amList();
-    await buoc('Bước 5/5 – lập bảng kê mua HKD…'); selKy=String(workYear()); const bk=hkdBangKeLap(); selKy=ky0; B.bangKe=bk.n;
+    await buoc('Bước 5/5 – lập bảng kê mua HKD…'); selKy=String(workYear()); const bk=hkdBangKeLap(); selKy=ky0; B.bangKe=bk.n; vpDonDeCu();
     const D=hkdTheoLanTra(); B.khoan=D.rows.length; B.lech=D.rows.filter(x=>Math.abs(x.lech)>=1).length; B.lenh=state.orders.length;
     state.settings.chayLai={luc:new Date().toISOString(), ...B}; calcCache=null; changed();
   } finally { selKy=ky0; try { hideBusy(); } catch(e){} }

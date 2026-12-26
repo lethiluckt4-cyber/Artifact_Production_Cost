@@ -4,6 +4,7 @@ const KPI_Y = {nkBan:'Nhập kho vượt xa bán → tồn thành phẩm tăng. 
 function vHuongDan(m){
   m.innerHTML = head('Hướng dẫn sử dụng – Việt Phước') + `
   <div class="box" id="hdMoi"><h3>Cập nhật mới</h3><b class="small">26/12/2026</b><ul class="small" style="margin:4px 0 0 18px;line-height:1.8">
+   <li><b>Định mức đế</b>: D03, D05, D013 chỉ có mặt trên (DP03, DP05, DZ013); D050 chỉ có mặt dưới (DD050); dép VP-12 đến VP-17 dùng DP03 + DD030. Mã DPU013 đổi thành DZ013.</li>
    <li><b>Định mức</b>: thêm cột <b>Tỷ trọng NVL</b>; NVL trong từng thành phẩm xếp tỷ trọng giảm dần.</li>
    <li><b>Nhập – Xuất – Tồn</b>: tồn cuối bằng 0 do đã cân đối NVL trong tháng thì hiện <b>"Hết hàng: (Đang bị CĐNVL)"</b>, rủi ro cao. Nút <b>Kiểm tra đề xuất</b> cho biết NVL nào còn nhiều, vì sao chưa làm thêm và thành phẩm muốn làm thêm thì vướng gì (mục 4).</li>
    <li><b>Xuất dùng chung</b>: thêm tab <b>Xuất thêm NVL vào lệnh SX</b> (mục 6).</li>
