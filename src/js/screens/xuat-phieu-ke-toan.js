@@ -54,7 +54,8 @@ function buildHDChuyen(){
     days.forEach(dk=>{ const kem = dk[0]==='1', d=dk.slice(1); const so = kem && !nKem++ ? goc : `${goc}-${++seq}`; const list=byD[dk];
       const dg = `${(items[list[0].ma]||{}).ten||list[0].ma} - Số HĐ ${soHD} (${fmtD(ngHD)})`;
       list.forEach(r=>{ const it=items[r.ma]||{}; const kho=String(r.kho||it.kho||'152'); const k155=/^155/.test(kho); const t=tax.get(r)||0; const tt=num(r.tt);
-        mua.push([++stt,'Mua hàng trong nước nhập kho','Chưa thanh toán', kem?'Nhận kèm hóa đơn':'Không kèm hóa đơn', d, d, so, mauSo, kyHieu, soHD, ngHD, maNCC, ncc, dg, r.ma, it.ten||'', k155?'155':kho, k155?'1551':tkOfKho(kho,'152'), 331, it.dvt||'', round(num(r.sl),4), round(num(r.donGia),4), tt, kem&&num(r.thueGTGT)>0?{v:num(r.thueGTGT),pct:true}:'', kem&&t?t:'', kem&&t?1331:'', 1]);
+        // Không kèm hóa đơn → để trống Mẫu số, Ký hiệu, Số HĐ, Ngày HĐ (chốt 26/12/2026); Số HĐ vẫn ghi ở Diễn giải và ở sheet Nghiệp vụ khác
+        mua.push([++stt,'Mua hàng trong nước nhập kho','Chưa thanh toán', kem?'Nhận kèm hóa đơn':'Không kèm hóa đơn', d, d, so, kem?mauSo:'', kem?kyHieu:'', kem?soHD:'', kem?ngHD:'', maNCC, ncc, dg, r.ma, it.ten||'', k155?'155':kho, k155?'1551':tkOfKho(kho,'152'), 331, it.dvt||'', round(num(r.sl),4), round(num(r.donGia),4), tt, kem&&num(r.thueGTGT)>0?{v:num(r.thueGTGT),pct:true}:'', kem&&t?t:'', kem&&t?1331:'', 1]);
         if (kem) { kemTT+=tt; thueMua+=t; } else { khongTT+=tt; if (t) { thueNVK+=t; if (!nvDg) nvDg=dg; const x=(nv[num(r.thueGTGT)]=nv[num(r.thueGTGT)]||{tt:0,t:0}); x.tt+=tt; x.t+=t; } } });
     });
     Object.keys(nv).map(Number).sort((a,b)=>a-b).forEach(ts=>{ const x=nv[ts]; const dgT=`Thuế GTGT hàng nhập kho trước hóa đơn - Số HĐ ${soHD} (${fmtD(ngHD)})`; nvk.push([++sttN, ngHD, ngHD, 'NVK'+goc.slice(2), dgT, dgT, 1331, 331, x.t, maNCC, dgT, x.tt, {v:ts,pct:true}, '', x.t, 1331, ngHD, soHD, mauSo, kyHieu, 1, maNCC, ncc]); });

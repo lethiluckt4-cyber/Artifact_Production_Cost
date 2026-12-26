@@ -6,7 +6,7 @@ Mới nhất ở trên cùng. Chi tiết từng lần sửa: `git log` (mỗi co
 
 ---
 
-## TÓM TẮT NHANH – cập nhật 21/12 → 26/12/2026 (bản mới nhất: 1798250201-7fe2)
+## TÓM TẮT NHANH – cập nhật 21/12 → 26/12/2026 (bản mới nhất: 1798250947-4924)
 
 Chi tiết từng mục, tệp đã sửa: xem các phiên bản bên dưới.
 
@@ -44,10 +44,17 @@ Chi tiết từng mục, tệp đã sửa: xem các phiên bản bên dưới.
 13. Nhập – Xuất – Tồn: nút **Kiểm tra đề xuất** (chỉ xem): NVL còn nhiều, vì sao chưa sản xuất thêm.
 14. Hai ô chọn / tìm NVL ở mục 12, 13: bấm vào hiện danh sách **Mã / Tên / ĐVT**, gõ để lọc.
 15. Hướng dẫn: thêm mục **Cập nhật mới** ở đầu trang, bổ sung các phần còn thiếu. Từ nay mỗi thay đổi đều ghi vào Hướng dẫn và nhật ký này.
+16. File tải HĐ chuyển ngày, sheet Mua hàng trong nước: dòng **Không kèm hóa đơn** để trống Số hóa đơn, Ngày hóa đơn (và Mẫu số, Ký hiệu).
 
 **Khi cập nhật app:** `adjustments` thêm 2 cột **ở cuối**: `xt`, `ngayXT` (dữ liệu cũ đọc bình thường, để trống). Thêm `settings.xtMaxPct`. Có 2 bước chuyển đổi chạy 1 lần khi mở: `settings.chuaHDV3`, `chuaHDV4` (`core/luu-tru.js`), ghi lại cột *Mua hàng chưa HĐ*.
 
 ---
+
+## Phiên bản 1798250947-4924 – 26/12/2026
+
+| Thay đổi | Sửa ở | Lưu ý khi làm app |
+|---|---|---|
+| **Dòng Không kèm hóa đơn** ở sheet Mua hàng trong nước: để trống Mẫu số HĐ, Ký hiệu HĐ, Số hóa đơn, Ngày hóa đơn. | `screens/xuat-phieu-ke-toan.js` – `buildHDChuyen()` | Dòng *Nhận kèm hóa đơn* vẫn ghi đủ. Diễn giải và sheet Nghiệp vụ khác vẫn có Số HĐ, Ngày HĐ. Số phiếu, tiền hàng, thuế, đối chiếu không đổi. |
 
 ## Phiên bản 1798250201-7fe2 – 26/12/2026
 

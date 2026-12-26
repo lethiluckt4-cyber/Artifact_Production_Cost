@@ -326,6 +326,7 @@ Tab **⬇ Mua hàng / nhập kho** (màu xanh) và **⬆ Bán hàng / xuất kho
 - **Tệp:** `KeToan_Phieu_kho_<kỳ>.xlsx` (2 sheet "XK NVL", "NK TP").
   - Mỗi sheet có **8 dòng tiêu đề đúng mẫu ASP**: "FILE MẪU PHIẾU XUẤT/NHẬP KHO ĐỂ NHẬP VÀO PHẦN MỀM ASP KẾ TOÁN", 5 dòng hướng dẫn, dòng "Chi tiết hàng tiền", dòng tên cột.
   - Ngày là ô kiểu Ngày.
+- **Tab HĐ chuyển ngày nhập kho, sheet Mua hàng trong nước** (chốt 26/12/2026): dòng *Không kèm hóa đơn* để trống Mẫu số HĐ, Ký hiệu HĐ, Số hóa đơn, Ngày hóa đơn; dòng *Nhận kèm hóa đơn* ghi đủ. Hóa đơn của phần không kèm khai ở sheet Nghiệp vụ khác.
 
 ### 5.18 Thiết lập & sao lưu (ảnh 26–28)
 - **Tab Thiết lập & sao lưu:**
