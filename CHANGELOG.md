@@ -6,7 +6,7 @@ Mới nhất ở trên cùng. Chi tiết từng lần sửa: `git log` (mỗi co
 
 ---
 
-## TÓM TẮT NHANH – cập nhật 21/12 → 25/12/2026 (bản mới nhất: 1798210406-bbb1)
+## TÓM TẮT NHANH – cập nhật 21/12 → 26/12/2026 (bản mới nhất: 1798246744-99be)
 
 Chi tiết từng mục, tệp đã sửa: xem các phiên bản bên dưới.
 
@@ -29,9 +29,22 @@ Chi tiết từng mục, tệp đã sửa: xem các phiên bản bên dưới.
 7. Ô vàng chỉ hiện khi bấm **Sửa / Tách / Thêm**, bỏ nhấp đúp. Đưa chuột vào ô để xem đủ chữ.
 8. Sửa lỗi: bấm Sửa rồi Lưu có thể ghi đè số đã làm tròn.
 
+**Chuyển ngày nhập kho (26/12)**
+
+9. Đề xuất **1 bước**, giới hạn **2 tháng**: một danh sách, Áp dụng một lần.
+
 **Khi cập nhật app:** cấu trúc cột dữ liệu không đổi. Có 2 bước chuyển đổi chạy 1 lần khi mở: `settings.chuaHDV3`, `chuaHDV4` (`core/luu-tru.js`), ghi lại cột *Mua hàng chưa HĐ*.
 
 ---
+
+## Phiên bản 1798246744-99be – 26/12/2026
+
+### Chuyển ngày nhập kho: đề xuất 1 bước, giới hạn 2 tháng
+| Thay đổi | Sửa ở | Lưu ý khi làm app |
+|---|---|---|
+| **Một lần bấm là xong.** Trước đây chuyển xong lại hiện đề xuất lần 2 (vd trứng tháng 3/2026: 10 phiếu, rồi thêm 1). Nay phần mềm tự lặp: đặt phiếu về ngày bắt đầu thiếu → tính lại tồn → tìm ngày thiếu tiếp theo, tới khi đủ hàng hoặc hết hóa đơn, rồi hiện một danh sách. | `calc/chuyen-ngay-nhap-kho.js` – `buildMoveProposal()` | Kết quả giống bấm nhiều lần như cũ: tháng 3/2026 ra 11 phiếu. |
+| **Giới hạn 2 tháng** tính theo từng phiếu: ngày hóa đơn ≤ ngày nhập kho mới + 2 tháng. Bỏ mức ưu tiên 1 tháng (`vuot1`). | như trên | Hóa đơn gần nhất lấy trước; vẫn thiếu thì Cân đối NVL. |
+| Xem cả năm / nhiều tháng: đề xuất tính **lần lượt từng tháng**, vì chuyển tháng trước có thể làm tháng sau thiếu. | như trên – `previewMoves()`, `moveMonths()`, `moveDialog()` | Tính thử trên bản sao của Mua hàng, chưa bấm Áp dụng thì không ghi gì. |
 
 ## Phiên bản 1798210406-bbb1 – 25/12/2026
 

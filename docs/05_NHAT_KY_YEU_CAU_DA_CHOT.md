@@ -19,6 +19,7 @@
 2. **Cột "Chuyển kho" → đổi tên "Mua hàng chưa HĐ".**
    - Hóa đơn có 1 dòng chuyển ngày nhập kho thì **mọi dòng** của hóa đơn hiện **số hóa đơn**, dòng chuyển thêm `x - ` phía trước; chuyển hết thì mọi dòng `x - <số hóa đơn>` (chốt 25/12/2026).
    - Ô vàng để sửa **chỉ hiện khi bấm Sửa / Tách / Thêm**, không mở bằng nhấp đúp (mọi bảng, chốt 25/12/2026).
+   - **Đề xuất chuyển ngày nhập kho 1 bước, giới hạn 2 tháng** (chốt 26/12/2026): phần mềm tự lặp tới khi đủ hàng hoặc hết hóa đơn, hiện một danh sách, Áp dụng một lần. Ngày hóa đơn không quá 2 tháng sau ngày nhập kho mới của phiếu đó.
 3. **Tách hóa đơn** (mua hàng trước, hóa đơn về sau, hoặc một hóa đơn về nhiều đợt):
    - Nút ✂ Tách chèn **dòng mới ngay dưới dòng gốc** (sửa trực tiếp trong bảng, không mở hộp thoại).
    - **Hóa đơn vẫn là ngày cũ**; chỉ chỉnh **ngày nhập kho mới**.
