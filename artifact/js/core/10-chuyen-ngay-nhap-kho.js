@@ -5,7 +5,9 @@ const kyXong = k => k < todayKy(); // tháng đã kết thúc
 const addMonthsD = (d,n) => { const [y,m,dd]=d.split('-').map(Number); const t=new Date(Date.UTC(y,m-1+n,1)); const last=new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth()+1, 0)).getUTCDate(); return `${t.getUTCFullYear()}-${String(t.getUTCMonth()+1).padStart(2,'0')}-${String(Math.min(dd,last)).padStart(2,'0')}`; };
 // Chuyển ngày nhập kho – nguyên tắc: chỉ NVL có tồn cuối tháng âm (tính như xuất đủ định mức); chỉ chuyển vừa đủ phần âm,
 // lấy phiếu mua của các tháng sau (sớm trước); ngày nhập mới = ngày xuất NVL bị thiếu sớm nhất mà ngày HĐ cách không quá 1 tháng;
-// phiếu lớn hơn phần thiếu thì tách (giá trị chia theo tỷ lệ số lượng, làm tròn đồng)
+// phiếu lớn hơn phần thiếu thì tách (thành tiền phần tách = SL tách × đơn giá hóa đơn)
+// Thành tiền dòng tách = SL tách × Đơn giá hóa đơn (chốt 26/12/2026, như Thiên Hồng; trước đó chia theo tỷ lệ số lượng). Dòng gốc nhận phần còn lại → tổng hóa đơn không đổi. Hóa đơn không có đơn giá → chia theo tỷ lệ.
+function ttTach(r, slT){ const sl=num(r.sl), tt=num(r.tt), dg=num(r.donGia); if (!dg) return sl?Math.round(tt*slT/sl):0; const x=Math.round(round(slT*dg,6)); return tt>=0 ? Math.min(x,tt) : Math.max(x,tt); }
 const MOVE_TT_THANG=2;   // mã thay thế: ngày hóa đơn cách ngày thiếu tối đa 2 tháng
 function buildMoveProposal(k){
   const c=calc(); const p=c.periods[k]; if (!p) return {k, rows:[]};
@@ -38,8 +40,8 @@ function dcMonths(){ const y=workYear(); const c=calc(); return c.list.filter(k=
 function applyMoveCore(rows){ let mv=0, tach=0;
   rows.forEach(x=>{ const r=x.r; const cur=num(r.sl); if (!state.purchases.includes(r) || cur<=0) return; const old=r.ngayNhap; const q=Math.min(x.q, cur);
     if (q>=cur-1e-9) { if (!r.ngayGoc) r.ngayGoc=old; r.ngayNhap=x.d; mv++; }
-    else { const ratio=q/cur; const nw={...r, _id:uid(), sl:round(q,6), tt:round(num(r.tt)*ratio,0), ngayNhap:x.d, ngayGoc:r.ngayGoc||old, tachTu:'1'};
-      if (r.thueGTGT!=='' && r.thueGTGT!=null) { nw.thueGTGT=round(num(r.thueGTGT)*ratio,0); r.thueGTGT=num(r.thueGTGT)-nw.thueGTGT; }
+    else { const ttT=ttTach(r,q), tt0=num(r.tt); const nw={...r, _id:uid(), sl:round(q,6), tt:ttT, ngayNhap:x.d, ngayGoc:r.ngayGoc||old, tachTu:'1'};
+      if (r.thueGTGT!=='' && r.thueGTGT!=null) { nw.thueGTGT=tt0?Math.round(num(r.thueGTGT)*ttT/tt0):0; r.thueGTGT=num(r.thueGTGT)-nw.thueGTGT; }
       r.tt=num(r.tt)-nw.tt; r.sl=round(cur-q,6); state.purchases.splice(state.purchases.indexOf(r)+1, 0, nw); tach++; }
   });
   calcCache=null; return {mv, tach}; }
@@ -62,7 +64,7 @@ function mvModal(kArg, opt){ opt=opt||{};
     : lk ? `<div class="warnbox">🔒 Tháng ${fmtKy(k)} đã khóa kỳ.</div>`
     : !d.rows.length ? `<div class="note" style="background:#dcfce7;border-color:#86efac">✓ ${fmtKy(k)}: không có phiếu nhập nào cần chuyển ngày.</div>`
     : `<div class="tw" style="max-height:58vh"><table><thead><tr><th class="chk nofx"><input type="checkbox" id="mvAll" checked></th><th>Tháng âm</th><th>Mã</th><th>Tên NVL</th><th class="n">Tồn cuối</th><th>Hóa đơn</th><th>Nhà cung cấp</th><th>Ngày HĐ</th><th>Ngày nhập kho mới</th><th class="n">SL phiếu</th><th class="n">SL chuyển</th><th class="n">Giá trị chuyển</th><th>Ghi chú</th></tr></thead><tbody>
-      ${(()=>{  return d.rows.map((x,i)=>{ const gt=x.full?num(x.r.tt):Math.round(num(x.r.tt)*x.q/num(x.r.sl)); const gc=x.lech===0?'Trùng ngày hóa đơn':`HĐ ${x.lech>0?'sau':'trước'} ngày nhập kho mới ${Math.abs(x.lech)} ngày`;
+      ${(()=>{  return d.rows.map((x,i)=>{ const gt=x.full?num(x.r.tt):ttTach(x.r, x.q); const gc=x.lech===0?'Trùng ngày hóa đơn':`HĐ ${x.lech>0?'sau':'trước'} ngày nhập kho mới ${Math.abs(x.lech)} ngày`;
       return `<tr><td class="chk"><input type="checkbox" data-mv="${i}" checked></td><td>${fmtKy(k)}</td><td>${esc(x.ma)}</td><td>${esc(x.ten)}</td><td class="n">${fmtQ(x.tonCuoi)}</td><td>${esc(x.r.hoaDon||'(không số HĐ)')}</td><td>${esc(x.r.ncc||'')}</td><td>${fmtD(x.hd)}</td><td><b>${fmtD(x.d)}</b></td><td class="n">${fmtQ(x.sl)}</td><td class="n"><b>${fmtQ(x.q)}</b> ${esc(x.dvt)}</td><td class="n">${fmtN(gt)}</td><td style="color:#c2410c;white-space:nowrap">${esc(gc)}</td></tr>`; }).join(''); })()}
       </tbody></table></div>`;
   modal(`<h3>${opt.recalc?'① ':''}📅 Chuyển ngày nhập kho – tháng <select id="mvM">${opts}</select> ${d.rows.length?`<span class="pill warn nfs">${d.rows.length} dòng</span>`:''}</h3>${body}

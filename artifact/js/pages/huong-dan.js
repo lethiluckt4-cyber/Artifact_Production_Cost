@@ -9,6 +9,7 @@ function vHuongDan(m){
    <li><b>Xuất dùng chung</b>: thêm tab <b>Xuất thêm NVL vào lệnh SX</b> (mục 6).</li>
    <li><b>File tải kế toán, Hóa đơn chuyển ngày nhập kho</b>: xuất trọn hóa đơn, số chứng từ không quá 20 ký tự, có dòng nhắc khi số chứng từ trùng, quá dài hoặc hóa đơn thiếu thuế suất, thêm ô tìm số hóa đơn (mục 9).</li>
    <li><b>Mua hàng</b>: cột Mua hàng chưa HĐ nhận hóa đơn theo Số HĐ + Nhà cung cấp + Ngày HĐ; hóa đơn có dòng chuyển ngày thì hiện số HĐ ở mọi dòng, dòng chuyển ngày có thêm "x -".</li>
+   <li><b>Tách hóa đơn</b> (chuyển ngày nhập kho tự động và nút ✂ Tách): thành tiền dòng tách = số lượng tách × <b>đơn giá hóa đơn</b>, dòng gốc nhận phần còn lại; tổng tiền và thuế của hóa đơn không đổi. Các dòng đã tách trước đó giữ nguyên.</li>
    <li><b>Cách nhập số</b>: dấu phẩy là phần lẻ, dấu chấm là phần nghìn. 0,125 là không phẩy một hai lăm; 950,125 là 950 phẩy 125; 1.234 là một nghìn hai trăm ba mươi bốn. Khi dán số kiểu 1,234 mà không rõ là loại nào, phần mềm hỏi lại.</li>
    <li><b>File Excel</b> tải từ phần mềm dùng chung một mẫu: tiêu đề nền xanh, dòng tổng in đậm, số và tỷ lệ là số thật để tính tiếp.</li></ul></div>
 
