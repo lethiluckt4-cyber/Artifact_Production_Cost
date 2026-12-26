@@ -4,6 +4,24 @@ Mỗi phase ghi: ngày, phiên bản artifact trên claude.ai, commit trên nhá
 
 ---
 
+## Phase 26/12/2026 (bổ sung 3) – Mua hàng: thành tiền, tiền thuế nhảy ngay khi gõ
+
+- **Phiên bản artifact:** `1798255533-1c36` (trước đó: `1798254957-09f9`)
+- **Kiểm tra:** `node tools/build.js --check` → giống từng byte bản đang chạy; 21 màn hình + tab con không lỗi JavaScript. **Không đổi số liệu đã lưu.**
+
+### 1. Mua hàng
+- **Sửa trên bảng:** gõ số lượng, đơn giá, thuế suất thì thành tiền, tiền thuế và các cột tự tính nhảy ngay (trước đây bấm Lưu mới nhảy).
+- **Form Thêm:** sửa số lượng hoặc đơn giá thì thành tiền, tiền thuế luôn tính lại, kể cả khi đã gõ tay trước đó (trước đây thành tiền đứng yên, tiền thuế lại tính theo số mới).
+- Giữ nguyên: sửa thẳng ô Thành tiền trên bảng thì đơn giá tính ngược lại; **Bán hàng** vẫn nhập số lượng + doanh số, đơn giá bán tự tính ra.
+
+Tệp: `core/luoi-nhap-lieu.js`, `core/bieu-mau-them.js` (`refresh`).
+
+### 2. Nghiệp vụ đã xác nhận với khách (không sửa mã)
+- **File tải hóa đơn chuyển ngày nhập kho:** phần nhập kho trước ngày HĐ = Không kèm hóa đơn (thuế ở NVK), phần nhập đúng ngày HĐ = Nhận kèm hóa đơn; tổng số lượng, tiền hàng, tiền thuế bằng tờ hóa đơn. Đã đối chiếu 35 hóa đơn thật (tạm tính 8%): khớp cả 35.
+- Thảo Vy **không có** trường hợp hóa đơn trước, hàng về sau: file tải chỉ lấy hóa đơn nhập kho **trước** ngày HĐ.
+
+---
+
 ## Phase 26/12/2026 (bổ sung 2) – Tách hóa đơn theo đơn giá trên hóa đơn
 
 - **Phiên bản artifact:** `1798254957-09f9` (trước đó: `1798253923-43e2`)

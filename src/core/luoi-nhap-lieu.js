@@ -64,6 +64,12 @@ function vGrid(ent, host, embed){
       [a,b2].forEach(c=>{ c.classList.remove('pv-ok','pv-bad'); if (sl>0) c.classList.add(bad?'pv-bad':'pv-ok'); });
       a.textContent = fmtQ(sl>0?slR:R0.sl); b2.textContent = fmtQ(sl>0?ttR:R0.tt); };
     ['sl','donGia','tt'].forEach(k=>{ const c=td(k); if (c) c.addEventListener('input',()=>upd(k)); }); } }
+  // Mua hàng: đang gõ số lượng, đơn giá, thuế suất… thì thành tiền, tiền thuế và các cột tự tính nhảy ngay, không đợi Lưu
+  if (ent==='purchases' && editRow && g.onEdit) { const r=state[ent].find(x=>x._id===editRow); if (r && !r._splitOf) { const tds=[...m.querySelectorAll(`td.ed[data-id="${r._id}"]`)]; const colOf=td=>g.cols.find(c=>c.k===td.dataset.k);
+    const txtOf=td=>{ const x=td.querySelector('.ci'); return (x?x.value:td.textContent).trim(); }; const val=(c,s)=>c.n ? (s===numTxt(c,r[c.k])?num(r[c.k]):num(s)) : c.d ? toISODate(s) : s;
+    tds.forEach(td=>td.addEventListener('input',()=>{ const k=td.dataset.k; const tmp=Object.assign({}, r); tds.forEach(x=>{ const c=colOf(x); if (c) tmp[c.k]=val(c, txtOf(x)); }); const b0={...tmp}; try { g.onEdit(tmp, k, new Set([k])); } catch(e){ return; }
+      tds.forEach(x=>{ const c=colOf(x); if (!c || !c.n || c.k===k || num(tmp[c.k])===num(b0[c.k])) return; x.textContent=numTxt(c, tmp[c.k]); });
+      const tr=td.closest('tr'); tr.querySelectorAll('td.xtra').forEach(x=>{ const f=extra[x.dataset.x]; if (!f) return; try { x.textContent=f(tmp); x.title=x.textContent; } catch(e){} }); })); } }
   const cancelRow = id => { const r=state[ent].find(x=>x._id===id); if (r && r._new) state[ent]=state[ent].filter(x=>x._id!==id); editRow=null; render(); };
   m.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>guardEdit(()=>{ editRow=b.dataset.edit; render(); const first=$(`td.ed[data-id="${editRow}"]`); if(first) first.focus(); }));
   m.querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>saveRow(b.dataset.save));

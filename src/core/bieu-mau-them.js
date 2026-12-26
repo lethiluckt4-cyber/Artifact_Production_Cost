@@ -86,7 +86,7 @@ function addForm(ent, defaults, opts){
   const pickVal = el => { let v=el.value.trim(); if (el.dataset.pick==='code') { v=v.split(' – ')[0].trim(); const up=v.toUpperCase(); if (state.items.some(i=>i.ma===up)) v=up; } return v; };
   const read = () => { const t=Object.assign({}, r); g.cols.forEach(c=>{ const el=inp(c.k); if(!el) return; let v = el.dataset.pick ? pickVal(el) : el.value.trim(); if (c.n) v=num(v); else if (c.d) v=v?toISODate(v):''; t[c.k]=v; }); return t; };
   const touched = new Set();
-  const refresh = (k) => { const t=read(); if (k && g.onEdit) { try { g.onEdit(t,k); } catch(e){} }
+  const refresh = (k) => { if (ent==='purchases') { if (k==='sl'||k==='donGia') { touched.delete('tt'); touched.delete('tienThue'); } if (k==='tt'||k==='thueSuat') touched.delete('tienThue'); } /* sửa số gốc thì cột tính theo phải nhảy lại, kể cả khi đã gõ tay */ const t=read(); if (k && g.onEdit) { try { g.onEdit(t,k); } catch(e){} }
     g.cols.forEach(c=>{ if (c.k===k || touched.has(c.k)) return; const el=inp(c.k); if (!el) return; const cur = c.n ? num(el.value) : el.value; if (t[c.k]!==undefined && t[c.k]!==cur && (c.n ? num(t[c.k])!==num(el.value) : t[c.k]!==el.value)) el.value = c.n ? (num(t[c.k])?fmtQ(t[c.k]):'') : (t[c.k]||''); });
     box.querySelectorAll('[data-x]').forEach(el=>{ const f=extra[el.dataset.x]; let v=''; try { v=f(t); } catch(e){} el.value = v==null?'':String(v); el.title=el.value; });
     return t; };
