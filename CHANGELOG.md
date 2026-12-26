@@ -6,7 +6,7 @@ Mới nhất ở trên cùng. Chi tiết từng lần sửa: `git log` (mỗi co
 
 ---
 
-## TÓM TẮT NHANH – cập nhật 21/12 → 26/12/2026 (bản mới nhất: 1798250947-4924)
+## TÓM TẮT NHANH – cập nhật 21/12 → 26/12/2026 (bản mới nhất: 1798251363-7893)
 
 Chi tiết từng mục, tệp đã sửa: xem các phiên bản bên dưới.
 
@@ -45,10 +45,17 @@ Chi tiết từng mục, tệp đã sửa: xem các phiên bản bên dưới.
 14. Hai ô chọn / tìm NVL ở mục 12, 13: bấm vào hiện danh sách **Mã / Tên / ĐVT**, gõ để lọc.
 15. Hướng dẫn: thêm mục **Cập nhật mới** ở đầu trang, bổ sung các phần còn thiếu. Từ nay mỗi thay đổi đều ghi vào Hướng dẫn và nhật ký này.
 16. File tải HĐ chuyển ngày, sheet Mua hàng trong nước: dòng **Không kèm hóa đơn** để trống Số hóa đơn, Ngày hóa đơn (và Mẫu số, Ký hiệu).
+17. File tải HĐ chuyển ngày: ô **Tìm số hóa đơn**, ra đủ các dòng của hóa đơn đó, cả dòng không kèm hóa đơn.
 
 **Khi cập nhật app:** `adjustments` thêm 2 cột **ở cuối**: `xt`, `ngayXT` (dữ liệu cũ đọc bình thường, để trống). Thêm `settings.xtMaxPct`. Có 2 bước chuyển đổi chạy 1 lần khi mở: `settings.chuaHDV3`, `chuaHDV4` (`core/luu-tru.js`), ghi lại cột *Mua hàng chưa HĐ*.
 
 ---
+
+## Phiên bản 1798251363-7893 – 26/12/2026
+
+| Thay đổi | Sửa ở | Lưu ý khi làm app |
+|---|---|---|
+| **Ô Tìm số hóa đơn** ở tab File tải hóa đơn chuyển ngày nhập kho, dùng chung cho 4 tab con. Hiện số hóa đơn và số dòng tìm được. | `screens/xuat-phieu-ke-toan.js` – `hdPrev()`; mỗi dòng Mua hàng gắn `_hd` = Số HĐ | Trùng đúng số (không tính số 0 đầu) thì chỉ ra hóa đơn đó, không thì ra các số có chứa phần đã gõ. Chỉ lọc phần xem; nút Xuất Excel luôn xuất đủ. |
 
 ## Phiên bản 1798250947-4924 – 26/12/2026
 
