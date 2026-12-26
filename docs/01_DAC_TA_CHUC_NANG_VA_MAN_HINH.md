@@ -238,6 +238,7 @@ Tab **⬇ Mua hàng / nhập kho** (màu xanh) và **⬆ Bán hàng / xuất kho
 - **Cột:** Ngày hóa đơn \*, Số hóa đơn, Tên khách hàng (rộng 180), Mã hàng \*, Tên hàng, ĐVT, Số lượng bán \*, Đơn giá, Doanh số bán \*, Chênh lệch giá bán, Tỷ lệ chênh lệch, Giá vốn, Tỷ lệ lãi, Tổng lãi, Ghi chú, Trạng thái dữ liệu.
 - **Trạng thái dữ liệu:** `ÂM KHO` (tồn TP âm tại ngày bán) và / hoặc `THIẾU SỐ HĐ`. Đã bỏ nhãn "BÁN LỖ" và "CHƯA CÓ TRONG NXT".
 - **Nhập Excel** một lần cả 2 sheet `MuaHang` + `BanHang` (hoặc sheet `GiaoDich` có cột Loại MUA / BAN).
+- **Cột bổ sung ở Mua hàng:** Mẫu số HĐ, Ký hiệu HĐ, Mã NCC, % thuế GTGT (trống = chưa nhập, 0 = không chịu thuế), **Tiền thuế GTGT** (tự tính, sửa tay được; trường `tienThue`, để trống = tự tính) (26/12/2026).
 
 ### 5.8 Xuất dùng chung (ảnh 10)
 - **Cột:** Số chứng từ (tự sinh), Ngày xuất \*, Loại xuất \* (**Chi phí sản xuất (627)** / **Bán hàng (641)**), Mã VT \*, Tên VT, ĐVT, Số lượng \*, Lý do, Đơn giá (giá BQ NVL mua tháng), Thành tiền.
@@ -328,6 +329,7 @@ Tab **⬇ Mua hàng / nhập kho** (màu xanh) và **⬆ Bán hàng / xuất kho
   - Ngày là ô kiểu Ngày.
 - **Tab HĐ chuyển ngày nhập kho, sheet Mua hàng trong nước** (chốt 26/12/2026): dòng *Không kèm hóa đơn* để trống Mẫu số HĐ, Ký hiệu HĐ, Số hóa đơn, Ngày hóa đơn; dòng *Nhận kèm hóa đơn* ghi đủ. Hóa đơn của phần không kèm khai ở sheet Nghiệp vụ khác.
 - **Ô Tìm số hóa đơn** (26/12/2026) ở tab HĐ chuyển ngày nhập kho: ra mọi dòng của hóa đơn, cả dòng không kèm; dùng chung 4 tab con; chỉ lọc phần xem, file xuất luôn đủ.
+- **Cảnh báo trước khi xuất** (26/12/2026): số chứng từ quá 20 ký tự, số phiếu trùng, số phiếu trùng chỉ khác số 0 đầu, hóa đơn thiếu % thuế GTGT.
 - **Cột % thuế GTGT** của file tải (2 sheet Mua hàng trong nước, Nghiệp vụ khác) ghi số, không ký hiệu %: 8% ghi là 8 (26/12/2026).
 
 ### 5.18 Thiết lập & sao lưu (ảnh 26–28)

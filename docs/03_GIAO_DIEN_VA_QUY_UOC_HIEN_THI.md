@@ -99,3 +99,9 @@
   - "Hiệu lực từ / đến", "Tổng hợp bán hàng theo mặt hàng", "Trạng thái rủi ro", "Phân loại".
 - Thông báo lỗi **luôn trấn an về dữ liệu** ("Dữ liệu trên tài khoản không bị ảnh hưởng") và chỉ cách làm tiếp.
 - Ô / cột: **vàng = nhập, xám = tự tính**. Cột bắt buộc có dấu `*`.
+
+## Quy ước đọc số người dùng gõ (chốt 26/12/2026)
+
+- Dấu phẩy = số lẻ, dấu chấm = hàng nghìn: `0,125` → 0,125 · `950,125` → 950,125 · `1.234,5` → 1234,5 · `1.234` → 1234.
+- Có cả hai dấu: dấu đứng sau là số lẻ (`1,234.5` → 1234,5). `0.125` → 0,125.
+- Dán từ Excel tiếng Anh: tự nhận theo cả vùng dán, không chắc thì hỏi lại.
