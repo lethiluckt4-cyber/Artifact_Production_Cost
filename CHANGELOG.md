@@ -4,6 +4,39 @@ Mỗi phase ghi: ngày, phiên bản artifact trên claude.ai, commit trên nhá
 
 ---
 
+## Phase 26/12/2026 – File tải kế toán theo nghiệp vụ Thiên Hồng, sửa ngày trong file Excel
+
+- **Phiên bản artifact:** `1798252198-eb11` (trước đó: `1798098405-c205`)
+- **Kiểm tra:** `node tools/build.js --check` → giống từng byte bản đang chạy; 21 màn hình + tab con không lỗi JavaScript; mở lại 74.855 ô ngày trong các file xuất ra, không ô nào lệch. **Không đổi cấu trúc và số liệu đã lưu.**
+
+### 1. Sửa lỗi: ngày trong mọi file Excel bị lùi 1 ngày
+Thư viện ghi Excel ghi ngày theo giờ UTC, nên ở Việt Nam (UTC+7) ngày 01/08 thành 31/07 17:00 trong file. Nay ghi đúng ngày. Lỗi có từ trước → **file đã xuất trước đây (nhất là file tải ASP) cần xuất lại**.
+
+Tệp: `core/xuat-excel.js` (`xlDay`, `xlDayS`, `xlDayD`).
+
+### 2. File tải hóa đơn chuyển ngày nhập kho (theo PM Thiên Hồng, chốt 26/12/2026)
+- **Lấy hóa đơn theo tháng nhập kho trước**, mỗi hóa đơn trọn bộ (phần nhập trước, phần còn lại, NVK) dù ngày HĐ ở tháng sau. Thay cách cũ: phiếu nhập theo tháng nhập, NVK theo tháng hóa đơn.
+- **1 tờ hóa đơn = Ngày HĐ + NCC + Số HĐ** (`hdKey`, giữ nguyên) – số HĐ trùng không bị gộp.
+- **Số phiếu nhập** `NK<yymmdd>-<số HĐ>`, phiếu tiếp theo `-1`, `-2`; **NVK** `NVK<yymmdd>-<số HĐ>`.
+- **Kiểm tra số chứng từ** (cả XK NVL, NK TP): quá 20 ký tự hoặc trùng số phiếu (so bỏ số 0 đầu) → báo đỏ, hỏi lại trước khi xuất. Báo thêm số hóa đơn chưa có % thuế.
+- **TK kho thành phẩm 1551** (mã kho vẫn 155), áp cho NK TP và Mua hàng.
+- **Diễn giải:** *Tên hàng - Số HĐ … (dd/mm/yyyy)*; NVK: *Thuế GTGT hàng nhập kho trước hóa đơn - Số HĐ … (dd/mm/yyyy)*.
+- **Nhiều thuế suất:** NVK mỗi thuế suất 1 dòng; thuế tính trên tổng từng thuế suất, phần lẻ dồn vào dòng lớn nhất. TK 1331 chỉ ghi ở dòng có thuế.
+- Dòng **nhập kho trước ngày hóa đơn nhưng nhập tay** (không qua Chuyển kho) cũng được tính; cột *Mua hàng chưa HĐ* theo cùng quy tắc (`isMovedHD`).
+- Tiêu đề và dòng tổng (`x`) theo mẫu ASP; ô **Tìm số hóa đơn** dùng chung 4 tab con (chỉ lọc phần xem).
+- **Đối chiếu HĐ** cộng lại từ chính các dòng của 2 sheet rồi so với Mua hàng.
+- Giữ của Thảo Vy: DS HĐ chuyển ngày 16 cột, cột Kết quả, sửa % thuế từng hóa đơn. Không lấy: dòng nhập sản phẩm lỗi.
+
+Tệp: `screens/file-tai-ke-toan/file-tai-ke-toan.js` (`buildASP`, `ctIssues`, `tkOfKho`), `core/trang-thai.js`.
+
+### 3. Xuất thêm NVL
+Đổi tên *Ngày xuất kho* → **Ngày đưa ra đề xuất** (ô nhập, danh sách phiếu, thông báo). Cách tính không đổi.
+
+### 4. Hướng dẫn
+Thêm mục *File tải hóa đơn chuyển ngày nhập kho (4 sheet)*; cập nhật tên ô ở mục Xuất thêm NVL.
+
+---
+
 ## Phase 24/12/2026 – Đề xuất 2 bước, Kiểm tra đề xuất, Tỷ trọng NVL, kiểu Excel mới, cảnh báo NXT
 
 - **Phiên bản artifact:** `1798098405-c205` (trước đó: `1797925806-8f3c`)

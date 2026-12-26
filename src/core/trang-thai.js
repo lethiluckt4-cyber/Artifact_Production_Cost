@@ -7,5 +7,5 @@ const state = {
 };
 var dataVer = 0;
 let view = 'tongquan', selKy = '', calcCache = null, showAllKy = false, search = '', editRow = null;
-let searchBy = {}, searchCur = null; const searchKey = m => [view, view==='nxt'?nxtTab:'', view==='d_adjustments'?cdTab:'', view==='canhbao'?cbTab:'', ...['tab','stab','ptab','ktab','atab'].map(k=>(m&&m.dataset[k])||'')].join('|');
+let searchBy = {}, searchCur = null; const searchKey = m => [view, view==='nxt'?nxtTab:'', view==='d_adjustments'?cdTab:'', view==='canhbao'?cbTab:'', ...['tab','stab','ptab','ktab'].map(k=>(m&&m.dataset[k])||'')].join('|');
 

@@ -11,6 +11,9 @@ const XL_LINE = {style:'thin', color:{argb:'FFBFBFBF'}}; const XL_BORDER = {top:
 const xlFill = c => ({type:'pattern', pattern:'solid', fgColor:{argb:c}}); const XL_HEAD=xlFill('FFFFF2CC'), XL_BAND=xlFill('FFE6EDF7'), XL_TOT=xlFill('FFBDD0EB');
 const XL_TOTTXT = /^(tổng|cộng|tồn đầu kỳ)(\s|$|:)/i, XL_TOTCOL = /^(tổng|cộng|cả năm)(\s|$)/i;
 // ws['!hdr'] = số dòng tiêu đề (mặc định 1) · ws['!tot'] = Set chỉ số dòng tổng (0 = dòng đầu) · ws['!plain'] = trang chữ, không kẻ bảng
+// ExcelJS ghi ngày theo giờ UTC: phải đưa về 0 giờ UTC của đúng ngày đó, nếu không ở Việt Nam (UTC+7) ngày trong file lùi 1 ngày
+const xlDay = (y,m,d) => new Date(Date.UTC(y,m-1,d)); const xlDayS = s => { const [y,m,d]=s.split('-').map(Number); return xlDay(y,m,d||1); };
+const xlDayD = v => { const x=new Date(v.getTime()+6*3600e3); return xlDay(x.getFullYear(), x.getMonth()+1, x.getDate()); };
 async function saveWb(wb, name){
   const mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
   if (typeof ExcelJS==='undefined') { const out = XLSX.write(wb, {bookType:'xlsx', type:'array'}); return saveFile(name, new Blob([out], {type:mime})); }
@@ -26,9 +29,9 @@ async function saveWb(wb, name){
         const n=grid ? Math.max(nc, isH?0:row.length) : row.length;
         for (let ci=0;ci<n;ci++) { const v=row[ci]; const c=er.getCell(ci+1); let w=0;
           if (v!=null && v!=='') {
-            if (v instanceof Date) { c.value=v; c.numFmt='dd/mm/yyyy'; w=11; }
-            else if (typeof v==='string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) { c.value=new Date(v+'T00:00:00'); c.numFmt='dd/mm/yyyy'; w=11; }
-            else if (typeof v==='string' && /^\d{4}-\d{2}$/.test(v)) { c.value=new Date(v+'-01T00:00:00'); c.numFmt='mm/yyyy'; w=9; }
+            if (v instanceof Date) { c.value=xlDayD(v); c.numFmt='dd/mm/yyyy'; w=11; }
+            else if (typeof v==='string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) { c.value=xlDayS(v); c.numFmt='dd/mm/yyyy'; w=11; }
+            else if (typeof v==='string' && /^\d{4}-\d{2}$/.test(v)) { c.value=xlDayS(v); c.numFmt='mm/yyyy'; w=9; }
             else if (typeof v==='number') { c.value=v; const isP=isD && pct[ci] && Math.abs(v)<=5; c.numFmt = isP ? '0.0%' : (Number.isInteger(v)||Math.abs(v)>=1e5) ? '#,##0' : '#,##0.####'; w=isP ? 8 : Math.round(v).toLocaleString('en-US').length + (Number.isInteger(v)?2:6); }
             else { c.value=v; w=Math.min(60, String(v).length+2); if (isH) w=Math.min(60, String(v).length*1.15+3); else if (isT) w*=1.1; }
           } else if (!grid) continue;

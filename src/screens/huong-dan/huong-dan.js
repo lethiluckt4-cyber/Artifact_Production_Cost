@@ -11,7 +11,7 @@ function vHuongDan(m){
   <li><b>Đọc bảng thông báo</b>: số liệu kỳ, kiểm tra giá xuất kho / lệnh / tồn âm, "Phần mềm đã tự chạy", "Bước tiếp theo". Chọn: <i>① Chuyển ngày nhập kho</i> rồi <i>② Cân đối NVL</i> (mỗi nút hiện bảng chi tiết để tick dòng nhận đề xuất; bỏ qua ① thì cân đối theo số hiện tại) rồi xem / sửa tay ở menu Cân đối NVL hoặc mở Lệnh SX thực tế để chỉnh mẻ / thêm lệnh tay.</li>
   <li>Mỗi lần sửa tay xong → <b>▶ Tính giá thành</b> lại (không tick Đề xuất lại) – PM giữ lệnh thực tế, chỉ tính lại. Lặp đến khi Cảnh báo sạch và tồn cuối không âm.</li>
   <li><b>Xem kết quả</b>: Giá thành (theo lệnh / nhật ký xuất / theo TP), NXT, Tổng quan, Tổng hợp năm. Bán hàng xem lãi ngay trong tab Bán hàng (Giá vốn, Lãi gộp, Tỷ lệ lãi).</li>
-  <li><b>File tải dữ liệu Misa</b> → Xuất Excel (2 sheet XK NVL, NK TP) nhập vào kế toán. Tab <b>File tải hóa đơn chuyển ngày nhập kho</b> (4 sheet): với mỗi hóa đơn có dòng chuyển ngày nhập kho về trước HĐ – dòng chuyển (<i>x</i> / <i>x - SHĐ</i>) khai sheet <b>Mua hàng trong nước</b> dạng <i>Không kèm hóa đơn</i> (chỉ tiền hàng), thuế của phần này khai sheet <b>Nghiệp vụ khác</b> (Nợ 1331/Có 331, ngày hóa đơn); các dòng còn lại của cùng hóa đơn khai sheet Mua hàng trong nước dạng <i>Nhận kèm hóa đơn</i> (tiền hàng + thuế). Tổng 2 sheet = giá trị + thuế của tờ hóa đơn (xem tab <b>Đối chiếu HĐ</b>). Chỉ xuất khi không còn cảnh báo "Dữ liệu đã thay đổi".</li>
+  <li><b>File tải dữ liệu Misa</b> → Xuất Excel (2 sheet XK NVL, NK TP) nhập vào kế toán. Tab <b>File tải hóa đơn chuyển ngày nhập kho</b>: xem mục riêng bên dưới. Chỉ xuất khi không còn cảnh báo "Dữ liệu đã thay đổi".</li>
   <li><b>🔒 Khóa kỳ</b> (nút ở <b>Tổng quan</b>) tháng đã xong để không sửa nhầm; sao lưu .json tại Thiết lập. Tháng sau tồn đầu tự lấy từ tồn cuối tháng này, qua năm cũng tự chuyển.</li></ol></div>
   <div class="box"><h3>Sơ đồ nghiệp vụ</h3><div class="small" style="line-height:1.7">
   <b>1 · Dữ liệu nền</b> (làm một lần, sửa khi có thay đổi)<br>
@@ -155,7 +155,7 @@ function vHuongDan(m){
   <b>Các bước</b>
   <ol class="tight">
     <li><b>Mã NVL</b>: bấm vào ô, gõ mã hoặc tên (không cần dấu) → chọn trong danh sách (Mã NVL – Tên NVL – ĐVT; dùng chuột hoặc ↑ ↓ Enter). Chỉ chọn được <b>NVL có trong định mức</b>.</li>
-    <li><b>Ngày xuất kho</b>: ngày chứng từ của phiếu (số phiếu <b>XTyyyy-mm.dd-nn</b> theo ngày này). Không được thuộc tháng đã khóa.</li>
+    <li><b>Ngày đưa ra đề xuất</b>: ngày chứng từ của phiếu (số phiếu <b>XTyyyy-mm.dd-nn</b> theo ngày này). Không được thuộc tháng đã khóa.</li>
     <li><b>Lệnh SX từ ngày – đến ngày</b>: các lệnh có ngày xuất NVL trong khoảng này sẽ nhận phần xuất thêm.</li>
     <li><b>Thành phẩm</b>: mặc định <i>Tất cả thành phẩm dùng NVL này</i>; tick một hoặc vài mã nếu chỉ muốn đưa vào lệnh của các thành phẩm đó.</li>
     <li><b>Tổng SL xuất thêm</b> và <b>Lý do</b> → xem bảng chia bên dưới → bấm <b>Lưu xuất thêm</b>.</li>
@@ -180,11 +180,21 @@ function vHuongDan(m){
   </ul>
   <b>Xem lại, sửa, xóa</b>
   <ul class="tight">
-    <li>Tab <b>➕ Xuất thêm vào lệnh SX</b> liệt kê các phiếu theo kỳ đang xem: Số phiếu, Ngày xuất kho, Lệnh từ ngày – đến ngày, NVL, Thành phẩm, Số lệnh, SL xuất thêm, Lý do; mỗi phiếu có <b>Sửa</b> (chia lại theo số / khoảng ngày / mức % mới) và <b>Xóa</b>. Phiếu thuộc tháng đã khóa không sửa được.</li>
+    <li>Tab <b>➕ Xuất thêm vào lệnh SX</b> liệt kê các phiếu theo kỳ đang xem: Số phiếu, Ngày đưa ra đề xuất, Lệnh từ ngày – đến ngày, NVL, Thành phẩm, Số lệnh, SL xuất thêm, Lý do; mỗi phiếu có <b>Sửa</b> (chia lại theo số / khoảng ngày / mức % mới) và <b>Xóa</b>. Phiếu thuộc tháng đã khóa không sửa được.</li>
     <li>Các dòng của phiếu nằm trong <b>Cân đối NVL</b> (số dương, lý do bắt đầu bằng "Xuất thêm") và trong <b>Giá thành → Chi tiết</b> ở cột <b>Xuất thêm</b> (cột <i>Cân đối</i> không gồm phần xuất thêm).</li>
     <li><b>Đề xuất lại từ đầu</b> và <b>Xóa dữ liệu → Xóa cân đối NVL</b> sẽ <b>xóa luôn</b> các phiếu xuất thêm của các tháng đó – sau khi đề xuất lại xong, làm lại phiếu xuất thêm nếu cần.</li>
   </ul>
   </div></div>
+  <div class="box"><h3>File tải hóa đơn chuyển ngày nhập kho (4 sheet)</h3><ul class="tight small">
+    <li><b>Lấy hóa đơn nào:</b> chọn tháng nào thì ra các hóa đơn có hàng <b>nhập kho trước ngày hóa đơn trong tháng đó</b>, mỗi hóa đơn <b>trọn bộ</b>: phần nhập trước, phần còn lại và thuế, kể cả hóa đơn ngày tháng sau. Tháng chỉ có phần còn lại thì không hiện lại. Hóa đơn nhập trước ở 2 tháng: file tháng sau ra lại trọn bộ → xóa bộ cũ trong ASP rồi nhập bộ mới.</li>
+    <li><b>Một tờ hóa đơn = Ngày hóa đơn + Nhà cung cấp + Số hóa đơn.</b> Số hóa đơn trùng nhau ở nhà cung cấp khác hoặc ngày khác không bị gộp.</li>
+    <li><b>Phần nhập trước</b> (cột Mua hàng chưa HĐ ghi <i>x - Số HĐ</i>) = <b>Không kèm hóa đơn</b>: sheet Mua hàng trong nước chỉ ghi tiền hàng, để trống Mẫu số, Ký hiệu, Số và Ngày hóa đơn (xem số ở Diễn giải); thuế khai ở sheet <b>Nghiệp vụ khác</b> (Nợ 1331 / Có 331), mỗi hóa đơn 1 phiếu, khác thuế suất thì mỗi thuế suất 1 dòng.</li>
+    <li><b>Phần còn lại</b> = <b>Nhận kèm hóa đơn</b>: ghi cả tiền hàng và thuế ở sheet Mua hàng trong nước.</li>
+    <li><b>Số phiếu:</b> phiếu nhập <i>NK + ngày HĐ (yymmdd) - số HĐ</i>, phiếu tiếp theo của cùng hóa đơn thêm -1, -2; phiếu thuế <i>NVK + ngày HĐ - số HĐ</i>. ASP nhận tối đa <b>20 ký tự</b>: phần mềm báo đỏ khi số quá dài hoặc trùng nhau, và hỏi lại trước khi xuất.</li>
+    <li><b>Thuế:</b> lấy % thuế, tiền thuế, Mã NCC, Mẫu số, Ký hiệu ở Mua hàng; chưa có thì sửa % thuế ở tab DS HĐ chuyển ngày. Trong file, 8% ghi là <b>8</b>. Tiền thuế tính trên tổng từng thuế suất của hóa đơn, phần lẻ dồn vào dòng lớn nhất.</li>
+    <li><b>Tài khoản:</b> kho 152 → TK 152; kho thành phẩm 155 → TK <b>1551</b> (mã kho vẫn là 155).</li>
+    <li><b>Tìm số hóa đơn:</b> gõ số (không cần số 0 đầu) để xem đủ các dòng của hóa đơn ở cả 4 tab; file Excel vẫn đủ mọi hóa đơn. Tab <b>Đối chiếu HĐ</b> phải <i>Khớp</i>.</li>
+  </ul></div>
   <div class="box"><h3>Ngưỡng cảnh báo – cách đặt</h3><div class="small" style="line-height:1.7">
   Vào <b>Cảnh báo & kiểm tra</b> → tab <b>Ngưỡng cảnh báo</b>. Bảng ngưỡng mặc định bị khóa (ô xám); bấm <b>Sửa</b> để mở, sửa số rồi bấm <b>Lưu ngưỡng</b> (hoặc <b>Hủy</b> để giữ số cũ).<br>
   <b>Chỉ tiêu đánh giá rủi ro:</b> mỗi chỉ tiêu có 2 ngưỡng. Giá trị tháng ≥ ngưỡng <i>Cảnh báo</i> thì ô tháng tô vàng nhạt, ≥ ngưỡng <i>Rủi ro cao</i> thì tô đỏ (tab Cảnh báo số liệu). Chỉ tiêu tính theo % thì nhập số phần trăm (ví dụ 115 = 115%).<br>

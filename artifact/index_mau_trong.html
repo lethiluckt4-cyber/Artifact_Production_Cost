@@ -410,7 +410,7 @@ const state = {
 };
 var dataVer = 0;
 let view = 'tongquan', selKy = '', calcCache = null, showAllKy = false, search = '', editRow = null;
-let searchBy = {}, searchCur = null; const searchKey = m => [view, view==='nxt'?nxtTab:'', view==='d_adjustments'?cdTab:'', view==='canhbao'?cbTab:'', ...['tab','stab','ptab','ktab','atab'].map(k=>(m&&m.dataset[k])||'')].join('|');
+let searchBy = {}, searchCur = null; const searchKey = m => [view, view==='nxt'?nxtTab:'', view==='d_adjustments'?cdTab:'', view==='canhbao'?cbTab:'', ...['tab','stab','ptab','ktab'].map(k=>(m&&m.dataset[k])||'')].join('|');
 
 // ---------- Lưu trữ (DB artifact → IndexedDB) ----------
 const store = {
@@ -2214,6 +2214,9 @@ const XL_LINE = {style:'thin', color:{argb:'FFBFBFBF'}}; const XL_BORDER = {top:
 const xlFill = c => ({type:'pattern', pattern:'solid', fgColor:{argb:c}}); const XL_HEAD=xlFill('FFFFF2CC'), XL_BAND=xlFill('FFE6EDF7'), XL_TOT=xlFill('FFBDD0EB');
 const XL_TOTTXT = /^(tổng|cộng|tồn đầu kỳ)(\s|$|:)/i, XL_TOTCOL = /^(tổng|cộng|cả năm)(\s|$)/i;
 // ws['!hdr'] = số dòng tiêu đề (mặc định 1) · ws['!tot'] = Set chỉ số dòng tổng (0 = dòng đầu) · ws['!plain'] = trang chữ, không kẻ bảng
+// ExcelJS ghi ngày theo giờ UTC: phải đưa về 0 giờ UTC của đúng ngày đó, nếu không ở Việt Nam (UTC+7) ngày trong file lùi 1 ngày
+const xlDay = (y,m,d) => new Date(Date.UTC(y,m-1,d)); const xlDayS = s => { const [y,m,d]=s.split('-').map(Number); return xlDay(y,m,d||1); };
+const xlDayD = v => { const x=new Date(v.getTime()+6*3600e3); return xlDay(x.getFullYear(), x.getMonth()+1, x.getDate()); };
 async function saveWb(wb, name){
   const mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
   if (typeof ExcelJS==='undefined') { const out = XLSX.write(wb, {bookType:'xlsx', type:'array'}); return saveFile(name, new Blob([out], {type:mime})); }
@@ -2229,9 +2232,9 @@ async function saveWb(wb, name){
         const n=grid ? Math.max(nc, isH?0:row.length) : row.length;
         for (let ci=0;ci<n;ci++) { const v=row[ci]; const c=er.getCell(ci+1); let w=0;
           if (v!=null && v!=='') {
-            if (v instanceof Date) { c.value=v; c.numFmt='dd/mm/yyyy'; w=11; }
-            else if (typeof v==='string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) { c.value=new Date(v+'T00:00:00'); c.numFmt='dd/mm/yyyy'; w=11; }
-            else if (typeof v==='string' && /^\d{4}-\d{2}$/.test(v)) { c.value=new Date(v+'-01T00:00:00'); c.numFmt='mm/yyyy'; w=9; }
+            if (v instanceof Date) { c.value=xlDayD(v); c.numFmt='dd/mm/yyyy'; w=11; }
+            else if (typeof v==='string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) { c.value=xlDayS(v); c.numFmt='dd/mm/yyyy'; w=11; }
+            else if (typeof v==='string' && /^\d{4}-\d{2}$/.test(v)) { c.value=xlDayS(v); c.numFmt='mm/yyyy'; w=9; }
             else if (typeof v==='number') { c.value=v; const isP=isD && pct[ci] && Math.abs(v)<=5; c.numFmt = isP ? '0.0%' : (Number.isInteger(v)||Math.abs(v)>=1e5) ? '#,##0' : '#,##0.####'; w=isP ? 8 : Math.round(v).toLocaleString('en-US').length + (Number.isInteger(v)?2:6); }
             else { c.value=v; w=Math.min(60, String(v).length+2); if (isH) w=Math.min(60, String(v).length*1.15+3); else if (isT) w*=1.1; }
           } else if (!grid) continue;
@@ -2326,7 +2329,7 @@ function vHuongDan(m){
   <li><b>Đọc bảng thông báo</b>: số liệu kỳ, kiểm tra giá xuất kho / lệnh / tồn âm, "Phần mềm đã tự chạy", "Bước tiếp theo". Chọn: <i>① Chuyển ngày nhập kho</i> rồi <i>② Cân đối NVL</i> (mỗi nút hiện bảng chi tiết để tick dòng nhận đề xuất; bỏ qua ① thì cân đối theo số hiện tại) rồi xem / sửa tay ở menu Cân đối NVL hoặc mở Lệnh SX thực tế để chỉnh mẻ / thêm lệnh tay.</li>
   <li>Mỗi lần sửa tay xong → <b>▶ Tính giá thành</b> lại (không tick Đề xuất lại) – PM giữ lệnh thực tế, chỉ tính lại. Lặp đến khi Cảnh báo sạch và tồn cuối không âm.</li>
   <li><b>Xem kết quả</b>: Giá thành (theo lệnh / nhật ký xuất / theo TP), NXT, Tổng quan, Tổng hợp năm. Bán hàng xem lãi ngay trong tab Bán hàng (Giá vốn, Lãi gộp, Tỷ lệ lãi).</li>
-  <li><b>File tải dữ liệu Misa</b> → Xuất Excel (2 sheet XK NVL, NK TP) nhập vào kế toán. Tab <b>File tải hóa đơn chuyển ngày nhập kho</b> (4 sheet): với mỗi hóa đơn có dòng chuyển ngày nhập kho về trước HĐ – dòng chuyển (<i>x</i> / <i>x - SHĐ</i>) khai sheet <b>Mua hàng trong nước</b> dạng <i>Không kèm hóa đơn</i> (chỉ tiền hàng), thuế của phần này khai sheet <b>Nghiệp vụ khác</b> (Nợ 1331/Có 331, ngày hóa đơn); các dòng còn lại của cùng hóa đơn khai sheet Mua hàng trong nước dạng <i>Nhận kèm hóa đơn</i> (tiền hàng + thuế). Tổng 2 sheet = giá trị + thuế của tờ hóa đơn (xem tab <b>Đối chiếu HĐ</b>). Chỉ xuất khi không còn cảnh báo "Dữ liệu đã thay đổi".</li>
+  <li><b>File tải dữ liệu Misa</b> → Xuất Excel (2 sheet XK NVL, NK TP) nhập vào kế toán. Tab <b>File tải hóa đơn chuyển ngày nhập kho</b>: xem mục riêng bên dưới. Chỉ xuất khi không còn cảnh báo "Dữ liệu đã thay đổi".</li>
   <li><b>🔒 Khóa kỳ</b> (nút ở <b>Tổng quan</b>) tháng đã xong để không sửa nhầm; sao lưu .json tại Thiết lập. Tháng sau tồn đầu tự lấy từ tồn cuối tháng này, qua năm cũng tự chuyển.</li></ol></div>
   <div class="box"><h3>Sơ đồ nghiệp vụ</h3><div class="small" style="line-height:1.7">
   <b>1 · Dữ liệu nền</b> (làm một lần, sửa khi có thay đổi)<br>
@@ -2470,7 +2473,7 @@ function vHuongDan(m){
   <b>Các bước</b>
   <ol class="tight">
     <li><b>Mã NVL</b>: bấm vào ô, gõ mã hoặc tên (không cần dấu) → chọn trong danh sách (Mã NVL – Tên NVL – ĐVT; dùng chuột hoặc ↑ ↓ Enter). Chỉ chọn được <b>NVL có trong định mức</b>.</li>
-    <li><b>Ngày xuất kho</b>: ngày chứng từ của phiếu (số phiếu <b>XTyyyy-mm.dd-nn</b> theo ngày này). Không được thuộc tháng đã khóa.</li>
+    <li><b>Ngày đưa ra đề xuất</b>: ngày chứng từ của phiếu (số phiếu <b>XTyyyy-mm.dd-nn</b> theo ngày này). Không được thuộc tháng đã khóa.</li>
     <li><b>Lệnh SX từ ngày – đến ngày</b>: các lệnh có ngày xuất NVL trong khoảng này sẽ nhận phần xuất thêm.</li>
     <li><b>Thành phẩm</b>: mặc định <i>Tất cả thành phẩm dùng NVL này</i>; tick một hoặc vài mã nếu chỉ muốn đưa vào lệnh của các thành phẩm đó.</li>
     <li><b>Tổng SL xuất thêm</b> và <b>Lý do</b> → xem bảng chia bên dưới → bấm <b>Lưu xuất thêm</b>.</li>
@@ -2495,11 +2498,21 @@ function vHuongDan(m){
   </ul>
   <b>Xem lại, sửa, xóa</b>
   <ul class="tight">
-    <li>Tab <b>➕ Xuất thêm vào lệnh SX</b> liệt kê các phiếu theo kỳ đang xem: Số phiếu, Ngày xuất kho, Lệnh từ ngày – đến ngày, NVL, Thành phẩm, Số lệnh, SL xuất thêm, Lý do; mỗi phiếu có <b>Sửa</b> (chia lại theo số / khoảng ngày / mức % mới) và <b>Xóa</b>. Phiếu thuộc tháng đã khóa không sửa được.</li>
+    <li>Tab <b>➕ Xuất thêm vào lệnh SX</b> liệt kê các phiếu theo kỳ đang xem: Số phiếu, Ngày đưa ra đề xuất, Lệnh từ ngày – đến ngày, NVL, Thành phẩm, Số lệnh, SL xuất thêm, Lý do; mỗi phiếu có <b>Sửa</b> (chia lại theo số / khoảng ngày / mức % mới) và <b>Xóa</b>. Phiếu thuộc tháng đã khóa không sửa được.</li>
     <li>Các dòng của phiếu nằm trong <b>Cân đối NVL</b> (số dương, lý do bắt đầu bằng "Xuất thêm") và trong <b>Giá thành → Chi tiết</b> ở cột <b>Xuất thêm</b> (cột <i>Cân đối</i> không gồm phần xuất thêm).</li>
     <li><b>Đề xuất lại từ đầu</b> và <b>Xóa dữ liệu → Xóa cân đối NVL</b> sẽ <b>xóa luôn</b> các phiếu xuất thêm của các tháng đó – sau khi đề xuất lại xong, làm lại phiếu xuất thêm nếu cần.</li>
   </ul>
   </div></div>
+  <div class="box"><h3>File tải hóa đơn chuyển ngày nhập kho (4 sheet)</h3><ul class="tight small">
+    <li><b>Lấy hóa đơn nào:</b> chọn tháng nào thì ra các hóa đơn có hàng <b>nhập kho trước ngày hóa đơn trong tháng đó</b>, mỗi hóa đơn <b>trọn bộ</b>: phần nhập trước, phần còn lại và thuế, kể cả hóa đơn ngày tháng sau. Tháng chỉ có phần còn lại thì không hiện lại. Hóa đơn nhập trước ở 2 tháng: file tháng sau ra lại trọn bộ → xóa bộ cũ trong ASP rồi nhập bộ mới.</li>
+    <li><b>Một tờ hóa đơn = Ngày hóa đơn + Nhà cung cấp + Số hóa đơn.</b> Số hóa đơn trùng nhau ở nhà cung cấp khác hoặc ngày khác không bị gộp.</li>
+    <li><b>Phần nhập trước</b> (cột Mua hàng chưa HĐ ghi <i>x - Số HĐ</i>) = <b>Không kèm hóa đơn</b>: sheet Mua hàng trong nước chỉ ghi tiền hàng, để trống Mẫu số, Ký hiệu, Số và Ngày hóa đơn (xem số ở Diễn giải); thuế khai ở sheet <b>Nghiệp vụ khác</b> (Nợ 1331 / Có 331), mỗi hóa đơn 1 phiếu, khác thuế suất thì mỗi thuế suất 1 dòng.</li>
+    <li><b>Phần còn lại</b> = <b>Nhận kèm hóa đơn</b>: ghi cả tiền hàng và thuế ở sheet Mua hàng trong nước.</li>
+    <li><b>Số phiếu:</b> phiếu nhập <i>NK + ngày HĐ (yymmdd) - số HĐ</i>, phiếu tiếp theo của cùng hóa đơn thêm -1, -2; phiếu thuế <i>NVK + ngày HĐ - số HĐ</i>. ASP nhận tối đa <b>20 ký tự</b>: phần mềm báo đỏ khi số quá dài hoặc trùng nhau, và hỏi lại trước khi xuất.</li>
+    <li><b>Thuế:</b> lấy % thuế, tiền thuế, Mã NCC, Mẫu số, Ký hiệu ở Mua hàng; chưa có thì sửa % thuế ở tab DS HĐ chuyển ngày. Trong file, 8% ghi là <b>8</b>. Tiền thuế tính trên tổng từng thuế suất của hóa đơn, phần lẻ dồn vào dòng lớn nhất.</li>
+    <li><b>Tài khoản:</b> kho 152 → TK 152; kho thành phẩm 155 → TK <b>1551</b> (mã kho vẫn là 155).</li>
+    <li><b>Tìm số hóa đơn:</b> gõ số (không cần số 0 đầu) để xem đủ các dòng của hóa đơn ở cả 4 tab; file Excel vẫn đủ mọi hóa đơn. Tab <b>Đối chiếu HĐ</b> phải <i>Khớp</i>.</li>
+  </ul></div>
   <div class="box"><h3>Ngưỡng cảnh báo – cách đặt</h3><div class="small" style="line-height:1.7">
   Vào <b>Cảnh báo & kiểm tra</b> → tab <b>Ngưỡng cảnh báo</b>. Bảng ngưỡng mặc định bị khóa (ô xám); bấm <b>Sửa</b> để mở, sửa số rồi bấm <b>Lưu ngưỡng</b> (hoặc <b>Hủy</b> để giữ số cũ).<br>
   <b>Chỉ tiêu đánh giá rủi ro:</b> mỗi chỉ tiêu có 2 ngưỡng. Giá trị tháng ≥ ngưỡng <i>Cảnh báo</i> thì ô tháng tô vàng nhạt, ≥ ngưỡng <i>Rủi ro cao</i> thì tô đỏ (tab Cảnh báo số liệu). Chỉ tiêu tính theo % thì nhập số phần trăm (ví dụ 115 = 115%).<br>
@@ -3008,76 +3021,96 @@ const NK_HDR = [['FILE MẪU PHIẾU NHẬP KHO ĐỂ NHẬP VÀO PHẦN MỀM A
   ['Loại nhập kho','Ngày hạch toán (*)','Ngày chứng từ (*)','Số chứng từ (*)','Mã đối tượng','Tên đối tượng','Diễn giải','Mã hàng','Tên hàng','Mã kho','TK Nợ (*)','TK Có (*)','ĐVT','Số lượng','Mã đối tượng THCP']];
 const xlSerial = d => Math.round((new Date(d+'T00:00:00Z') - Date.UTC(1899,11,30))/86400000);
 function ktSettings(){ const s=state.settings; return {maDT: s.ktMaDT||'NV_DMT', tenDT: s.ktTenDT||'Đặng Minh Thảo', tkNoXK: s.ktTkNoXK||'621', tkCoNK: s.ktTkCoNK||'154'}; }
-function buildXK(p){ const items=itemMap(); const k=ktSettings(); return p.lines.filter(l=>l.tong>0).slice().sort((a,b)=>(a.ngayXuatNVL+a.maLenh).localeCompare(b.ngayXuatNVL+b.maLenh)).map(l=>{ const it=items[l.maVT]||{}; const tp=items[l.maTP]||{}; return ['Xuất kho sản xuất', l.ngayXuatNVL, l.ngayXuatNVL, `XK${l.maTP}${xlSerial(l.ngayXuatNVL)}`, k.maDT, k.tenDT, `Xuất VL - ${tp.ten||l.maTP}`, l.maVT, it.ten||'', it.kho||'152', k.tkNoXK, it.kho||'152', it.dvt||'', round(l.tong,4), l.maTP, tp.ten||'']; }); }
-function buildNK(p){ const items=itemMap(); const k=ktSettings(); return p.orders.filter(o=>o.slTH>0).slice().sort((a,b)=>(a.ngaySX+a.maLenh).localeCompare(b.ngaySX+b.maLenh)).map(o=>{ const tp=items[o.maTP]||{}; return ['Nhập kho thành phẩm sản xuất', o.ngaySX, o.ngaySX, `TP-${o.maTP}${xlSerial(o.ngaySX)}`, k.maDT, k.tenDT, `Nhập kho TP sản xuất - ${tp.ten||o.maTP}`, o.maTP, tp.ten||'', tp.kho||'155', tp.kho||'155', k.tkCoNK, tp.dvt||'', round(o.slTH,4), o.maTP]; }); }
+const TK_KHO_ASP = {'155':'1551'}; // ASP: thành phẩm hạch toán TK 1551, mã kho vẫn là 155
+const tkOfKho = (kho, d) => { const k=(String(kho||'').match(/^\d+/)||[d])[0]; return TK_KHO_ASP[k]||k; };
+function buildXK(p){ const items=itemMap(); const k=ktSettings(); return p.lines.filter(l=>l.tong>0).slice().sort((a,b)=>(a.ngayXuatNVL+a.maLenh).localeCompare(b.ngayXuatNVL+b.maLenh)).map(l=>{ const it=items[l.maVT]||{}; const tp=items[l.maTP]||{}; return ['Xuất kho sản xuất', l.ngayXuatNVL, l.ngayXuatNVL, `XK${l.maTP}${xlSerial(l.ngayXuatNVL)}`, k.maDT, k.tenDT, `Xuất VL - ${tp.ten||l.maTP}`, l.maVT, it.ten||'', it.kho||'152', k.tkNoXK, tkOfKho(it.kho,'152'), it.dvt||'', round(l.tong,4), l.maTP, tp.ten||'']; }); }
+function buildNK(p){ const items=itemMap(); const k=ktSettings(); return p.orders.filter(o=>o.slTH>0).slice().sort((a,b)=>(a.ngaySX+a.maLenh).localeCompare(b.ngaySX+b.maLenh)).map(o=>{ const tp=items[o.maTP]||{}; return ['Nhập kho thành phẩm sản xuất', o.ngaySX, o.ngaySX, `TP-${o.maTP}${xlSerial(o.ngaySX)}`, k.maDT, k.tenDT, `Nhập kho TP sản xuất - ${tp.ten||o.maTP}`, o.maTP, tp.ten||'', tp.kho||'155', tkOfKho(tp.kho,'155'), k.tkCoNK, tp.dvt||'', round(o.slTH,4), o.maTP]; }); }
 // Mua hàng có chuyển ngày nhập kho về trước ngày hóa đơn → file tải mua vào ASP (Mua hàng trong nước: Không kèm hóa đơn) + Nghiệp vụ khác (thuế GTGT Nợ 1331/Có 331 theo ngày hóa đơn)
-const ASP_TOP = t => [[ '', t],['', 'Hướng dẫn:'],['', '- Điền dữ liệu vào các cột tương ứng trên file này'],['', '- Các cột có dấu (*) là những cột bắt buộc'],['', '- Nếu muốn nhập nhiều thông tin hơn người dùng có thể tải mẫu đầy đủ/hoặc tự thêm cột trên mẫu cơ bản'],['', '- Các dòng dữ liệu phía dưới chỉ là ví dụ minh họa']];
-const MH_HDR = ASP_TOP('FILE MẪU CHỨNG TỪ MUA HÀNG TRONG NƯỚC ĐỂ NHẬP VÀO PHẦN MỀM ASP KẾ TOÁN').concat([['','','','','','','','','','','','','','','Chi tiết hàng tiền'],
+const ASP_TOP = (t, x=[]) => [[ '', t],['', 'Hướng dẫn:'],['', '- Điền dữ liệu vào các cột tương ứng trên file này'],['', '- Các cột có dấu (*) là những cột bắt buộc'],['', '- Nếu muốn nhập nhiều thông tin hơn người dùng có thể tải mẫu đầy đủ/hoặc tự thêm cột trên mẫu cơ bản'],['', '- Các dòng dữ liệu phía dưới chỉ là ví dụ minh họa', ...x]];
+const MH_HDR = ASP_TOP('FILE MẪU CHỨNG TỪ MUA HÀNG TRONG NƯỚC ĐỂ NHẬP VÀO PHẦN MỀM ASP KẾ TOÁN', ['','','','','','','','','','','','','29','31','','39',41,32,33,34,35,23,'37']).concat([['','','','','','','','','','','','','','','Chi tiết hàng tiền'],
   ['STT','Hình thức mua hàng','Phương thức thanh toán','Nhận kèm hóa đơn','Ngày hạch toán (*)','Ngày chứng từ (*)','Số phiếu nhập (*)','Mẫu số HĐ','Ký hiệu HĐ','Số hóa đơn','Ngày hóa đơn','Mã nhà cung cấp','Tên nhà cung cấp','Diễn giải','Mã hàng','Tên hàng','Mã kho','TK kho/TK chi phí (*)','TK công nợ/TK tiền (*)','ĐVT','Số lượng','Đơn giá','Thành tiền','% thuế GTGT','Tiền thuế GTGT','TK thuế GTGT','Nhóm HHDV mua vào']]);
-const NVK_HDR = ASP_TOP('FILE MẪU CHỨNG TỪ NGHIỆP VỤ KHÁC ĐỂ NHẬP VÀO PHẦN MỀM ASP KẾ TOÁN').concat([['','','','','','Chi tiết hạch toán'],
+const NVK_HDR = ASP_TOP('FILE MẪU CHỨNG TỪ NGHIỆP VỤ KHÁC ĐỂ NHẬP VÀO PHẦN MỀM ASP KẾ TOÁN').concat([['','','','','','Chi tiết hạch toán','','','','','Thuế'],
   ['STT','Ngày chứng từ (*)','Ngày hạch toán (*)','Số chứng từ (*)','Diễn giải','Diễn giải (Hạch toán)','TK Nợ (*)','TK Có (*)','Số tiền','Mã đối tượng Có','Diễn giải thuế','Giá trị HHDV chưa thuế','% thuế GTGT','% thuế suất KHAC','Tiền thuế GTGT','TK thuế GTGT','Ngày hóa đơn','Số hóa đơn','Mẫu số HĐ','Ký hiệu HĐ','Nhóm HHDV mua vào','Mã đối tượng thuế','Tên đối tượng thuế']]);
-function aspMoved(){ return state.purchases.filter(r=>!r._new && r.nkGoc && r.nkGoc!==r.ngayNhap && r.ngayMua && r.ngayNhap<r.ngayMua && selHas(r.ngayNhap)).sort((a,b)=>(a.ngayNhap+a.ncc+a.hoaDon+a.ma).localeCompare(b.ngayNhap+b.ncc+b.hoaDon+b.ma)); }
 const hasTS = r => r.thueSuat!=='' && r.thueSuat!=null && !isNaN(num(r.thueSuat)); // thuế suất đã nhập (kể cả 0%)
 const hdKey = r => `${r.ngayMua}|${r.ncc}|${r.hoaDon}`;
 const hdNo = so => String(so||'').replace(/^0+(?=\d)/,'');
 function aspRate(k, L){ const m=state.settings.aspVatHD||{}; if (k in m) { const v=m[k]; return v===''||v==null||isNaN(+v) ? null : +v; } const r=(L||[]).find(hasTS); if (r) return num(r.thueSuat); if ((L||[]).some(r=>num(r.tienThue))) return null; const v=state.settings.aspVat; return v===''||v==null||isNaN(+v) ? null : +v; }
-const isMovedHD = r => r.nkGoc && r.nkGoc!==r.ngayNhap && r.ngayMua && r.ngayNhap<r.ngayMua;
-// Hóa đơn có dòng chuyển ngày nhập kho về trước HĐ (dòng chuyển nằm trong kỳ đang xem): dòng chuyển (x / x - SHĐ) → Mua hàng trong nước "Không kèm hóa đơn", thuế khai ở Nghiệp vụ khác;
-// các dòng còn lại của cùng hóa đơn → Mua hàng trong nước "Nhận kèm hóa đơn" (có thuế). Tổng 2 sheet = giá trị + thuế của tờ hóa đơn.
-// Mỗi hóa đơn có chuyển ngày nhập kho: phiếu nhập (Mua hàng trong nước) xuất theo tháng của ngày nhập kho;
-// Nghiệp vụ khác (thuế) gộp MỌI phiếu đã chuyển của hóa đơn thành 1 chứng từ NVK, ghi ở tháng của ngày hóa đơn (không lặp lại ở tháng khác).
-function buildASP(){ const it=itemMap(); const keys=[...new Set([...aspMoved(), ...state.purchases.filter(r=>!r._new && isMovedHD(r) && selHas(r.ngayMua))].map(hdKey))].sort();
-  const invs=keys.map(k=>{ const all=state.purchases.filter(r=>!r._new && hdKey(r)===k); const rate=aspRate(k, all); const ov=(state.settings.aspVatHD||{})[k];
-    const tax=r=>{ if (ov===undefined && num(r.tienThue)) return Math.round(num(r.tienThue)); return rate==null ? null : Math.round(Math.round(num(r.tt))*rate/100); };
-    const mv=all.filter(isMovedHD), kem=all.filter(r=>!isMovedHD(r)); const S=(L,f)=>sum(L,f); const tnull=L=>L.some(r=>tax(r)==null);
-    const [d,ncc,so]=k.split('|'); const pick=f=>(all.find(r=>r[f])||{})[f]||'';
-    return {k, d, ncc, so, rate, all, mv, kem, tax, gtMv:S(mv,r=>Math.round(num(r.tt))), gtKem:S(kem,r=>Math.round(num(r.tt))), txMv:tnull(mv)?null:S(mv,tax), txKem:tnull(kem)?null:S(kem,tax),
-      maNCC:pick('maNCC'), mauSo:pick('mauSo'), kyHieu:pick('kyHieu'), ten:(it[(mv[0]||all[0]).ma]||{}).ten||(mv[0]||all[0]).ma,
-      goc:[...new Set(mv.map(r=>r.nkGoc))].sort(), moi:[...new Set(mv.map(r=>r.ngayNhap))].sort()}; });
-  // phiếu nhập: cùng ngày nhập + NCC + HĐ + loại (không kèm / kèm HĐ)
-  const lines=[]; invs.forEach(x=>{ x.mv.forEach(r=>lines.push({r, x, kem:false})); x.kem.forEach(r=>lines.push({r, x, kem:true})); });
-  lines.sort((a,b)=>(a.r.ngayNhap+a.x.ncc+a.x.so+(a.kem?1:0)+a.r.ma).localeCompare(b.r.ngayNhap+b.x.ncc+b.x.so+(b.kem?1:0)+b.r.ma));
-  const soPhieu={}, cnt={}; lines.forEach(l=>{ const g=`${l.r.ngayNhap}|${l.x.k}|${l.kem}`; if (soPhieu[g]) return; const d=l.r.ngayNhap; cnt[d]=(cnt[d]||0)+1; soPhieu[g]=`NK${d.slice(0,4)}-${d.slice(5,7)}.${d.slice(8,10)}-${String(cnt[d]).padStart(2,'0')}`; l.first=true; });
-  const firstTen={}; lines.forEach(l=>{ const g=`${l.r.ngayNhap}|${l.x.k}|${l.kem}`; if (!firstTen[g]) firstTen[g]=(it[l.r.ma]||{}).ten||l.r.ma; });
-  const mh=lines.filter(l=>selHas(l.r.ngayNhap)).map((l,i)=>{ const r=l.r, x=l.x, t=it[r.ma]||{}; const g=`${r.ngayNhap}|${x.k}|${l.kem}`; const sl=num(r.sl), tt=Math.round(num(r.tt)); const tx=l.kem?x.tax(r):null;
-    return [i+1,'Mua hàng trong nước nhập kho','Chưa thanh toán', l.kem?'Nhận kèm hóa đơn':'Không kèm hóa đơn', r.ngayNhap, r.ngayNhap, soPhieu[g], l.kem?x.mauSo:'', l.kem?x.kyHieu:'', l.kem?x.so:'', l.kem?x.d:'', x.maNCC, x.ncc,
-      l.kem ? `Mua ${firstTen[g]} theo HĐ ${x.so}` : `Mua ${firstTen[g]} (HĐ ${x.so} ngày ${fmtD(x.d)})`, r.ma, t.ten||'', r.kho||t.kho||'152', t.kho||r.kho||'152', 331, t.dvt||'', sl, sl?round(tt/sl,4):0, tt,
-      l.kem ? (x.rate==null?'':x.rate) : '', l.kem ? (tx==null?'':tx) : '', 1331, 1, l.kem]; });
-  const c2={}; const inv=invs.map(x=>{ c2[x.d]=(c2[x.d]||0)+1; return {...x, soNVK:`NVK${x.d.slice(0,4)}-${x.d.slice(5,7)}.${x.d.slice(8,10)}-${String(c2[x.d]).padStart(2,'0')}`,
-      pnCu:x.goc.map(g=>`NK${g.slice(2,4)}${g.slice(5,7)}${g.slice(8,10)}-${hdNo(x.so)}`).join(', '), pnMoi:[...new Set(x.mv.map(r=>soPhieu[`${r.ngayNhap}|${x.k}|false`]))].join(', '),
-      gt:x.gtMv+x.gtKem, thue:(x.txMv==null||x.txKem==null)?null:x.txMv+x.txKem}; });
-  const nvk=inv.filter(x=>selHas(x.d)).map((x,i)=>[i+1, x.d, x.d, x.soNVK, `Thuế GTGT HĐ ${x.so} ngày ${fmtD(x.d)}`, `Thuế GTGT HĐ ${x.so} ngày ${fmtD(x.d)}`, 1331, 331, x.txMv==null?'':x.txMv, x.maNCC, `Thuế GTGT HĐ ${x.so} ngày ${fmtD(x.d)}`, x.gtMv, x.rate==null?'':x.rate, '', x.txMv==null?'':x.txMv, 1331, x.d, x.so, x.mauSo, x.kyHieu, 1, x.maNCC, x.ncc]);
+const isMovedHD = r => !!(r.ngayMua && r.ngayNhap && r.ngayNhap<r.ngayMua); // nhập kho trước ngày hóa đơn (do chuyển kho hoặc nhập tay)
+// ---- Kiểm tra số chứng từ trước khi đưa vào ASP: tối đa 20 ký tự, 2 hóa đơn khác nhau không được trùng số phiếu (so bỏ số 0 đầu) ----
+const CT_MAX=20;
+function ctIssues(list, inv){ const out=[]; const cat=(L,n)=>L.slice(0,n).join(', ')+(L.length>n?'…':''); const dai=[...new Set(list.map(String))].filter(s=>s.length>CT_MAX);
+  if (dai.length) out.push(`<b>${dai.length} số chứng từ quá ${CT_MAX} ký tự</b> (ASP không nhận): ${cat(dai.map(s=>`${esc(s)} (${s.length})`),8)}`);
+  const g={}; (inv||[]).forEach(x=>{ const k=x.d+'|'+hdNo(x.so).toLowerCase(); (g[k]=g[k]||[]).push(x); }); const trung=Object.values(g).filter(L=>L.length>1);
+  if (trung.length) out.push(`<b>${trung.length} số phiếu bị trùng</b> (các nhà cung cấp khác nhau có cùng số và cùng ngày hóa đơn): ${cat(trung.map(L=>esc(L[0].goc)),8)}`);
+  return out; }
+const ctOfHD = a => ctIssues([...a.mh.map(r=>r[6]), ...a.nvk.map(r=>r[3])], a.inv);
+const vatOfHD = a => { const n=a.inv.filter(x=>x.thue==null).length; return n ? [`<b>${n} hóa đơn chưa có % thuế GTGT</b>: tiền thuế trong file đang để trống. Nhập ở cột % thuế (tab DS HĐ chuyển ngày) hoặc ở Mua hàng.`] : []; };
+const ctBox = L => L.length ? `<div class="warnbox" style="background:#fee2e2;border-color:#fca5a5;color:var(--bad)">⚠ ${L.join('<br>⚠ ')}</div>` : '';
+const ctGuard = (L, go) => L.length ? confirmBox(`${ctBox(L)}Vẫn xuất file?`, go) : go();
+// ---- File tải HĐ chuyển ngày nhập kho (nghiệp vụ theo PM Thiên Hồng, chốt 26/12/2026) ----
+// • 1 tờ hóa đơn = Ngày HĐ + NCC + Số HĐ (hdKey) – số HĐ trùng ở NCC khác / ngày khác không bị gộp.
+// • Lấy theo THÁNG NHẬP KHO TRƯỚC: hóa đơn có dòng nhập trước ngày HĐ trong kỳ đang xem → lấy trọn bộ (phần nhập trước, phần còn lại, NVK) dù ngày HĐ ở tháng sau. Tháng chỉ có phần còn lại thì không lấy lại.
+// • Dòng nhập trước (x / x - SHĐ) → "Không kèm hóa đơn": chỉ tiền hàng, để trống Mẫu số, Ký hiệu, Số HĐ, Ngày HĐ; thuế khai ở Nghiệp vụ khác. Dòng còn lại → "Nhận kèm hóa đơn", khai cả tiền hàng và thuế.
+// • Số phiếu nhập NK<yymmdd ngày HĐ>-<số HĐ>, phiếu tiếp theo thêm -1, -2; NVK<yymmdd>-<số HĐ>: 1 hóa đơn 1 phiếu, mỗi thuế suất 1 dòng.
+function buildASP(){ const it=itemMap(); const ymd=d=>d.slice(2,4)+d.slice(5,7)+d.slice(8,10); const g={};
+  state.purchases.forEach(r=>{ if (r._new || !r.ngayMua) return; const k=hdKey(r); (g[k]=g[k]||[]).push(r); });
+  const keys=Object.keys(g).filter(k=>g[k].some(r=>isMovedHD(r) && selHas(r.ngayNhap))).sort((a,b)=>(g[a][0].ngayMua+g[a][0].hoaDon).localeCompare(g[b][0].ngayMua+g[b][0].hoaDon) || a.localeCompare(b));
+  const mh=[], nvk=[];
+  const inv=keys.map(k=>{ const all=g[k]; const r0=all[0], d=r0.ngayMua, ncc=r0.ncc||'', so=String(r0.hoaDon||''); const pick=f=>(all.find(r=>r[f])||{})[f]||''; const maNCC=pick('maNCC'), mauSo=pick('mauSo'), kyHieu=pick('kyHieu');
+    const rate=aspRate(k, all), ov=(state.settings.aspVatHD||{})[k]; const rOf=r=> ov!==undefined ? rate : hasTS(r) ? num(r.thueSuat) : rate; // % thuế của dòng: % sửa theo hóa đơn → % của dòng → % chung
+    // thuế: dòng đã có tiền thuế thì giữ; còn lại tính tổng theo từng thuế suất trên tờ hóa đơn rồi chia về dòng, phần lẻ dồn vào dòng lớn nhất
+    const tax=new Map(), byR={}; all.forEach(r=>{ if (ov===undefined && num(r.tienThue)) return tax.set(r, Math.round(num(r.tienThue))); const t=rOf(r); if (t==null) return tax.set(r, null); (byR[t]=byR[t]||[]).push(r); });
+    Object.entries(byR).forEach(([t,L])=>{ const T=Math.round(sum(L,r=>num(r.tt))*num(t)/100); let a=0; L.forEach(r=>{ const v=Math.round(num(r.tt)*num(t)/100); tax.set(r,v); a+=v; }); if (a!==T) { const big=L.reduce((x,y)=>num(y.tt)>num(x.tt)?y:x); tax.set(big, tax.get(big)+T-a); } });
+    const mv=all.filter(isMovedHD), kem=all.filter(r=>!isMovedHD(r)); const V=r=>Math.round(num(r.tt)); const tn=L=>L.some(r=>tax.get(r)==null)?null:sum(L,r=>tax.get(r));
+    const goc=`NK${ymd(d)}-${so}`, soNVK=`NVK${ymd(d)}-${so}`; const byD={}; all.forEach(r=>{ const q=(isMovedHD(r)?'2':'1')+r.ngayNhap; (byD[q]=byD[q]||[]).push(r); });
+    let seq=0, nKem=0; const pnMoi=[];
+    Object.keys(byD).sort().forEach(q=>{ const isK=q[0]==='1', ngay=q.slice(1); const L=byD[q].slice().sort((a,b)=>String(a.ma).localeCompare(String(b.ma))); const sp = isK && !nKem++ ? goc : `${goc}-${++seq}`; if (!isK) pnMoi.push(sp);
+      const dg=`${(it[L[0].ma]||{}).ten||L[0].ma} - Số HĐ ${so} (${fmtD(d)})`;
+      L.forEach(r=>{ const t=it[r.ma]||{}; const sl=num(r.sl), tt=V(r), tx=isK?tax.get(r):null, ts=isK?rOf(r):null; const kho=String(r.kho||t.kho||'152');
+        const row=[mh.length+1,'Mua hàng trong nước nhập kho','Chưa thanh toán', isK?'Nhận kèm hóa đơn':'Không kèm hóa đơn', ngay, ngay, sp, isK?mauSo:'', isK?kyHieu:'', isK?so:'', isK?d:'', maNCC, ncc, dg, r.ma, t.ten||'', kho, tkOfKho(kho,'152'), 331, t.dvt||'', sl, sl?round(tt/sl,4):0, tt, ts>0?ts:'', tx?tx:'', tx?1331:'', 1]; row._k=k; mh.push(row); }); });
+    const byT=new Map(); mv.forEach(r=>{ const t=rOf(r); const x=byT.get(t)||{tt:0,t:0}; x.tt+=V(r); x.t = x.t==null||tax.get(r)==null ? null : x.t+tax.get(r); byT.set(t,x); });
+    const dgT=`Thuế GTGT hàng nhập kho trước hóa đơn - Số HĐ ${so} (${fmtD(d)})`;
+    [...byT.entries()].sort((a,b)=>num(a[0])-num(b[0])).forEach(([t,x])=>{ if (x.t===0) return; const v=x.t==null?'':x.t; const row=[nvk.length+1, d, d, soNVK, dgT, dgT, 1331, 331, v, maNCC, dgT, x.tt, t==null?'':t, '', v, 1331, d, so, mauSo, kyHieu, 1, maNCC, ncc]; row._k=k; nvk.push(row); });
+    const gtMv=sum(mv,V), gtKem=sum(kem,V), txMv=tn(mv), txKem=tn(kem);
+    const rs=[...new Set(all.map(rOf))]; return {k, d, ncc, so, goc, soNVK, rate: rs.length===1?rs[0]:rate, all, gtMv, gtKem, txMv, txKem, gt:gtMv+gtKem, thue:(txMv==null||txKem==null)?null:txMv+txKem, cu:[...new Set(mv.map(r=>r.nkGoc).filter(Boolean))].sort(), moi:[...new Set(mv.map(r=>r.ngayNhap))].sort(), pnMoi:pnMoi.join(', ')}; });
   const E=v=>v==null?'':v;
-  const ds=inv.map(x=>[x.pnCu, x.so, x.gt, x.rate==null?'':x.rate, E(x.thue), x.gt+(x.thue||0), x.d, x.ncc, x.gtMv, E(x.txMv), x.gtKem, E(x.txKem), x.goc.map(fmtD).join(', '), x.moi.map(fmtD).join(', '), x.pnMoi, x.soNVK]);
-  const dc=inv.map(x=>{ const sGt=x.gtMv+x.gtKem; const dGt=x.gt-sGt; const dTx=x.thue==null?'':x.thue-((x.txMv||0)+(x.txKem||0));
+  const ds=inv.map(x=>[x.goc, x.so, x.gt, E(x.rate), E(x.thue), x.gt+(x.thue||0), x.d, x.ncc, x.gtMv, E(x.txMv), x.gtKem, E(x.txKem), x.cu.map(fmtD).join(', '), x.moi.map(fmtD).join(', '), x.pnMoi, x.soNVK]);
+  // Đối chiếu: cộng lại từ chính các dòng của 2 sheet, so với tờ hóa đơn ở Mua hàng
+  const dc=inv.map(x=>{ const M=mh.filter(r=>r._k===x.k), N=nvk.filter(r=>r._k===x.k); const gtHD=sum(state.purchases.filter(r=>!r._new && hdKey(r)===x.k),r=>Math.round(num(r.tt)));
+    const dGt=gtHD-sum(M,r=>num(r[22])); const dTx=x.thue==null?'':x.thue-sum(M,r=>num(r[24]))-sum(N,r=>num(r[14]));
     return [x.so, x.d, x.ncc, x.gt, E(x.thue), x.gtMv, x.gtKem, E(x.txKem), E(x.txMv), dGt, dTx, x.thue==null ? 'Chưa có % thuế' : (Math.abs(dGt)>1||Math.abs(num(dTx))>1) ? 'Lệch' : (x.gtKem>0 ? 'Khớp – chuyển một phần' : 'Khớp – chuyển toàn bộ')]; });
-  return {mh:mh.map(r=>r.slice(0,27)), nvk, ds, dc, inv, n:mh.length, tt:sum(mh,r=>r[22]), tx:sum(mh,r=>num(r[24]))}; }
+  return {mh, nvk, ds, dc, inv, n:inv.length}; }
 const DS_COLS = ['Phiếu nhập cũ','Số hóa đơn','Số tiền chưa thuế','% thuế','Thuế','Tổng thanh toán','Ngày hóa đơn','Nhà cung cấp','Nhập trước HĐ (không kèm HĐ)','Thuế khai NVK','Nhập theo HĐ (kèm HĐ)','Thuế kèm HĐ','Ngày nhập kho cũ','Ngày nhập kho mới','Phiếu nhập mới (không kèm HĐ)','Số chứng từ NVK'];
 const DC_COLS = ['Số hóa đơn','Ngày hóa đơn','Nhà cung cấp','Giá trị HĐ','Thuế HĐ','Mua hàng – không kèm HĐ','Mua hàng – kèm HĐ','Thuế sheet Mua hàng','Thuế sheet NVK','Chênh lệch giá trị','Chênh lệch thuế','Kết quả'];
 function sheetASP(hdr, rows, dateIdx, widths){ const aoa = hdr.concat(rows.map(r=>r.map((v,i)=> dateIdx.includes(i) && typeof v==='string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(v+'T00:00:00') : v))); const ws=XLSX.utils.aoa_to_sheet(aoa, {cellDates:true}); const n=hdr.length; ws['!hdr']=n;
   for (let r=0;r<rows.length;r++) for (const c of dateIdx) { const a=XLSX.utils.encode_cell({r:n+r,c}); if (ws[a] && ws[a].t==='d') ws[a].z='dd/mm/yyyy'; } ws['!cols']=widths.map(w=>({wch:w})); return ws; }
 function sheetWithDates(hdr, rows){ const aoa = hdr.concat(rows.map(r=>r.map((v,i)=> (i===1||i===2) && typeof v==='string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(v+'T00:00:00') : v))); const ws=XLSX.utils.aoa_to_sheet(aoa, {cellDates:true}); const n=hdr.length; ws['!hdr']=n; for (let r=0;r<rows.length;r++) for (const c of [1,2]) { const a=XLSX.utils.encode_cell({r:n+r,c}); if (ws[a]) { ws[a].t='d'; ws[a].z='dd/mm/yyyy'; } } ws['!cols']=[20,16,16,18,12,18,34,12,34,8,8,8,8,12,16,24].map(w=>({wch:w})); return ws; }
 function vXuatPhieu(m){
-  const p=P(); if(!p) return noData(m); const tab=m.dataset.ptab||'xk'; const xk=buildXK(p), nk=buildNK(p); const k=ktSettings();
+  const p=P(); if(!p) return noData(m); const tab=m.dataset.ptab||'xk'; const xk=buildXK(p), nk=buildNK(p); const ctKho=ctIssues([...xk,...nk].map(r=>r[3]));
   const prev = (rows, hdr) => `<div class="tw"><table><thead><tr>${hdr[hdr.length-1].map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.slice(0,400).map(r=>`<tr>${r.map((v,i)=>`<td class="${i===13?'n':''}">${esc((i===1||i===2)?fmtD(v):(i===13?fmtQ(v):v))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${rows.length>400?`<div class="small mut">Chỉ xem trước 400/${rows.length} dòng – tệp xuất có đủ.</div>`:''}`;
   m.innerHTML = head(`File tải dữ liệu kế toán (mẫu ASP)`, `<button class="btn p" id="exBoth">${IC('xlOut')}Xuất Excel</button>`) +
-  `<div class="tabs"><button data-t="xk" class="${tab==='xk'?'act':''}">Phiếu xuất kho NVL (XK NVL)</button><button data-t="nk" class="${tab==='nk'?'act':''}">Phiếu nhập kho TP (NK TP)</button><button data-t="mh" class="${tab==='mh'?'act':''}">File tải hóa đơn chuyển ngày nhập kho</button></div>` + (tab==='xk' ? prev(xk, XK_HDR) : tab==='nk' ? prev(nk, NK_HDR) : (()=>{ const a=buildASP(); const st=['mh','nvk','ds','dc'].includes(m.dataset.atab)?m.dataset.atab:'ds';
-    const sub=`<div class="subtabs">${[['mh','Mua hàng trong nước'],['nvk','Nghiệp vụ khác'],['ds','DS HĐ chuyển ngày'],['dc','Đối chiếu HĐ']].map(([k,t])=>`<button data-at="${k}" class="${st===k?'act':''}">${t}</button>`).join('')}</div>`;
-    if (!a.n) return sub+`<div class="box" style="text-align:center;padding:18px"><span class="pill ok" style="font-size:var(--fs);padding:6px 14px">Kỳ ${esc(fmtKy(selKy))} không có phiếu mua chuyển ngày nhập kho về trước hóa đơn</span></div>`;
+  `<div class="tabs"><button data-t="xk" class="${tab==='xk'?'act':''}">Phiếu xuất kho NVL (XK NVL)</button><button data-t="nk" class="${tab==='nk'?'act':''}">Phiếu nhập kho TP (NK TP)</button><button data-t="mh" class="${tab==='mh'?'act':''}">File tải hóa đơn chuyển ngày nhập kho</button></div>` + (tab==='xk' ? ctBox(ctKho)+prev(xk, XK_HDR) : tab==='nk' ? ctBox(ctKho)+prev(nk, NK_HDR) : (()=>{ const a0=buildASP(); let a=a0; const st=['mh','nvk','ds','dc'].includes(m.dataset.atab)?m.dataset.atab:'ds';
+    // Tìm số hóa đơn: trùng đúng số (bỏ số 0 đầu) → chỉ hóa đơn đó; không thì các số có chứa phần đã gõ. Chỉ lọc phần xem, file Xuất Excel luôn đủ.
+    const q=normS(search).trim(); let tim=''; if (q && a.n) { const nz=s=>normS(s).replace(/^0+(?=.)/,''); const dung=a.inv.filter(x=>nz(x.so)===nz(q)); const hit=new Set((dung.length?dung:a.inv.filter(x=>normS(x.so).includes(q))).map(x=>x.k)); const ix=a.inv.map((x,i)=>i).filter(i=>hit.has(a.inv[i].k));
+      a={...a, mh:a.mh.filter(r=>hit.has(r._k)), nvk:a.nvk.filter(r=>hit.has(r._k)), inv:ix.map(i=>a0.inv[i]), ds:ix.map(i=>a0.ds[i]), dc:ix.map(i=>a0.dc[i])}; tim = hit.size ? `${hit.size} hóa đơn, ${a[st].length} dòng` : ''; }
+    const sub=ctBox([...ctOfHD(a0), ...vatOfHD(a0)])+`<div class="subtabs">${[['mh','Mua hàng trong nước'],['nvk','Nghiệp vụ khác'],['ds','DS HĐ chuyển ngày'],['dc','Đối chiếu HĐ']].map(([k,t])=>`<button data-at="${k}" class="${st===k?'act':''}">${t}</button>`).join('')}${a0.n?`<input type="text" id="q" placeholder="Tìm số hóa đơn" value="${esc(search)}" style="width:180px;margin-left:8px"><span class="mut" style="align-self:center">${tim}</span>`:''}</div>`;
+    if (!a.n) return sub+`<div class="box" style="text-align:center;padding:18px"><span class="pill ok" style="font-size:var(--fs);padding:6px 14px">Kỳ ${esc(fmtKy(selKy))} không có hóa đơn nhập kho trước ngày hóa đơn</span></div>`;
+    if (q && !a.inv.length) return sub+`<div class="mut" style="padding:10px">Không có hóa đơn <b>${esc(search.trim())}</b> nhập kho trước ngày hóa đơn trong kỳ đang xem.</div>`;
     const T=(cols, rows, fmt, tot)=>`<div class="tw"><table><thead><tr>${cols.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>fmt(v,i,r)).join('')}</tr>`).join('')}${tot||''}</tbody></table></div>`;
     const td=(v,cls)=>`<td class="${cls||''}">${v}</td>`; const nN=v=>td(v===''?'':fmtN(v),'n'); const dD=v=>td(fmtD(v));
-    if (st==='mh') { const H=MH_HDR[MH_HDR.length-1]; return sub+T(H, a.mh, (v,i)=> [4,5,10].includes(i)?dD(v) : i===20?td(fmtQ(v),'n') : [21,22,24].includes(i)?nN(v) : td(esc(v)), `<tr class="tot"><td>Tổng cộng</td>${H.slice(1).map((_,i)=>i===21?`<td class="n">${fmtN(a.tt)}</td>`:i===23?`<td class="n">${fmtN(a.tx)}</td>`:'<td></td>').join('')}</tr>`); }
-    if (st==='nvk') { const H=NVK_HDR[NVK_HDR.length-1]; return sub+T(H, a.nvk, (v,i)=> [1,2,16].includes(i)?dD(v) : [8,11,14].includes(i)?nN(v) : td(esc(v)), `<tr class="tot"><td>Tổng cộng</td>${H.slice(1).map((_,i)=>i===7?`<td class="n">${fmtN(sum(a.inv,x=>x.txMv||0))}</td>`:i===10?`<td class="n">${fmtN(sum(a.inv,x=>x.gtMv))}</td>`:i===13?`<td class="n">${fmtN(sum(a.inv,x=>x.txMv||0))}</td>`:'<td></td>').join('')}</tr>`); }
+    if (st==='mh') { const H=MH_HDR[MH_HDR.length-1]; return sub+T(H, a.mh, (v,i)=> [4,5,10].includes(i)?dD(v) : i===20?td(fmtQ(v),'n') : [21,22,24].includes(i)?nN(v) : td(esc(v)), `<tr class="tot"><td>Tổng cộng</td>${H.slice(1).map((_,i)=>i===21?`<td class="n">${fmtN(sum(a.mh,r=>num(r[22])))}</td>`:i===23?`<td class="n">${fmtN(sum(a.mh,r=>num(r[24])))}</td>`:'<td></td>').join('')}</tr>`); }
+    if (st==='nvk') { const H=NVK_HDR[NVK_HDR.length-1]; return sub+T(H, a.nvk, (v,i)=> [1,2,16].includes(i)?dD(v) : [8,11,14].includes(i)?nN(v) : td(esc(v)), `<tr class="tot"><td>Tổng cộng</td>${H.slice(1).map((_,i)=>i===7?`<td class="n">${fmtN(sum(a.nvk,r=>num(r[8])))}</td>`:i===10?`<td class="n">${fmtN(sum(a.nvk,r=>num(r[11])))}</td>`:i===13?`<td class="n">${fmtN(sum(a.nvk,r=>num(r[8])))}</td>`:'<td></td>').join('')}</tr>`); }
     if (st==='ds') return sub+`<div class="small" style="margin:4px 0 6px">% thuế mặc định <input id="aspVat" style="width:56px" inputmode="decimal" value="${esc(state.settings.aspVat??'')}" placeholder="trống"> <span class="mut">– sửa % thuế từng hóa đơn ở cột "% thuế"</span></div>` +
       T(DS_COLS, a.ds, (v,i,r)=> i===3 ? `<td class="n"><input class="aspR" data-k="${esc(a.inv[a.ds.indexOf(r)].k)}" title="Sửa % thuế của hóa đơn này" style="width:52px;text-align:right;border:none;background:transparent;outline:none;font:inherit" inputmode="decimal" value="${v===''?'':v}"></td>` : [2,4,5,8,9,10,11].includes(i)?nN(v) : i===6?dD(v) : td(esc(v)),
         `<tr class="tot"><td>Tổng cộng</td>${DS_COLS.slice(1).map((_,j)=>{ const i=j+1; return [2,4,5,8,9,10,11].includes(i)?`<td class="n">${fmtN(sum(a.ds,r=>num(r[i])))}</td>`:'<td></td>'; }).join('')}</tr>`);
     return sub+T(DC_COLS, a.dc, (v,i)=> [3,4,5,6,7,8,9,10].includes(i)?nN(v) : i===1?dD(v) : i===11?td(esc(v), /^Khớp/.test(v)?'':'mut') : td(esc(v)),
       `<tr class="tot"><td>Tổng cộng</td><td></td><td></td>${[3,4,5,6,7,8,9,10].map(i=>`<td class="n">${fmtN(sum(a.dc,r=>num(r[i])))}</td>`).join('')}<td></td></tr>`); })());
-  bindKy(); m.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ m.dataset.ptab=b.dataset.t; render(); });
+  bindKy(); bindSearch(); m.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ m.dataset.ptab=b.dataset.t; render(); });
   const mk = (which) => { if (typeof XLSX==='undefined') return toast('Thư viện Excel chưa tải được'); const wb=XLSX.utils.book_new(); if (which!=='nk') XLSX.utils.book_append_sheet(wb, sheetWithDates(XK_HDR, xk), 'XK NVL'); if (which!=='xk') XLSX.utils.book_append_sheet(wb, sheetWithDates(NK_HDR, nk), 'NK TP'); saveWb(wb, `${which==='xk'?'Misa_XK_NVL':which==='nk'?'Misa_NK_TP':'Misa_Phieu_kho'}_${selKy}.xlsx`); };
-  $('#exBoth').onclick=()=> tab==='mh' ? mkAsp() : mk('both');
+  $('#exBoth').onclick=()=>{ if (tab!=='mh') return ctGuard(ctKho, ()=>mk('both')); const a=buildASP(); if (!a.n) return toast('Kỳ này không có hóa đơn nhập kho trước ngày hóa đơn'); ctGuard([...ctOfHD(a), ...vatOfHD(a)], mkAsp); };
   const mkAsp = () => { if (typeof XLSX==='undefined') return toast('Thư viện Excel chưa tải được'); const a=buildASP(); if (!a.n) return toast('Kỳ này không có phiếu mua chuyển ngày nhập kho về trước hóa đơn');
-    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, sheetASP(MH_HDR, a.mh, [4,5,10], [6,16,16,18,14,14,22,10,10,12,12,14,36,40,12,34,8,10,10,8,10,12,14,8,12,8,8]), 'Mua hang trong nuoc ');
+    const wb=XLSX.utils.book_new(); const tMH=new Array(27).fill('x'); tMH[22]=sum(a.mh,r=>num(r[22])); tMH[24]=sum(a.mh,r=>num(r[24])); // dòng tổng theo mẫu ASP: các cột khác ghi x
+    const wsM=sheetASP(MH_HDR, a.mh.concat([tMH]), [4,5,10], [6,16,16,18,14,14,22,10,10,12,12,14,36,40,12,34,8,10,10,8,10,12,14,8,12,8,8]); wsM['!tot']=new Set([MH_HDR.length+a.mh.length]); XLSX.utils.book_append_sheet(wb, wsM, 'Mua hang trong nuoc ');
     XLSX.utils.book_append_sheet(wb, sheetASP(NVK_HDR, a.nvk, [1,2,16], [6,14,14,20,50,30,8,8,14,12,30,16,8,8,14,8,14,14,10,10,8,12,40]), 'Nghiep vu khac');
     const tot=(n, idx)=>{ const r=new Array(n).fill(''); r[0]='Tổng cộng'; return r; };
     const dsTot=tot(DS_COLS.length); [2,4,5,8,9,10,11].forEach(i=>dsTot[i]=sum(a.ds,r=>num(r[i])));
@@ -3149,7 +3182,7 @@ function xuatThemDialog(edit){
     modal(`<h3>➕ Xuất thêm NVL vào lệnh sản xuất${edit?' – sửa '+esc(edit):''}</h3>
     <div style="display:grid;grid-template-columns:150px 1fr;gap:8px 12px;align-items:center;max-width:760px">
       <label>Mã NVL</label><div style="display:flex;gap:10px;align-items:center"><span style="position:relative;display:inline-block"><input type="text" id="xtM" autocomplete="off" style="width:132px" placeholder="Gõ mã / tên…" value="${esc(f.maVT||f.badM||'')}"><div id="xtMS" style="display:none;position:absolute;left:0;top:calc(100% + 2px);z-index:50;width:520px;max-height:280px;overflow:auto;background:#fff;border-radius:6px;box-shadow:0 6px 20px rgba(15,23,42,.18)"></div></span><span id="xtMn" class="${f.maVT?'':'mut'}">${f.maVT ? esc((it[f.maVT]||{}).ten||'')+(dv?' ('+esc(dv)+')':'') : (f.badM ? (nvls.some(n=>normS(n.ma+' '+n.ten).includes(normS(f.badM))) ? '<span style="color:#c00">Có nhiều NVL khớp “'+esc(f.badM)+'” – bấm vào ô và chọn trong danh sách</span>' : '<span style="color:#c00">Không có NVL nào trong định mức khớp “'+esc(f.badM)+'”</span>') : 'Chỉ chọn được NVL có trong định mức')}</span></div>
-      <label>Ngày xuất kho</label><div><input type="date" id="xtD" value="${f.ngayXT}"></div>
+      <label>Ngày đưa ra đề xuất</label><div><input type="date" id="xtD" value="${f.ngayXT}"></div>
       <label>Lệnh SX từ ngày</label><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><input type="date" id="xtF" value="${f.from}"> đến ngày <input type="date" id="xtT" value="${f.to}"></div>
       <label>Thành phẩm</label><div id="xtP" style="display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;max-height:110px;overflow:auto">${f.maVT ? `<label style="font-weight:600"><input type="checkbox" id="xtPall" ${f.tps.length?'':'checked'}> Tất cả thành phẩm dùng NVL này</label>${tps.map(t=>`<label title="${esc(t.ten)}"><input type="checkbox" data-tp="${esc(t.ma)}" ${f.tps.includes(t.ma)?'checked':''}> ${esc(t.ma)}</label>`).join('')}` : '<span class="mut">Chọn mã NVL trước</span>'}</div>
       <label>Tổng SL xuất thêm</label><div><input type="text" id="xtS" style="width:132px;text-align:right" value="${f.sl===''?'':esc(String(f.sl))}"> ${esc(dv)}</div>
@@ -3178,7 +3211,7 @@ function xuatThemDialog(edit){
     $('#xtL').oninput=()=>{ f.lyDo=$('#xtL').value; };
     $('#xtF').addEventListener('change',()=>{ rd(); re(); }); $('#xtT').addEventListener('change',()=>{ rd(); re(); }); $('#xtD').addEventListener('change',()=>{ rd(); });
     $('#xtX').onclick=()=>{ closeModal(); render(); };
-    $('#xtGo').onclick=()=>{ rd(); f.sl=num(f.sl); const p2=xtPlan(f, old); if (p2.err || !(p2.done>0)) return toast(p2.err||'Không có lượng nào xuất được'); if (!f.ngayXT) return toast('Chọn ngày xuất kho'); if (isLocked(kyOf(f.ngayXT))) return toast('Ngày xuất kho thuộc tháng đã khóa');
+    $('#xtGo').onclick=()=>{ rd(); f.sl=num(f.sl); const p2=xtPlan(f, old); if (p2.err || !(p2.done>0)) return toast(p2.err||'Không có lượng nào xuất được'); if (!f.ngayXT) return toast('Chọn ngày đưa ra đề xuất'); if (isLocked(kyOf(f.ngayXT))) return toast('Ngày đưa ra đề xuất thuộc tháng đã khóa');
       if (edit) state.adjustments=state.adjustments.filter(a=>a.xt!==edit); const no = (edit && old[0] && (old[0].ngayXT||'')===f.ngayXT) ? edit : xtNewNo(f.ngayXT); const ly = `Xuất thêm${f.tps.length?' [TP '+f.tps.join(', ')+']':''} – ${f.lyDo||'theo thực tế'}`;
       p2.rows.filter(r=>r.q>0).forEach(r=>state.adjustments.push({_id:uid(), maLenh:r.l.maLenh, maVT:f.maVT, dieuChinh:r.q, lyDo:ly, ngaySX:r.l.ngaySX, maTP:r.l.maTP, xt:no, ngayXT:f.ngayXT}));
       changed(); calcCache=null; calcLiveCache=null; closeModal(); xdTab='xt'; render();
@@ -3193,7 +3226,7 @@ function vXuatThem(m){
     return {no, ngayXT:ls[0].ngayXT||'', ma:ls[0].maVT, ten:(it[ls[0].maVT]||{}).ten||'', dvt:(it[ls[0].maVT]||{}).dvt||'', tu:ds[0]||'', den:ds[ds.length-1]||'', tp:tps.join(', '), n:ls.length, sl:round(sum(ls,a=>num(a.dieuChinh)),3), lyDo:(ls[0].lyDo||'').replace(/^Xuất thêm( \[TP [^\]]*\])? – ?/,''), locked:ls.some(a=>isLocked(kyOf(a.ngaySX||'')))}; })
     .filter(x=>selHas(x.ngayXT||x.den)||selHas(x.tu)||selHas(x.den)).sort((a,b)=>((a.ngayXT||a.tu)+a.no).localeCompare((b.ngayXT||b.tu)+b.no));
   m.innerHTML = head(g.t, `<button class="btn p" id="xtNew">➕ Xuất thêm NVL</button>`) + xdTabs() +
-    (list.length ? `<div class="tw"><table><thead><tr><th>Số phiếu</th><th>Ngày xuất kho</th><th>Lệnh từ ngày</th><th>Lệnh đến ngày</th><th>Mã NVL</th><th>Tên NVL</th><th>ĐVT</th><th>Thành phẩm</th><th class="n">Số lệnh</th><th class="n">SL xuất thêm</th><th>Lý do</th><th></th></tr></thead><tbody>
+    (list.length ? `<div class="tw"><table><thead><tr><th>Số phiếu</th><th>Ngày đưa ra đề xuất</th><th>Lệnh từ ngày</th><th>Lệnh đến ngày</th><th>Mã NVL</th><th>Tên NVL</th><th>ĐVT</th><th>Thành phẩm</th><th class="n">Số lệnh</th><th class="n">SL xuất thêm</th><th>Lý do</th><th></th></tr></thead><tbody>
       ${list.map(x=>`<tr><td><b>${esc(x.no)}</b></td><td>${fmtD(x.ngayXT)}</td><td>${fmtD(x.tu)}</td><td>${fmtD(x.den)}</td><td>${esc(x.ma)}</td><td>${esc(x.ten)}</td><td>${esc(x.dvt)}</td><td>${esc(x.tp)}</td><td class="n">${x.n}</td><td class="n">${fmtQ(x.sl)}</td><td>${esc(x.lyDo)}</td><td style="white-space:nowrap">${x.locked?'🔒':`<button class="btn s" data-xte="${esc(x.no)}">Sửa</button> <button class="btn s d" data-xtd="${esc(x.no)}">Xóa</button>`}</td></tr>`).join('')}
       </tbody></table></div>` : `<div class="box" style="text-align:center;padding:24px" class="mut">Chưa có phiếu xuất thêm trong kỳ đang xem. Bấm <b>➕ Xuất thêm NVL</b> để tạo.</div>`);
   bindKy(); bindXd(m);
