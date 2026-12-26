@@ -6,7 +6,7 @@ Mới nhất ở trên cùng. Chi tiết từng lần sửa: `git log` (mỗi co
 
 ---
 
-## TÓM TẮT NHANH – cập nhật 21/12 → 26/12/2026 (bản mới nhất: 1798251363-7893)
+## TÓM TẮT NHANH – cập nhật 21/12 → 26/12/2026 (bản mới nhất: 1798251439-87c7)
 
 Chi tiết từng mục, tệp đã sửa: xem các phiên bản bên dưới.
 
@@ -46,10 +46,17 @@ Chi tiết từng mục, tệp đã sửa: xem các phiên bản bên dưới.
 15. Hướng dẫn: thêm mục **Cập nhật mới** ở đầu trang, bổ sung các phần còn thiếu. Từ nay mỗi thay đổi đều ghi vào Hướng dẫn và nhật ký này.
 16. File tải HĐ chuyển ngày, sheet Mua hàng trong nước: dòng **Không kèm hóa đơn** để trống Số hóa đơn, Ngày hóa đơn (và Mẫu số, Ký hiệu).
 17. File tải HĐ chuyển ngày: ô **Tìm số hóa đơn**, ra đủ các dòng của hóa đơn đó, cả dòng không kèm hóa đơn.
+18. File tải HĐ chuyển ngày: cột **% thuế GTGT** ghi số, không có ký hiệu % (8% ghi là `8`).
 
 **Khi cập nhật app:** `adjustments` thêm 2 cột **ở cuối**: `xt`, `ngayXT` (dữ liệu cũ đọc bình thường, để trống). Thêm `settings.xtMaxPct`. Có 2 bước chuyển đổi chạy 1 lần khi mở: `settings.chuaHDV3`, `chuaHDV4` (`core/luu-tru.js`), ghi lại cột *Mua hàng chưa HĐ*.
 
 ---
+
+## Phiên bản 1798251439-87c7 – 26/12/2026
+
+| Thay đổi | Sửa ở | Lưu ý khi làm app |
+|---|---|---|
+| **Cột % thuế GTGT** ở 2 sheet Mua hàng trong nước và Nghiệp vụ khác ghi số thường: 5, 8, 10 (trước ghi 5%, 8%, 10%). | `screens/xuat-phieu-ke-toan.js` – `tsASP()` | Dữ liệu Mua hàng vẫn lưu `thueGTGT` dạng 0,08; chỉ nhân 100 khi ra file. Tiền thuế không đổi. |
 
 ## Phiên bản 1798251363-7893 – 26/12/2026
 

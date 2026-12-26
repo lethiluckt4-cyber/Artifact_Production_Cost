@@ -30,6 +30,7 @@ const MV_HDR=[['','FILE MẪU CHỨNG TỪ MUA HÀNG TRONG NƯỚC ĐỂ NHẬP 
 const NVK_HDR=[['','FILE MẪU CHỨNG TỪ NGHIỆP VỤ KHÁC ĐỂ NHẬP VÀO PHẦN MỀM ASP KẾ TOÁN'],['','Hướng dẫn:'],['','- Điền dữ liệu vào các cột tương ứng trên file này'],['','- Các cột có dấu (*) là những cột bắt buộc'],['','- Nếu muốn nhập nhiều thông tin hơn người dùng có thể tải mẫu đầy đủ/hoặc tự thêm cột trên mẫu cơ bản'],['','- Các dòng dữ liệu phía dưới chỉ là ví dụ minh họa'],
   ['','','','','','Chi tiết hạch toán','','','','','Thuế'],
   ['STT','Ngày chứng từ (*)','Ngày hạch toán (*)','Số chứng từ (*)','Diễn giải','Diễn giải (Hạch toán)','TK Nợ (*)','TK Có (*)','Số tiền','Mã đối tượng Có','Diễn giải thuế','Giá trị HHDV chưa thuế','% thuế GTGT','% thuế suất KHAC','Tiền thuế GTGT','TK thuế GTGT','Ngày hóa đơn','Số hóa đơn','Mẫu số HĐ','Ký hiệu HĐ','Nhóm HHDV mua vào','Mã đối tượng thuế','Tên đối tượng thuế']];
+const tsASP = v => round(num(v)*100,2); // cột % thuế GTGT của file ASP ghi số, không ký hiệu %: 8% → 8 (chốt 26/12/2026)
 function buildHDChuyen(){
   const items=itemMap(); 
   const yymmdd=d=>d.slice(2,4)+d.slice(5,7)+d.slice(8,10);
@@ -55,10 +56,10 @@ function buildHDChuyen(){
       const dg = `${(items[list[0].ma]||{}).ten||list[0].ma} - Số HĐ ${soHD} (${fmtD(ngHD)})`;
       list.forEach(r=>{ const it=items[r.ma]||{}; const kho=String(r.kho||it.kho||'152'); const k155=/^155/.test(kho); const t=tax.get(r)||0; const tt=num(r.tt);
         // Không kèm hóa đơn → để trống Mẫu số, Ký hiệu, Số HĐ, Ngày HĐ (chốt 26/12/2026); Số HĐ vẫn ghi ở Diễn giải và ở sheet Nghiệp vụ khác
-        mua.push([++stt,'Mua hàng trong nước nhập kho','Chưa thanh toán', kem?'Nhận kèm hóa đơn':'Không kèm hóa đơn', d, d, so, kem?mauSo:'', kem?kyHieu:'', kem?soHD:'', kem?ngHD:'', maNCC, ncc, dg, r.ma, it.ten||'', k155?'155':kho, k155?'1551':tkOfKho(kho,'152'), 331, it.dvt||'', round(num(r.sl),4), round(num(r.donGia),4), tt, kem&&num(r.thueGTGT)>0?{v:num(r.thueGTGT),pct:true}:'', kem&&t?t:'', kem&&t?1331:'', 1]); mua[mua.length-1]._hd=soHD; // để ô tìm theo số HĐ ra cả dòng không kèm hóa đơn
+        mua.push([++stt,'Mua hàng trong nước nhập kho','Chưa thanh toán', kem?'Nhận kèm hóa đơn':'Không kèm hóa đơn', d, d, so, kem?mauSo:'', kem?kyHieu:'', kem?soHD:'', kem?ngHD:'', maNCC, ncc, dg, r.ma, it.ten||'', k155?'155':kho, k155?'1551':tkOfKho(kho,'152'), 331, it.dvt||'', round(num(r.sl),4), round(num(r.donGia),4), tt, kem&&num(r.thueGTGT)>0?tsASP(r.thueGTGT):'', kem&&t?t:'', kem&&t?1331:'', 1]); mua[mua.length-1]._hd=soHD; // để ô tìm theo số HĐ ra cả dòng không kèm hóa đơn
         if (kem) { kemTT+=tt; thueMua+=t; } else { khongTT+=tt; if (t) { thueNVK+=t; if (!nvDg) nvDg=dg; const x=(nv[num(r.thueGTGT)]=nv[num(r.thueGTGT)]||{tt:0,t:0}); x.tt+=tt; x.t+=t; } } });
     });
-    Object.keys(nv).map(Number).sort((a,b)=>a-b).forEach(ts=>{ const x=nv[ts]; const dgT=`Thuế GTGT hàng nhập kho trước hóa đơn - Số HĐ ${soHD} (${fmtD(ngHD)})`; nvk.push([++sttN, ngHD, ngHD, 'NVK'+goc.slice(2), dgT, dgT, 1331, 331, x.t, maNCC, dgT, x.tt, {v:ts,pct:true}, '', x.t, 1331, ngHD, soHD, mauSo, kyHieu, 1, maNCC, ncc]); });
+    Object.keys(nv).map(Number).sort((a,b)=>a-b).forEach(ts=>{ const x=nv[ts]; const dgT=`Thuế GTGT hàng nhập kho trước hóa đơn - Số HĐ ${soHD} (${fmtD(ngHD)})`; nvk.push([++sttN, ngHD, ngHD, 'NVK'+goc.slice(2), dgT, dgT, 1331, 331, x.t, maNCC, dgT, x.tt, tsASP(ts), '', x.t, 1331, ngHD, soHD, mauSo, kyHieu, 1, maNCC, ncc]); });
     const tongTT=sum(rs,r=>num(r.tt)), tongThue=sum([...tax.values()],v=>v);
     ds.push([goc, soHD, tongTT, tongThue]);
     dc.push([soHD, ngHD, ncc, kemTT, khongTT, tongTT, kemTT+khongTT-tongTT, thueMua, thueNVK, tongThue, thueMua+thueNVK-tongThue, kemTT+khongTT+thueMua+thueNVK, tongTT+tongThue, kemTT+khongTT+thueMua+thueNVK-tongTT-tongThue]);
@@ -100,8 +101,8 @@ function vXuatPhieu(m){
     const colsOf=(hdr, rows, opt={})=> hdr.map((h,i)=>{ const isN = rows.some(r=>typeof V(r[i])==='number') && !(opt.txt||[]).includes(i); const isD=(opt.dates||[]).includes(i);
       return {t:esc(h), n:isN, f:r=>{ const v=isD?r[i]:V(r[i]); return isN && v==='' ? null : v; }, fmt: isD ? fmtD : (opt.txt||[]).includes(i) ? (v=>v==null?'':String(v)) : (v=>{ return v==null||v===''?'':(typeof v==='number' && (opt.pct||[]).includes(i)) ? fmtP(v) : (typeof v==='number' ? fmtN(v, Number.isInteger(v)?0:2) : v); }), sum:(opt.sum||[]).includes(i)}; });
     let body='';
-    if (st==='mua') body=table(colsOf(MV_HDR[MV_HDR.length-1], H.mua, {dates:[4,5,10], txt:[0,7,8,9,11,18,25,26], pct:[23], sum:[22,24]}), H.mua, {total:true});
-    else if (st==='nvk') body = H.nvk.length ? table(colsOf(NVK_HDR[NVK_HDR.length-1], H.nvk, {dates:[1,2,16], txt:[0,6,7,9,15,17,18,19,20,21], pct:[12], sum:[8,11,14]}), H.nvk, {total:true}) : '<div class="mut" style="padding:10px">Không có dòng nghiệp vụ khác (phần không kèm hóa đơn không có thuế GTGT).</div>';
+    if (st==='mua') body=table(colsOf(MV_HDR[MV_HDR.length-1], H.mua, {dates:[4,5,10], txt:[0,7,8,9,11,18,25,26], sum:[22,24]}), H.mua, {total:true});
+    else if (st==='nvk') body = H.nvk.length ? table(colsOf(NVK_HDR[NVK_HDR.length-1], H.nvk, {dates:[1,2,16], txt:[0,6,7,9,15,17,18,19,20,21], sum:[8,11,14]}), H.nvk, {total:true}) : '<div class="mut" style="padding:10px">Không có dòng nghiệp vụ khác (phần không kèm hóa đơn không có thuế GTGT).</div>';
     else if (st==='ds') body=table(colsOf(['Phiếu nhập cũ','Số hóa đơn','Số tiền chưa thuế','Thuế'], H.ds, {txt:[1], sum:[2,3]}), H.ds, {total:true});
     else body=table(colsOf(['Số HĐ','Ngày HĐ','Nhà cung cấp','Tiền hàng kèm HĐ','Tiền hàng không kèm HĐ','Tiền hàng trên HĐ','Lệch tiền hàng','Thuế bên Mua hàng','Thuế bên NVK','Thuế trên HĐ','Lệch thuế','Tổng 2 sheet (tiền hàng + thuế)','Tổng giá trị tờ HĐ','Lệch tổng'], H.dc, {dates:[1], txt:[0], sum:[3,4,5,6,7,8,9,10,11,12,13]}), H.dc, {total:true});
     setTimeout(()=>m.querySelectorAll('[data-hdt]').forEach(b=>b.onclick=()=>{ m.dataset.hdt=b.dataset.hdt; render(); }),0);

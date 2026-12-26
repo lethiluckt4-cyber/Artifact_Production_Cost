@@ -328,6 +328,7 @@ Tab **⬇ Mua hàng / nhập kho** (màu xanh) và **⬆ Bán hàng / xuất kho
   - Ngày là ô kiểu Ngày.
 - **Tab HĐ chuyển ngày nhập kho, sheet Mua hàng trong nước** (chốt 26/12/2026): dòng *Không kèm hóa đơn* để trống Mẫu số HĐ, Ký hiệu HĐ, Số hóa đơn, Ngày hóa đơn; dòng *Nhận kèm hóa đơn* ghi đủ. Hóa đơn của phần không kèm khai ở sheet Nghiệp vụ khác.
 - **Ô Tìm số hóa đơn** (26/12/2026) ở tab HĐ chuyển ngày nhập kho: ra mọi dòng của hóa đơn, cả dòng không kèm; dùng chung 4 tab con; chỉ lọc phần xem, file xuất luôn đủ.
+- **Cột % thuế GTGT** của file tải (2 sheet Mua hàng trong nước, Nghiệp vụ khác) ghi số, không ký hiệu %: 8% ghi là 8 (26/12/2026).
 
 ### 5.18 Thiết lập & sao lưu (ảnh 26–28)
 - **Tab Thiết lập & sao lưu:**
