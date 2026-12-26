@@ -39,6 +39,13 @@ function movedRows(inK, by){ return state.purchases.filter(r=>r.nkGoc && r.nkGoc
 // Khoảng ngày mặc định của một kỳ (tháng / năm / khoảng ngày) cho hộp Bỏ chuyển kho
 function kyRange(k){ if (!k) { const y=workYear(); return {from:y+'-01-01', to:y+'-12-31'}; } if (isRange(k)) return rangeOf(k); if (k.length===4) return {from:k+'-01-01', to:k+'-12-31'}; return {from:k+'-01', to:`${k}-${String(daysInMonth(k)).padStart(2,'0')}`}; }
 function movedOrig(m){ return state.purchases.find(r=>r!==m && !r.nkGoc && r.ma===m.ma && (r.hoaDon||'')===(m.hoaDon||'') && (r.ncc||'')===(m.ncc||'') && r.ngayNhap===m.nkGoc && Math.abs(num(r.donGia)-num(m.donGia))<1e-6); }
+// ---- Xóa dòng mua hàng: dòng tách (✂ Tách hoặc chuyển kho tách) thì cộng trả SL, thành tiền, tiền thuế về dòng gốc để tờ hóa đơn không bị thiếu ----
+const isSplitRow = r => !!r.nkGoc && (/\(tách /.test(r.ghiChu||'') || !/PM chuyển ngày nhập kho/.test(r.ghiChu||'')); // chuyển nguyên phiếu (không tách) thì không phải dòng tách
+// Dòng gốc: cùng tờ hóa đơn, cùng mã hàng; nhiều dòng thì ưu tiên đúng đơn giá, đúng ngày nhập kho gốc, dòng chưa tách / chưa chuyển
+function splitOrig(r){ if (!isSplitRow(r)) return null; const o=movedOrig(r); if (o) return o; const sc=x=>(Math.abs(num(x.donGia)-num(r.donGia))<=1?4:0)+(x.ngayNhap===r.nkGoc?2:0)+(x.nkGoc?0:1);
+  return state.purchases.filter(x=>x!==r && !x._new && x.ma===r.ma && hdKey(x)===hdKey(r) && !isSplitRow(x)).sort((a,b)=>sc(b)-sc(a))[0]||null; }
+const splitBack = rows => { const S=new Set(rows); return rows.map(r=>[r, splitOrig(r)]).filter(([,o])=>o && !S.has(o)); }; // xóa cả dòng gốc lẫn dòng tách thì không cộng trả
+function delPurchases(rows){ const L=splitBack(rows); L.forEach(([r,o])=>{ o.sl=round(num(o.sl)+num(r.sl),6); o.tt=num(o.tt)+num(r.tt); o.tienThue=num(o.tienThue)+num(r.tienThue); }); const S=new Set(rows); state.purchases=state.purchases.filter(x=>!S.has(x)); return L.length; }
 const TR_NOTE=/;?\s*PM chuyển ngày nhập kho từ [0-9/]+(\s*\(tách [^)]*\))?/g;
 function undoTransfer(sel){ let n=0; sel.forEach(m=>{ if (!state.purchases.includes(m)) return; const o=/\(tách /.test(m.ghiChu||'') ? movedOrig(m) : null;
     if (o) { o.sl=round(num(o.sl)+num(m.sl),6); o.tt=num(o.tt)+num(m.tt); o.tienThue=num(o.tienThue)+num(m.tienThue); state.purchases.splice(state.purchases.indexOf(m),1); }

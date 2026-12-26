@@ -4,6 +4,23 @@ Mỗi phase ghi: ngày, phiên bản artifact trên claude.ai, commit trên nhá
 
 ---
 
+## Phase 26/12/2026 (bổ sung 4) – Xóa dòng đã tách: cộng trả về dòng gốc
+
+- **Phiên bản artifact:** `1798257043-138a` (trước đó: `1798255533-1c36`)
+- **Kiểm tra:** `node tools/build.js --check` → giống từng byte bản đang chạy; 21 màn hình + tab con không lỗi JavaScript; xóa thử 26 dòng tách trên bản sao dữ liệu: hóa đơn nào cũng giữ đủ số lượng, tiền hàng, tiền thuế. **Không đổi số liệu đã lưu.**
+
+### Mua hàng (theo PM Thiên Hồng)
+- **Lỗi cũ:** xóa dòng đã tách là mất luôn số lượng, thành tiền của phần đó, tờ hóa đơn bị thiếu.
+- **Nay:** xóa dòng tách (nút ✂ Tách hoặc chuyển kho tự động tách) thì số lượng, thành tiền, tiền thuế tự cộng trả về dòng gốc; đơn giá hóa đơn giữ nguyên. Áp dụng cho cả xóa từng dòng và xóa nhiều dòng đã chọn. Hộp xác nhận báo trước số lượng dòng gốc sau khi cộng.
+- Chọn xóa cả dòng gốc lẫn dòng tách: xóa hết, không cộng trả.
+- Dòng gốc thuộc kỳ đã khóa: không cho xóa dòng tách, báo mở khóa trước.
+- Phiếu chuyển nguyên (không tách): xóa như trước.
+- Các dòng tách đã xóa trước bản này không tự khôi phục.
+
+Tệp: `screens/can-doi-nvl/xu-ly-nvl-am.js` (`isSplitRow`, `splitOrig`, `splitBack`, `delPurchases`), `core/luoi-nhap-lieu.js` (`delRow`, xóa nhiều dòng), `screens/huong-dan/huong-dan.js`.
+
+---
+
 ## Phase 26/12/2026 (bổ sung 3) – Mua hàng: thành tiền, tiền thuế nhảy ngay khi gõ
 
 - **Phiên bản artifact:** `1798255533-1c36` (trước đó: `1798254957-09f9`)
