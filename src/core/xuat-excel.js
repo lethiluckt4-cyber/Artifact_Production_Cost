@@ -23,7 +23,7 @@ async function saveWb(wb, name){
       const ws = wb.Sheets[sn]; const aoa = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:null, blankrows:true});
       const es = ewb.addWorksheet(sn); const plain=!!ws['!plain']; const hdrRow = plain ? 0 : (ws['!hdr']||1); const head=(hdrRow&&aoa[hdrRow-1])||[]; const widths=[];
       let nc=head.length; while (nc>0 && (head[nc-1]==null||head[nc-1]==='')) nc--;
-      const pct=head.map(h=>typeof h==='string' && /^Tỷ (trọng|lệ)/.test(h)); const totC=head.map(h=>typeof h==='string' && XL_TOTCOL.test(h.trim()));
+      const pct=head.map(h=>typeof h==='string' && /^(Tỷ (trọng|lệ)|Thuế suất)/.test(h)); const totC=head.map(h=>typeof h==='string' && XL_TOTCOL.test(h.trim()));
       aoa.forEach((row,ri)=>{ const er = es.getRow(ri+1); const isH=ri+1===hdrRow, isTop=ri+1<hdrRow, isD=!plain && ri+1>hdrRow; const first=row.find(v=>v!=null&&v!==''); if (isD && first==null) return;
         const note=isD && typeof first==='string' && first===(typeof SAMPLE_NOTE!=='undefined'?SAMPLE_NOTE:null); const isT=isD && !note && ((ws['!tot']&&ws['!tot'].has(ri)) || (typeof first==='string' && XL_TOTTXT.test(first.trim()))); const grid=isH||(isD&&!note);
         const n=grid ? Math.max(nc, isH?0:row.length) : row.length;
@@ -32,7 +32,7 @@ async function saveWb(wb, name){
             if (v instanceof Date) { c.value=xlDayD(v); c.numFmt='dd/mm/yyyy'; w=11; }
             else if (typeof v==='string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) { c.value=xlDayS(v); c.numFmt='dd/mm/yyyy'; w=11; }
             else if (typeof v==='string' && /^\d{4}-\d{2}$/.test(v)) { c.value=xlDayS(v); c.numFmt='mm/yyyy'; w=9; }
-            else if (typeof v==='number') { c.value=v; const isP=isD && pct[ci] && Math.abs(v)<=5; c.numFmt = isP ? '0.0%' : (Number.isInteger(v)||Math.abs(v)>=1e5) ? '#,##0' : '#,##0.####'; w=isP ? 8 : Math.round(v).toLocaleString('en-US').length + (Number.isInteger(v)?2:6); }
+            else if (typeof v==='number') { c.value=v; const isP=isD && pct[ci] && Math.abs(v)<=(/^Thuế suất/.test(head[ci])?0.99:5); c.numFmt = isP ? (/^Thuế suất/.test(head[ci]) ? '0%' : '0.0%') : (Number.isInteger(v)||Math.abs(v)>=1e5) ? '#,##0' : '#,##0.####'; w=isP ? 8 : Math.round(v).toLocaleString('en-US').length + (Number.isInteger(v)?2:6); }
             else { c.value=v; w=Math.min(60, String(v).length+2); if (isH) w=Math.min(60, String(v).length*1.15+3); else if (isT) w*=1.1; }
           } else if (!grid) continue;
           c.font = (isH||isT||(isD&&totC[ci])||(isTop&&ri===0)) ? XL_FONT_B : XL_FONT;

@@ -4,6 +4,35 @@ Mỗi phase ghi: ngày, phiên bản artifact trên claude.ai, commit trên nhá
 
 ---
 
+## Phase 26/12/2026 (bổ sung) – Sửa lỗi đọc số lẻ khi lưu, thuế suất GTGT ở Mua hàng
+
+- **Phiên bản artifact:** `1798253923-43e2` (trước đó: `1798252198-eb11`)
+- **Kiểm tra:** `node tools/build.js --check` → giống từng byte bản đang chạy; 21 màn hình + tab con không lỗi JavaScript; Sửa rồi Lưu không đổi gì ở 5 bảng → dữ liệu giữ nguyên; 22 cách gõ số đọc đúng. **Không đổi cấu trúc dữ liệu lưu.**
+
+### 1. ⚠ Sửa lỗi: đọc sai số có dấu phẩy (số lẻ)
+- **Lỗi cũ:** số dưới 1.000 có dấu phẩy bị coi là phân cách nghìn: `662,24` → 66224, `35,4` → 354, `0,5` → 5; `0.125` → 125. Bấm **Sửa rồi Lưu** một dòng có số lẻ (dù không sửa ô số) cũng làm sai số lượng, kéo theo thành tiền.
+- **Nay:** dấu chấm = phân cách nghìn, dấu phẩy = số lẻ; vẫn nhận `662.24`, `0.125`, `1,234.5`, `1,234,567`.
+- **Khi Lưu** chỉ ghi ô số người dùng thật sự sửa; ô không sửa giữ nguyên số gốc (không lấy lại số đã làm tròn trên màn hình).
+- **Nhập / dán từ Excel** dạng chữ: xét cả bảng để biết kiểu Việt hay kiểu Anh; `1,234` không rõ kiểu thì hiểu là 1234 như trước.
+- Rà số liệu ngày 26/12/2026: Mua hàng, Bán hàng, Định mức chưa thấy dòng sai do lỗi này; chưa rà Cân đối NVL và Lệnh sản xuất thực tế.
+
+Tệp: `core/tien-ich.js` (`num`, `numStyle`, `numImp`), `core/luoi-nhap-lieu.js` (`numTxt`, `saveRow`), `screens/tai-du-lieu/tai-du-lieu.js`.
+
+### 2. Mua hàng – Thuế suất GTGT (%) và Tiền thuế GTGT
+- Gõ tay **8** → bảng hiện **8%** → file tải ASP ghi **8**. Nhận cả `8%`, `0,08` (ô Excel định dạng %). Gõ 0 = không chịu thuế; để trống = chưa nhập.
+- **Sửa lỗi tiền thuế không tự tính** (khai báo `onEdit` bị trùng nên đoạn tính thuế không chạy): nay tự tính khi sửa thuế suất, số lượng, đơn giá, thành tiền; sửa tay ô tiền thuế thì giữ số đã sửa.
+- Xuất Excel: cột thuế suất ghi kiểu 8%.
+
+Tệp: `screens/nhap-lieu/cau-hinh-luoi.js` (`show`, `phai`, `onEdit(r,k,ks)`), `core/luoi-nhap-lieu.js`, `core/xuat-excel.js`.
+
+### 3. File tải hóa đơn chuyển ngày nhập kho
+- % thuế 0,08 / 8% / 8 đều hiểu là 8 (`tsPct`); trước đây 0,08 bị tính thành 0,08%.
+- Dòng chỉ có tiền thuế, thiếu % thuế: tự nhận 5 / 8 / 10%.
+
+Tệp: `screens/file-tai-ke-toan/file-tai-ke-toan.js`.
+
+---
+
 ## Phase 26/12/2026 – File tải kế toán theo nghiệp vụ Thiên Hồng, sửa ngày trong file Excel
 
 - **Phiên bản artifact:** `1798252198-eb11` (trước đó: `1798098405-c205`)

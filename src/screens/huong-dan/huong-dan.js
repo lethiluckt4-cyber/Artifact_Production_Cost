@@ -191,7 +191,7 @@ function vHuongDan(m){
     <li><b>Phần nhập trước</b> (cột Mua hàng chưa HĐ ghi <i>x - Số HĐ</i>) = <b>Không kèm hóa đơn</b>: sheet Mua hàng trong nước chỉ ghi tiền hàng, để trống Mẫu số, Ký hiệu, Số và Ngày hóa đơn (xem số ở Diễn giải); thuế khai ở sheet <b>Nghiệp vụ khác</b> (Nợ 1331 / Có 331), mỗi hóa đơn 1 phiếu, khác thuế suất thì mỗi thuế suất 1 dòng.</li>
     <li><b>Phần còn lại</b> = <b>Nhận kèm hóa đơn</b>: ghi cả tiền hàng và thuế ở sheet Mua hàng trong nước.</li>
     <li><b>Số phiếu:</b> phiếu nhập <i>NK + ngày HĐ (yymmdd) - số HĐ</i>, phiếu tiếp theo của cùng hóa đơn thêm -1, -2; phiếu thuế <i>NVK + ngày HĐ - số HĐ</i>. ASP nhận tối đa <b>20 ký tự</b>: phần mềm báo đỏ khi số quá dài hoặc trùng nhau, và hỏi lại trước khi xuất.</li>
-    <li><b>Thuế:</b> lấy % thuế, tiền thuế, Mã NCC, Mẫu số, Ký hiệu ở Mua hàng; chưa có thì sửa % thuế ở tab DS HĐ chuyển ngày. Trong file, 8% ghi là <b>8</b>. Tiền thuế tính trên tổng từng thuế suất của hóa đơn, phần lẻ dồn vào dòng lớn nhất.</li>
+    <li><b>Thuế:</b> lấy % thuế, tiền thuế, Mã NCC, Mẫu số, Ký hiệu ở Mua hàng; chưa có thì sửa % thuế ở tab DS HĐ chuyển ngày. Cột <b>Thuế suất GTGT (%)</b> ở Mua hàng: khi sửa gõ <b>8</b>, bảng hiện <b>8%</b>, sang file tải ghi <b>8</b>; không chịu thuế gõ 0, để trống = chưa nhập. Tiền thuế tính trên tổng từng thuế suất của hóa đơn, phần lẻ dồn vào dòng lớn nhất.</li>
     <li><b>Tài khoản:</b> kho 152 → TK 152; kho thành phẩm 155 → TK <b>1551</b> (mã kho vẫn là 155).</li>
     <li><b>Tìm số hóa đơn:</b> gõ số (không cần số 0 đầu) để xem đủ các dòng của hóa đơn ở cả 4 tab; file Excel vẫn đủ mọi hóa đơn. Tab <b>Đối chiếu HĐ</b> phải <i>Khớp</i>.</li>
   </ul></div>

@@ -45,7 +45,8 @@ function importAOA(ent, aoa, mode, hasHeaderMaybe){
   if (ent==='adjustments') { const r0=(aoa.find(r=>r && r.some(c=>c!=='' && c!=null))||[]); if (/^mã lệnh/i.test(String(r0[0]||'').trim())) cols=['maLenh','maVT','dieuChinh','lyDo']; }
   let rows = aoa.filter(r=>r.some(c=>c!=='' && c!=null)).filter(r=>!(typeof r[0]==='string' && r[0].startsWith('Dòng 2 là ví dụ')));
   if (rows.length) { const r0=rows[0]; const labels=tpl.cols.map(c=>c[1].toLowerCase()); const hits=r0.filter(c=>typeof c==='string' && c.trim().length>1 && labels.some(l=>l.startsWith(c.trim().toLowerCase().slice(0,5)))).length; const numeric=cols.some((k,i)=>NUMF.has(k) && r0[i]!=='' && r0[i]!=null && !isNaN(parseFloat(String(r0[i]).replace(/[.,\s]/g,'')))); if (hits>=2 && !numeric) rows = rows.slice(1); }
-  const recs = rows.map(r=>{ const o={_id:uid()}; cols.forEach((k,i)=>{ let v=r[i]; if (v==null) v=''; if (k==='ky') v=toKy(v); else if (DATEF.has(k)) v=toISODate(v); else if (NUMF.has(k)) v=mRound(k, num(v)); else v=String(v).trim(); if (k==='loai' && ent==='cal') v = /tăng|tang/i.test(v) ? 'Tăng ca' : (/chờ|cho/i.test(v) ? 'Nghỉ chờ việc' : 'Nghỉ lễ / công ty'); if (k==='loai' && ent==='issues') v = /627|chung|sản xuất|sx/i.test(v) ? 'Dùng chung SX (627)' : 'Thử nghiệm (641)'; o[k]=v; }); return o; });
+  const nst = numStyle(rows.flatMap(r=>cols.map((k,i)=>NUMF.has(k)?r[i]:null)));
+  const recs = rows.map(r=>{ const o={_id:uid()}; cols.forEach((k,i)=>{ let v=r[i]; if (v==null) v=''; if (k==='ky') v=toKy(v); else if (DATEF.has(k)) v=toISODate(v); else if (NUMF.has(k)) v=mRound(k, numImp(v, nst)); else v=String(v).trim(); if (k==='loai' && ent==='cal') v = /tăng|tang/i.test(v) ? 'Tăng ca' : (/chờ|cho/i.test(v) ? 'Nghỉ chờ việc' : 'Nghỉ lễ / công ty'); if (k==='loai' && ent==='issues') v = /627|chung|sản xuất|sx/i.test(v) ? 'Dùng chung SX (627)' : 'Thử nghiệm (641)'; o[k]=v; }); return o; });
   if (ent!=='items' && ent!=='costs') { const im=itemMap(); const keys={opening:['ma'],purchases:['ma'],sales:['ma'],orders:['maTP'],adjustments:['maVT'],issues:['maVT'],plan:['maTP'],bom:['maTP','maNVL'],subs:['maTP','maNVL','maThayThe'],caps:['maTP']}[ent]||[]; const miss={}; recs.forEach(r=>keys.forEach(k=>{ const v=r[k]; if (v && !im[v]) miss[v]=(miss[v]||0)+1; })); const list=Object.keys(miss).sort(); if (list.length) return {missing:list, counts:miss, n:0}; }
   if (mode==='check') return recs.length;
   if (ent==='items') { const map=itemMap(); recs.forEach(r=>{ if(!r.ma) return; if(map[r.ma]) Object.assign(map[r.ma], {ten:r.ten||map[r.ma].ten, nhom:r.nhom||map[r.ma].nhom, dvt:r.dvt||map[r.ma].dvt, kho:r.kho||map[r.ma].kho}); else { state.items.push(r); map[r.ma]=r; } }); return recs.length; }
@@ -58,7 +59,7 @@ function importAOA(ent, aoa, mode, hasHeaderMaybe){
   // giao dịch theo kỳ
   const kyf = KYFIELD[ent];
   if (['purchases','sales','issues'].includes(ent)) recs.forEach(r=>{ if(!r.kho) r.kho = itemKho(ent==='issues'?r.maVT:r.ma); });
-  if (ent==='purchases') recs.forEach(r=>{ if(!r.ngayMua) r.ngayMua=r.ngayNhap; if(!r.tt && r.sl && r.donGia) r.tt=round(r.sl*r.donGia,0); if(!r.donGia && r.sl && r.tt) r.donGia=r.tt/r.sl; });
+  if (ent==='purchases') recs.forEach(r=>{ if (r.thueSuat && num(String(r.thueSuat).replace('%',''))>0) r.thueSuat=String(tsPct(r.thueSuat)); if(!r.ngayMua) r.ngayMua=r.ngayNhap; if(!r.tt && r.sl && r.donGia) r.tt=round(r.sl*r.donGia,0); if(!r.donGia && r.sl && r.tt) r.donGia=r.tt/r.sl; });
   if (ent==='sales') recs.forEach(r=>{ r.donGia = r.sl ? round(r.doanhSo/r.sl,2) : 0; });
   if (ent==='orders') recs.forEach(r=>{ if(!r.ngayXuatNVL) r.ngayXuatNVL=r.ngaySX||''; r.ngaySX=r.ngayXuatNVL; if(!r.loaiDM) r.loaiDM='DM'; });
   importAOA.skipped = 0;

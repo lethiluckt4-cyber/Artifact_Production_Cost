@@ -19,7 +19,16 @@ const fmtP = v => (v==null || isNaN(v)) ? '' : negP((v*100).toLocaleString('vi-V
 const fmtD = s => { if(!s) return ''; const [y,m,d]=String(s).split('-'); return d && m && y ? `${d}/${m}/${y}` : s; };
 const fmtKy = ky => { if(!ky) return ''; if(ky.startsWith('R:')) { const [,a,b]=ky.split(':'); return `${fmtD(a)} – ${fmtD(b)}`; } if(ky.length===4) return `cả năm ${ky}`; const [y,m]=ky.split('-'); return `${m}/${y}`; };
 const kyOf = s => (s||'').slice(0,7);
-const num = v => { if (v==null || v==='') return 0; if (typeof v==='number') return v; let t=String(v).trim().replace(/\s/g,''); const pm=t.match(/^\((.+)\)$/); if (pm) t='-'+pm[1]; let x; if(/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) x=parseFloat(t.replace(/\./g,'').replace(',','.')); else x=parseFloat(t.replace(/,/g,'')); return isNaN(x)?0:x; };
+// Đọc số gõ tay theo kiểu Việt Nam: dấu chấm = phân cách nghìn, dấu phẩy = số lẻ (662,24 · 1.234,5 · 0,082). Vẫn nhận 662.24, 0.125 và 1,234.5 / 1,234,567.
+const num = v => { if (v==null || v==='') return 0; if (typeof v==='number') return v; let t=String(v).trim().replace(/\s/g,''); const pm=t.match(/^\((.+)\)$/); if (pm) t='-'+pm[1];
+  const c=t.lastIndexOf(','), d=t.lastIndexOf('.');
+  if (c>=0 && d>=0) t = c>d ? t.replace(/\./g,'').replace(',','.') : t.replace(/,/g,''); // có cả hai: dấu đứng sau là dấu số lẻ
+  else if (c>=0) t = t.indexOf(',')!==c ? t.replace(/,/g,'') : t.replace(',','.');          // nhiều dấu phẩy = phân cách nghìn; một dấu phẩy = số lẻ
+  else if (d>=0 && /^-?[1-9]\d{0,2}(\.\d{3})+(?!\d)/.test(t)) t=t.replace(/\./g,'');
+  const x=parseFloat(t); return isNaN(x)?0:x; };
+// Đọc số dạng CHỮ khi nhập / dán từ Excel: "1,234" có thể là 1234 (máy kiểu Anh) hoặc 1,234 (máy kiểu Việt) → xét cả bảng để biết kiểu; không rõ thì hiểu là 1234
+function numStyle(vals){ let en=false, vi=false; vals.forEach(v=>{ if (typeof v!=='string') return; const t=v.replace(/\s/g,''); if (/^-?\d{1,3}(,\d{3}){2,}(\.\d+)?$/.test(t) || /^-?\d{1,3}(,\d{3})+\.\d+$/.test(t)) en=true; if (/^-?\d{1,3}(\.\d{3}){2,}(,\d+)?$/.test(t) || /^-?\d{1,3}(\.\d{3})+,\d+$/.test(t) || /^-?\d+,(\d{1,2}|\d{4,})$/.test(t) || /^-?0,\d+$/.test(t)) vi=true; }); return vi&&!en ? 'vi' : 'en'; }
+const numImp = (v, st) => { if (typeof v==='string' && st!=='vi') { const t=v.replace(/\s/g,''); if (/^\(?-?[1-9]\d{0,2}(,\d{3})+(\.\d+)?\)?$/.test(t)) return num(t.replace(/,/g,'').replace(/\.(\d+)/,(m,a)=>'.'+a+(a.length===3?'0':''))); } return num(v); };
 const daysInMonth = ky => { const [y,m]=ky.split('-').map(Number); return new Date(y,m,0).getDate(); };
 const nextKy = ky => { let [y,m]=ky.split('-').map(Number); m++; if(m>12){m=1;y++;} return `${y}-${String(m).padStart(2,'0')}`; };
 const todayKy = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; };

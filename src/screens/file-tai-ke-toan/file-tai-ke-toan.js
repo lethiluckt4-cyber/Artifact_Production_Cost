@@ -16,10 +16,12 @@ const MH_HDR = ASP_TOP('FILE MẪU CHỨNG TỪ MUA HÀNG TRONG NƯỚC ĐỂ NH
   ['STT','Hình thức mua hàng','Phương thức thanh toán','Nhận kèm hóa đơn','Ngày hạch toán (*)','Ngày chứng từ (*)','Số phiếu nhập (*)','Mẫu số HĐ','Ký hiệu HĐ','Số hóa đơn','Ngày hóa đơn','Mã nhà cung cấp','Tên nhà cung cấp','Diễn giải','Mã hàng','Tên hàng','Mã kho','TK kho/TK chi phí (*)','TK công nợ/TK tiền (*)','ĐVT','Số lượng','Đơn giá','Thành tiền','% thuế GTGT','Tiền thuế GTGT','TK thuế GTGT','Nhóm HHDV mua vào']]);
 const NVK_HDR = ASP_TOP('FILE MẪU CHỨNG TỪ NGHIỆP VỤ KHÁC ĐỂ NHẬP VÀO PHẦN MỀM ASP KẾ TOÁN').concat([['','','','','','Chi tiết hạch toán','','','','','Thuế'],
   ['STT','Ngày chứng từ (*)','Ngày hạch toán (*)','Số chứng từ (*)','Diễn giải','Diễn giải (Hạch toán)','TK Nợ (*)','TK Có (*)','Số tiền','Mã đối tượng Có','Diễn giải thuế','Giá trị HHDV chưa thuế','% thuế GTGT','% thuế suất KHAC','Tiền thuế GTGT','TK thuế GTGT','Ngày hóa đơn','Số hóa đơn','Mẫu số HĐ','Ký hiệu HĐ','Nhóm HHDV mua vào','Mã đối tượng thuế','Tên đối tượng thuế']]);
+// % thuế về dạng số 8: ô Excel định dạng 8% đưa vào là 0,08; gõ "8%" hay "8" đều ra 8
+const tsPct = v => { const n=num(String(v==null?'':v).replace('%','')); return n>0 && n<1 ? round(n*100,2) : n; };
 const hasTS = r => r.thueSuat!=='' && r.thueSuat!=null && !isNaN(num(r.thueSuat)); // thuế suất đã nhập (kể cả 0%)
 const hdKey = r => `${r.ngayMua}|${r.ncc}|${r.hoaDon}`;
 const hdNo = so => String(so||'').replace(/^0+(?=\d)/,'');
-function aspRate(k, L){ const m=state.settings.aspVatHD||{}; if (k in m) { const v=m[k]; return v===''||v==null||isNaN(+v) ? null : +v; } const r=(L||[]).find(hasTS); if (r) return num(r.thueSuat); if ((L||[]).some(r=>num(r.tienThue))) return null; const v=state.settings.aspVat; return v===''||v==null||isNaN(+v) ? null : +v; }
+function aspRate(k, L){ const m=state.settings.aspVatHD||{}; if (k in m) { const v=m[k]; return v===''||v==null||isNaN(+v) ? null : tsPct(v); } const r=(L||[]).find(hasTS); if (r) return tsPct(r.thueSuat); if ((L||[]).some(r=>num(r.tienThue))) return null; const v=state.settings.aspVat; return v===''||v==null||isNaN(+v) ? null : tsPct(v); }
 const isMovedHD = r => !!(r.ngayMua && r.ngayNhap && r.ngayNhap<r.ngayMua); // nhập kho trước ngày hóa đơn (do chuyển kho hoặc nhập tay)
 // ---- Kiểm tra số chứng từ trước khi đưa vào ASP: tối đa 20 ký tự, 2 hóa đơn khác nhau không được trùng số phiếu (so bỏ số 0 đầu) ----
 const CT_MAX=20;
@@ -42,7 +44,7 @@ function buildASP(){ const it=itemMap(); const ymd=d=>d.slice(2,4)+d.slice(5,7)+
   const keys=Object.keys(g).filter(k=>g[k].some(r=>isMovedHD(r) && selHas(r.ngayNhap))).sort((a,b)=>(g[a][0].ngayMua+g[a][0].hoaDon).localeCompare(g[b][0].ngayMua+g[b][0].hoaDon) || a.localeCompare(b));
   const mh=[], nvk=[];
   const inv=keys.map(k=>{ const all=g[k]; const r0=all[0], d=r0.ngayMua, ncc=r0.ncc||'', so=String(r0.hoaDon||''); const pick=f=>(all.find(r=>r[f])||{})[f]||''; const maNCC=pick('maNCC'), mauSo=pick('mauSo'), kyHieu=pick('kyHieu');
-    const rate=aspRate(k, all), ov=(state.settings.aspVatHD||{})[k]; const rOf=r=> ov!==undefined ? rate : hasTS(r) ? num(r.thueSuat) : rate; // % thuế của dòng: % sửa theo hóa đơn → % của dòng → % chung
+    const rate=aspRate(k, all), ov=(state.settings.aspVatHD||{})[k]; const rOf=r=> ov!==undefined ? rate : hasTS(r) ? tsPct(r.thueSuat) : (ov===undefined && num(r.tienThue) && num(r.tt)) ? [5,8,10].find(x=>Math.abs(num(r.tienThue)/num(r.tt)*100-x)<0.3) ?? rate : rate; // % thuế của dòng: % sửa theo hóa đơn → % của dòng → % chung
     // thuế: dòng đã có tiền thuế thì giữ; còn lại tính tổng theo từng thuế suất trên tờ hóa đơn rồi chia về dòng, phần lẻ dồn vào dòng lớn nhất
     const tax=new Map(), byR={}; all.forEach(r=>{ if (ov===undefined && num(r.tienThue)) return tax.set(r, Math.round(num(r.tienThue))); const t=rOf(r); if (t==null) return tax.set(r, null); (byR[t]=byR[t]||[]).push(r); });
     Object.entries(byR).forEach(([t,L])=>{ const T=Math.round(sum(L,r=>num(r.tt))*num(t)/100); let a=0; L.forEach(r=>{ const v=Math.round(num(r.tt)*num(t)/100); tax.set(r,v); a+=v; }); if (a!==T) { const big=L.reduce((x,y)=>num(y.tt)>num(x.tt)?y:x); tax.set(big, tax.get(big)+T-a); } });
@@ -104,7 +106,7 @@ function vXuatPhieu(m){
     XLSX.utils.book_append_sheet(wb, sheetASP([DC_COLS], a.dc.concat([dcTot]), [1], [14,14,40,16,14,18,18,16,16,14,14,22]), 'Doi chieu HD');
     saveWb(wb, `File_tai_HD_chuyen_ngay_nhap_kho_${selKy}.xlsx`); };
   m.querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>{ m.dataset.atab=b.dataset.at; render(); });
-  const pv=v=>{ v=String(v).trim().replace(',','.').replace('%',''); return v==='' ? '' : (isNaN(+v) ? null : +v); };
+  const pv=v=>{ v=String(v).trim().replace(',','.').replace('%',''); return v==='' ? '' : (isNaN(+v)||+v<0||+v>100 ? null : tsPct(v)); };
   const av=$('#aspVat'); if (av) av.onchange=()=>{ const v=pv(av.value); if (v===null) return toast('% thuế không hợp lệ'); state.settings.aspVat=v; changed(); render(); };
   m.querySelectorAll('.aspR').forEach(inp=>inp.onchange=()=>{ const v=pv(inp.value); if (v===null) return toast('% thuế không hợp lệ'); const mm={...(state.settings.aspVatHD||{})}; if (v==='') delete mm[inp.dataset.k]; else mm[inp.dataset.k]=v; state.settings.aspVatHD=mm; changed(); render(); });
 }
