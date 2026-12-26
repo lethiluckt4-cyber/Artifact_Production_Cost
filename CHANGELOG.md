@@ -6,7 +6,7 @@ Mới nhất ở trên cùng. Chi tiết từng lần sửa: `git log` (mỗi co
 
 ---
 
-## TÓM TẮT NHANH – cập nhật 21/12 → 26/12/2026 (bản mới nhất: 1798247164-e872)
+## TÓM TẮT NHANH – cập nhật 21/12 → 26/12/2026 (bản mới nhất: 1798249411-17d3)
 
 Chi tiết từng mục, tệp đã sửa: xem các phiên bản bên dưới.
 
@@ -38,9 +38,24 @@ Chi tiết từng mục, tệp đã sửa: xem các phiên bản bên dưới.
 10. Định mức: thêm cột **Tỷ trọng NVL** (theo giá trị), NVL xếp từ tỷ trọng cao xuống thấp trong từng thành phẩm.
 11. NXT, Cảnh báo: báo mã **tồn = 0 do cân đối NVL**, phân loại **Rủi ro cao**.
 
-**Khi cập nhật app:** cấu trúc cột dữ liệu không đổi. Có 2 bước chuyển đổi chạy 1 lần khi mở: `settings.chuaHDV3`, `chuaHDV4` (`core/luu-tru.js`), ghi lại cột *Mua hàng chưa HĐ*.
+**Nội dung thêm mới (26/12), nghiệp vụ và cách tính không đổi**
+
+12. Xuất dùng chung: tab **Xuất thêm NVL vào lệnh SX** (phiếu `XTyyyy-mm.dd-nn`, tối đa 10% định mức mỗi lệnh, không làm âm kho).
+13. Nhập – Xuất – Tồn: nút **Kiểm tra đề xuất** (chỉ xem): NVL còn nhiều, vì sao chưa sản xuất thêm.
+
+**Khi cập nhật app:** `adjustments` thêm 2 cột **ở cuối**: `xt`, `ngayXT` (dữ liệu cũ đọc bình thường, để trống). Thêm `settings.xtMaxPct`. Có 2 bước chuyển đổi chạy 1 lần khi mở: `settings.chuaHDV3`, `chuaHDV4` (`core/luu-tru.js`), ghi lại cột *Mua hàng chưa HĐ*.
 
 ---
+
+## Phiên bản 1798249411-17d3 – 26/12/2026
+
+| Thay đổi | Sửa ở | Lưu ý khi làm app |
+|---|---|---|
+| **Xuất dùng chung → tab Xuất thêm NVL vào lệnh SX.** Chọn mã NVL, Ngày đưa ra đề xuất, khoảng ngày lệnh, sản phẩm, tổng SL, lý do. Chia vào lệnh theo tỷ lệ SL đang xuất. Có Sửa, Xóa, Xuất Excel. | Tệp mới `screens/nhap-lieu/xuat-them-nvl.js`; `luoi-nhap-lieu.js`, `khung-giao-dien.js` (tab `xdt`) | Lưu thành dòng Cân đối NVL số dương, `nguon='Tay'`, `xt` = số phiếu, `ngayXT`. Không sửa công thức giá thành. Dòng gắn theo Ngày SX + Mã SP + Mã VT. |
+| **Giới hạn xuất thêm:** mỗi lệnh ≤ 10% lượng theo định mức (cộng mọi phiếu); tồn không âm ở ngày nào về sau; tháng khóa không cho lưu. ĐVT đếm (cái, quả…) làm tròn xuống số nguyên. | `xtPlan()`; `thiet-lap-sao-luu.js` – `settings.xtMaxPct` | *Đề xuất lại từ đầu* và *Xóa cân đối NVL* xóa luôn các dòng này. |
+| **Nhập – Xuất – Tồn → nút Kiểm tra đề xuất** (chỉ xem), 2 tab: theo NVL còn nhiều; theo thành phẩm, có *Thử thêm số thùng*. | Tệp mới `screens/kiem-tra-de-xuat.js` | Căn cứ: tồn NVL cuối tháng, định mức bung qua các công đoạn (gồm NVL thay thế, hao hụt, tỷ lệ lỗi), công suất điện + gas của `buildPlan`. Không ghi dữ liệu. Chưa tính bán thành phẩm còn tồn. |
+
+Đã đối chiếu với bản trước trên dữ liệu thật: 11 kỳ (NXT, lệnh, chi tiết giá thành, bán hàng) và 3.190 dòng file tải ASP giống hệt.
 
 ## Phiên bản 1798247164-e872 – 26/12/2026
 

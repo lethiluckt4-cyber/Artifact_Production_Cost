@@ -40,7 +40,13 @@ function vHuongDan(m){
   <li><b>Quy tắc phân bổ 622 / 627</b> cho công đoạn 1 và công đoạn 2 đặt ở <b>Thiết lập & sao lưu → tab Phân bổ 622/627</b>.</li></ul></div>
   <div class="box"><h3>Màn hình Nhập – Xuất – Tồn – cách tính</h3><ul class="small" style="margin:4px 0 0 18px;line-height:1.8">
   <li><b>Đơn giá bình quân</b> = (giá trị tồn đầu kỳ + giá trị nhập trong kỳ) ÷ (số lượng tồn đầu kỳ + số lượng nhập trong kỳ).</li>
-  <li><b>BQ/ngày</b> = số lượng phát sinh ÷ số ngày làm việc (Thứ 2 – Thứ 7) từ đầu tháng đến ngày phát sinh cuối.</li></ul></div>
+  <li><b>BQ/ngày</b> = số lượng phát sinh ÷ số ngày làm việc (Thứ 2 – Thứ 7) từ đầu tháng đến ngày phát sinh cuối.</li>
+  <li><b>Nút Kiểm tra đề xuất</b> (chỉ xem, không đổi số liệu): chọn tháng để biết NVL còn nhiều mà vì sao chưa sản xuất thêm. Tab 2 chọn thành phẩm, gõ <i>Thử thêm số thùng</i> để biết thiếu NVL nào, thiếu bao nhiêu. Xét theo tồn NVL cuối tháng (quy từ định mức qua các công đoạn) và công suất điện + gas của tháng; chưa tính bán thành phẩm còn tồn.</li></ul></div>
+  <div class="box"><h3>Xuất thêm NVL vào lệnh SX</h3><ul class="small" style="margin:4px 0 0 18px;line-height:1.8">
+  <li>Ở <b>Xuất dùng chung → tab Xuất thêm NVL vào lệnh SX</b>, dùng khi thực tế xuất nhiều hơn định mức. Chọn mã NVL, khoảng ngày của lệnh, tổng số lượng; phần mềm chia vào các lệnh theo tỷ lệ NVL đang xuất.</li>
+  <li><b>Giới hạn</b>: mỗi lệnh được thêm tối đa 10% lượng theo định mức, cộng tất cả các phiếu (đổi mức ở Thiết lập & sao lưu), và không làm NVL âm ở bất kỳ ngày nào về sau. Số vượt thì chỉ lưu phần xuất được.</li>
+  <li>Lưu phiếu thì số lượng vào <b>Cân đối NVL</b> (số dương): tăng 621, tăng giá thành của lệnh, giảm tồn NVL. Định mức không đổi. Sửa / xóa ngay trong tab này.</li>
+  <li><b>Đề xuất lại từ đầu</b> hoặc <b>Xóa dữ liệu → Cân đối NVL</b> của tháng thì phiếu xuất thêm của tháng đó cũng bị xóa.</li></ul></div>
   <div class="box" id="hdCanDoi"><h3>Cân đối NVL – các ý cần biết</h3><ul class="small" style="margin:4px 0 0 18px;line-height:1.8">
   <li><b>Cân đối là gì</b>: điều chỉnh số lượng xuất theo định mức của <b>một lệnh</b> (Ngày SX + Mã sản phẩm + Mã VT). Số <b>âm</b> = giảm tiêu hao, số <b>dương</b> = tăng. Ảnh hưởng: 621 và giá thành của lệnh đó, cột Xuất của NXT, số lượng trên phiếu XK của File kế toán.</li>
   <li><b>Thứ tự xử lý NVL âm cuối tháng</b>: <b>(1) 📅 Chuyển ngày nhập kho</b> trước (hàng về trước, hóa đơn về sau) → <b>(2) ⚙ Cân đối</b> chỉ cho phần còn âm. Bấm Cân đối khi còn phiếu có thể chuyển ngày, phần mềm sẽ nhắc. Không muốn chuyển ngày: trong bảng kết quả Tính giá thành bấm <i>Bỏ qua – cân đối luôn</i> – đề xuất cân đối bù <b>toàn bộ</b> phần âm (phiếu không chuyển thì phần âm đó được cân đối).</li>

@@ -21,7 +21,7 @@ function vNXT(m){
   const coPS = x => [x.openSL,x.openTT,x.nhapSL,x.nhapTT,x.xuatSL,x.xuatTT,x.closeSL,x.closeTT].some(v=>Math.abs(num(v))>1e-9); // mã không tồn, không nhập, không xuất trong kỳ → không hiện
   const rows = p.nxt.filter(x=> coPS(x) && (!nhom || x.nhom===nhom) && (!khoOn || khoSet.has(x.kho||'')) && (!search || matchQ(search, [x.ma,x.ten,x.nhom,x.kho].join(' '))));
   const tab = m.dataset.nxtTab==='ct' ? 'ct' : 'th';
-  m.innerHTML = head(`Nhập – Xuất – Tồn`, `<button class="btn" id="xl">⬇ Xuất Excel</button>`) +
+  m.innerHTML = head(`Nhập – Xuất – Tồn`, `<button class="btn" id="kdDX" title="NVL còn nhiều, vì sao chưa sản xuất thêm – chỉ xem">${icon('scan')}<span>Kiểm tra đề xuất</span></button><button class="btn" id="xl">⬇ Xuất Excel</button>`) +
   `<div class="tabs"><button data-nxtt="th" class="${tab==='th'?'act':''}">${icon('box')}Tổng hợp nhập xuất tồn</button><button data-nxtt="ct" class="${tab==='ct'?'act':''}">${icon('folder')}Chi tiết nhập xuất tồn</button></div>` +
   `<div class="bar"><input type="text" id="q" placeholder="Tìm mã / tên" value="${esc(search)}" style="width:220px"><select id="nh"><option value="">Tất cả nhóm</option>${NHOM.map(n=>`<option ${n===nhom?'selected':''}>${n}</option>`).join('')}</select><button class="btn flt" id="khoSel" title="Chọn một hoặc nhiều kho để xem">Kho: ${khoOn?esc([...khoSet].map(k=>k||'(trống)').join(', ')):'Tất cả'} ▾</button>${tab==='th'?`<a href="#" id="goRR" class="small">ⓘ Ý nghĩa Phân loại / Trạng thái rủi ro</a>`:''}</div>` +
   (tab==='ct' ? nxtChiTietHtml(rows) : table([
@@ -44,5 +44,6 @@ function vNXT(m){
     pop.querySelector('[data-none]').onclick=ev=>{ ev.preventDefault(); pop.querySelectorAll('.xflist input').forEach(i=>i.checked=false); apply(); };
     pop.querySelector('[data-ok]').onclick=()=>{ apply(); closeFilter(); };
     pop.onclick=ev=>ev.stopPropagation(); setTimeout(()=>document.addEventListener('click', closeFilter, {once:true}),0); }; const gr=$('#goRR'); if (gr) gr.onclick=e=>{ e.preventDefault(); view='huongdan'; render(); setTimeout(()=>{ const b=[...document.querySelectorAll('#main .box h3')].find(h=>h.textContent.startsWith('Trạng thái rủi ro')); if (b) b.scrollIntoView({block:'start'}); }, 50); };
+  $('#kdDX').onclick=()=>kiemTraDeXuat();
   $('#xl').onclick=()=>(tab==='ct' && nxtChiTietRows(rows).length>1500) ? exportSheet(`NXT_ChiTiet_${String(selKy).replace(/[:\/]/g,'-')}.xlsx`, 'Chi tiet NXT', nxtChiTietRows(rows).map(tkJson), o=>!o['Ngày'] && !!o['Nghiệp vụ']) : exportTable(mainTable(), tab==='ct' ? `NXT_ChiTiet_${String(selKy).replace(/[:\/]/g,'-')}.xlsx` : `NXT_${String(selKy).replace(/[:\/]/g,'-')}.xlsx`, tab==='ct'?'Chi tiet NXT':'NXT');
 }

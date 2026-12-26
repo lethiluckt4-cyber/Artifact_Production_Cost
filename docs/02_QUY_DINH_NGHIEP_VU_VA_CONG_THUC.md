@@ -299,6 +299,7 @@ Mỗi dòng xuất NVL và mỗi dòng bán có tồn tại thời điểm đó:
   - Nút **⚙ Cân đối theo đề xuất (tồn âm)** ở Cân đối NVL, hoặc **Áp dụng cân đối NVL & tính lại** trong hộp kết quả.
   - Ghi vào Cân đối NVL với `nguon='PM'`. Người dùng sửa số được trước khi áp dụng (để 0 = bỏ dòng).
 - **Nhập tay:** Ngày SX + Mã sản phẩm + Mã VT + SL (+/-; số âm = giảm). Dòng cân đối không có lệnh tương ứng thì có cảnh báo.
+- **Xuất thêm NVL vào lệnh SX** (chốt 26/12/2026, nhập ở Xuất dùng chung): là dòng cân đối số dương có số phiếu `xt`. Chia tổng SL theo tỷ lệ SL đang xuất của các lệnh; mỗi lệnh ≤ `xtMaxPct` (mặc định 10%) × SL theo định mức, cộng mọi phiếu; không làm tồn âm ở bất kỳ ngày nào về sau; chỉ NVL mua ngoài. Tăng 621 và giá thành của lệnh, giảm tồn; định mức giữ nguyên.
 
 ---
 

@@ -77,14 +77,14 @@ src/
 | | Định mức | `screens/nhap-lieu/cau-hinh-luoi.js` (GRID.bom) | `05_dinh-muc.html` |
 | | NVL thay thế | `screens/nhap-lieu/cau-hinh-luoi.js` (GRID.subs) | `06_nvl-thay-the.html` |
 | 2 · Phát sinh hằng ngày | Mua hàng / Bán hàng | `screens/nhap-lieu/cau-hinh-luoi.js` (GRID.purchases, GRID.sales) | `07a…`, `07b…` |
-| | Xuất dùng chung | `screens/nhap-lieu/cau-hinh-luoi.js` (GRID.issues) | `08_xuat-dung-chung.html` |
+| | Xuất dùng chung; tab Xuất thêm NVL vào lệnh SX | `screens/nhap-lieu/cau-hinh-luoi.js` (GRID.issues); `screens/nhap-lieu/xuat-them-nvl.js` | `08_xuat-dung-chung.html` |
 | | Chi phí 622/627 | `screens/nhap-lieu/chi-phi-622-627.js` | `09_chi-phi-622-627.html` |
 | 3 · Kế hoạch & giá thành | Luồng xử lý | `screens/luong-xu-ly.js` | `10_luong-xu-ly.html` |
 | | Đề xuất sản xuất | `screens/de-xuat-san-xuat.js` (+ tính: `calc/ke-hoach-de-xuat.js`) | `11_de-xuat-san-xuat.html` |
 | | Lệnh sản xuất | `screens/nhap-lieu/cau-hinh-luoi.js` (GRID.orders) | `12_lenh-san-xuat.html` |
 | | Cân đối NVL (chi tiết / tổng hợp) | GRID.adjustments + `screens/nhap-lieu/can-doi-nvl-tong-hop.js` (+ `calc/chuyen-ngay-nhap-kho.js`) | `13a…`, `13b…` |
 | | Giá thành (2 tab: Chi tiết, Theo sản phẩm; nút 🗑 Xóa dữ liệu, ▶ Tính giá thành) | `screens/gia-thanh.js` (bảng Theo sản phẩm: `tpSummaryTable` trong `screens/tong-quan.js`; Xóa dữ liệu: `delCalcDialog` trong `core/chay-tinh-va-khoa-ky.js`) | `15a…`, `15b…` |
-| 4 · Báo cáo | Nhập – Xuất – Tồn, Thẻ kho | `screens/nhap-xuat-ton.js`, `screens/the-kho.js` | `14a…`, `14b…` |
+| 4 · Báo cáo | Nhập – Xuất – Tồn, Thẻ kho | `screens/nhap-xuat-ton.js`, `screens/the-kho.js`, `screens/kiem-tra-de-xuat.js` (nút Kiểm tra đề xuất) | `14a…`, `14b…` |
 | | Tổng hợp bán hàng theo mặt hàng | `screens/tong-hop-ban-hang.js` | `16_tong-hop-ban-hang.html` |
 | | Tổng hợp năm (tab Theo tháng, Tổng hợp 154 theo tháng – `tong154Data` / `tong154Html`) | `screens/tong-hop-nam.js` | `17a…`, `17b…` |
 | | File tải dữ liệu kế toán (XK NVL, NK TP, HĐ chuyển ngày nhập kho – 4 sheet) | `screens/xuat-phieu-ke-toan.js` | `18a…` → `18f…` |

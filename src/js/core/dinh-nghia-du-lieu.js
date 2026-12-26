@@ -22,7 +22,7 @@ const F = {
   bom:      ['loai','maTP','maNVL','slTP','slNVL','lanNgay','haoHut','maThayThe','tuNgay','denNgay','tyLe','ghiChu'],
   purchases:['ngayNhap','ngayMua','hoaDon','ncc','ma','sl','donGia','tt','kho','ghiChu','chuaHD','thueGTGT','maNCC','mauSo','kyHieu'],
   orders:   ['maLenh','ngayXuatNVL','ngaySX','maTP','loaiDM','slKH','dieuChinhTP','ghiChu','khoa','nguon','slDX','slGoc'],
-  adjustments:['ngaySX','maTP','maVT','dieuChinh','lyDo','nguon'],
+  adjustments:['ngaySX','maTP','maVT','dieuChinh','lyDo','nguon','xt','ngayXT'],
   issues:   ['maPhieu','ngay','maVT','sl','lyDo','loai','kho'],
   sales:    ['ngay','ma','sl','donGia','doanhSo','ghiChu','hoaDon','khach','kho'],
   plan:     ['ngaySX','maTP','soMe','ghiChu'],

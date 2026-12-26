@@ -25,10 +25,15 @@ function vThietLap(m){
     ${F('Mã đối tượng', `<input type="text" id="ktMaDT" value="${esc(state.settings.ktMaDT||'')}">`)}${F('Tên đối tượng', `<input type="text" id="ktTenDT" value="${esc(state.settings.ktTenDT||'')}">`)}
     ${F('TK Nợ phiếu xuất NVL', `<input type="text" id="ktTkNoXK" value="${esc(state.settings.ktTkNoXK||'621')}">`)}${F('TK Có phiếu nhập TP', `<input type="text" id="ktTkCoNK" value="${esc(state.settings.ktTkCoNK||'154')}">`)}</div>
     <div class="bar edbar" id="egKt"><button class="btn p edonly edsave" id="tlSave2">${icon('save')}<span>Lưu</span></button></div></div>
+  <div class="box"><h3>Xuất thêm NVL vào lệnh sản xuất</h3>
+    ${F('Mức tối đa mỗi lệnh (% lượng theo định mức)', `<input type="text" id="xtPct" value="${fmtQ(xtMaxPct()*100)}">`)}
+    <div class="bar edbar" id="egXt"><button class="btn p edonly edsave" id="tlSave3">${icon('save')}<span>Lưu</span></button></div></div>
   </div>`;
   { const tb=m.querySelector('.toolbar'); if (tb) tb.remove(); } // tab này không cần chọn kỳ / thiết lập bảng
   const [bInfo,bKt]=[$('#egInfo').closest('.box'), $('#egKt').closest('.box')];
   editGate(bInfo, 'tl-info', $('#egInfo')); editGate(bKt, 'tl-kt', $('#egKt'));
+  editGate($('#egXt').closest('.box'), 'tl-xt', $('#egXt'));
+  $('#tlSave3').onclick=()=>{ const v=num($('#xtPct').value); if (!(v>0 && v<=100)) return toast('Nhập mức tối đa từ 1 đến 100%'); state.settings.xtMaxPct=v/100; EDK.delete('tl-xt'); store.schedule(); render(); toast('Đã lưu mức xuất thêm tối đa'); };
   $('#tlSave1').onclick=()=>{ const inp=$('#startKy2'); const k=kyParse(inp); if (k==null) return; if (!k) return toast('Nhập Kỳ bắt đầu dạng mm/yyyy'); state.settings.company=$('#company').value.trim(); if (state.settings.startKy!==k) { state.settings.startKy=k; state.opening.ky=k; } EDK.delete('tl-info'); changed(); renderNav(); render(); toast('Đã lưu thông tin chung'); };
   $('#tlSave2').onclick=()=>{ ['ktMaDT','ktTenDT','ktTkNoXK','ktTkCoNK'].forEach(k=>{ state.settings[k]=$('#'+k).value.trim(); }); EDK.delete('tl-kt'); store.schedule(); render(); toast('Đã lưu thiết lập file kế toán'); };
   $('#bk').onclick=()=>saveFile(`SaoLuu_GiaThanh_${new Date().toISOString().slice(0,10)}.json`, new Blob([JSON.stringify(toDocs())], {type:'application/json'}));

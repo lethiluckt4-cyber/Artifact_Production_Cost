@@ -68,7 +68,7 @@ Mỗi bảng lưu dạng mảng các mảng (`rows`) theo **thứ tự trường
 | `p_YYYY-MM` | Mua hàng theo tháng **ngày nhập kho** | `ngayNhap, ngayMua, hoaDon, ncc, ma, sl, donGia, tt, kho, ghiChu` |
 | `s_YYYY-MM` | Bán hàng theo tháng | `ngay, ma, sl, donGia, doanhSo, ghiChu, hoaDon, khach` |
 | `i_YYYY-MM` | Xuất dùng chung | `maPhieu, ngay, maVT, sl, lyDo, loai` |
-| `o_YYYY-MM` | Lệnh SX (`rows`) + Cân đối NVL (`adj`) | rows: `maLenh, ngayXuatNVL, ngaySX, maTP, loaiDM, slKH, dieuChinhTP, ghiChu, khoa, nguon, slDX` · adj: `ngaySX, maTP, maVT, dieuChinh, lyDo, nguon` |
+| `o_YYYY-MM` | Lệnh SX (`rows`) + Cân đối NVL (`adj`) | rows: `maLenh, ngayXuatNVL, ngaySX, maTP, loaiDM, slKH, dieuChinhTP, ghiChu, khoa, nguon, slDX` · adj: `ngaySX, maTP, maVT, dieuChinh, lyDo, nguon, xt, ngayXT` |
 | `k_YYYY-MM` | Kế hoạch SX cũ (tương thích) | `ngaySX, maTP, soMe, ghiChu` |
 | `c_YYYY-MM` | Chi phí tháng `{c622, c6273, c6274, dien, nuoc, …}` | theo cột chi phí |
 
@@ -243,6 +243,7 @@ Tab **⬇ Mua hàng / nhập kho** (màu xanh) và **⬆ Bán hàng / xuất kho
 - **Cột:** Số chứng từ (tự sinh), Ngày xuất \*, Loại xuất \* (**Chi phí sản xuất (627)** / **Bán hàng (641)**), Mã VT \*, Tên VT, ĐVT, Số lượng \*, Lý do, Đơn giá (giá BQ NVL mua tháng), Thành tiền.
 - **Dòng ghi chú tổng:** tổng 627 / tổng 641 của kỳ.
 - Tên menu chốt là "**Xuất dùng chung**" (không dùng "Xuất vật tư").
+- **Tab Xuất thêm NVL vào lệnh SX** (26/12/2026): danh sách phiếu `XTyyyy-mm.dd-nn` (Ngày đưa ra đề xuất, Lệnh SX từ – đến, Mã NVL, Sản phẩm, SL xuất thêm, Lý do), nút Thêm, Sửa, Xóa, Xuất Excel. Quy tắc: tệp 02, mục 7.
 
 ### 5.9 Chi phí 622/627 (ảnh 11)
 - **Tiêu đề:** "Chi phí 622 / 627 – năm YYYY". **Nút:** `📋 Nhập Excel`, `⬇ Xuất Excel`, `⚙ Cột chi phí`, ▶ Tính giá thành.
@@ -300,6 +301,7 @@ Tab **⬇ Mua hàng / nhập kho** (màu xanh) và **⬆ Bán hàng / xuất kho
 - **Tiêu đề:** "Tổng hợp nhập – xuất – tồn kho tháng …". Lọc **nhóm hàng**; **Nút** `⬇ Xuất Excel`.
 - **Cột:** Kho, Mã, Mặt hàng, Nhóm, ĐVT, Giá vốn, Tồn đầu SL, Tồn đầu TT, Nhập SL, Nhập TT, Xuất SL, Xuất TT, Tồn cuối SL, Tồn cuối TT, Đơn giá BQ mua (NVL), NVL cần lấy đủ 15 ngày, BQ/ngày, Số ngày còn dùng, **Phân loại** (Rủi ro cao / Cảnh báo / OK – viết hoa chữ đầu, cỡ chữ chung), **Trạng thái rủi ro** (link "#goRR" sang mục giải thích trong Hướng dẫn).
 - **Tệp:** `NXT_<kỳ>.xlsx` (sheet NXT, cột tương tự, cột cuối "Trạng thái").
+- **Nút Kiểm tra đề xuất** (26/12/2026, chỉ xem): chọn tháng; tab *NVL còn nhiều, vì sao chưa sản xuất thêm* và tab *Theo thành phẩm, muốn làm thêm thì vướng gì* (ô *Thử thêm số thùng*). Xuất Excel từng tab.
 
 ### 5.15 Tổng hợp bán hàng theo mặt hàng (ảnh 22)
 - Thay cho báo cáo "Bán hàng & lãi gộp" cũ (đã có sheet Bán hàng nên không cần).
