@@ -118,7 +118,15 @@ function adjPickModal(){ const p=P(); if (!p) return; const d=buildAdjProposal(p
   const ok=$('#apOK'); if (ok) ok.onclick=()=>{ const sel=[...M.querySelectorAll('[data-ap]:checked')].map(c=>rows[+c.dataset.ap]); if (!sel.length) return toast('Chưa chọn dòng nào');
     const n=applyAdjCore({rows:sel}); changed(); closeModal(); toast(`Đã ghi ${n} dòng cân đối NVL – đang tính lại…`, 4000); runCalcFor(); };
 }
-function applyAdjCore(d){ d.rows=d.rows.filter(r=>!isLocked(kyOf(r.ngaySX))); d.rows.forEach(r=>state.adjustments.push({_id:uid(), ngaySX:r.ngaySX, maTP:r.maTP, maVT:r.maVT, dieuChinh:r.deXuat, lyDo:r.lyDo||'Đề xuất PM – xử lý tồn âm', nguon:'PM'})); return d.rows.length; }
+/* Dòng cân đối lưu theo Ngày + Mã TP và trừ vào TỪNG lệnh của ngày đó. Ngày có từ 2 lệnh cùng mã (2 HKD cùng làm): gộp phần giảm của các lệnh thành 1 dòng,
+   mức giảm mỗi lệnh d sao cho tổng thực giảm = tổng đề xuất (lệnh nào ít hơn d thì về 0) – nếu lưu riêng từng dòng thì mỗi lệnh bị trừ cả phần của lệnh kia. */
+function gopCanDoi(rows){ const nhieu=new Set(); const dem={}; state.orders.forEach(o=>{ const k=o.ngaySX+'|'+o.maTP; dem[k]=(dem[k]||0)+1; if (dem[k]>1) nhieu.add(k); }); if (!rows.some(r=>nhieu.has(r.ngaySX+'|'+r.maTP))) return rows;
+  const TL={}; const C=calc(); C.list.forEach(k=>C.periods[k].lines.forEach(l=>{ const g=l.ngaySX+'|'+l.maTP; if (!nhieu.has(g)) return; const z=g+'|'+l.maVT; (TL[z]=TL[z]||[]).push(Math.max(0,num(l.tong))); }));
+  const G={}, out=[]; rows.forEach(r=>{ const g=r.ngaySX+'|'+r.maTP; if (!nhieu.has(g) || !(r.deXuat<0)) return out.push(r); const z=g+'|'+r.maVT; if (!G[z]) out.push(G[z]={...r, deXuat:0, _R:0, _z:z}); G[z]._R+=-r.deXuat; });
+  Object.values(G).forEach(x=>{ const L=(TL[x._z]||[]).slice().sort((a,b)=>a-b); let R=Math.min(x._R, sum(L,v=>v)), d=0; for (let i=0;i<L.length;i++) { const n=L.length-i, b=(L[i]-d)*n; if (b>=R-1e-9) { d+=R/n; R=0; break; } R-=b; d=L[i]; }
+    x.deXuat=-round(d,6); x.lyDo=`Giảm tiêu hao để bù tồn âm: tổng giảm ${fmtQ(x._R)} cho ${L.length} lệnh cùng ngày, mỗi lệnh giảm tối đa ${fmtQ(d)}.`; delete x._R; delete x._z; });
+  return out; }
+function applyAdjCore(d){ d.rows=gopCanDoi(d.rows.filter(r=>!isLocked(kyOf(r.ngaySX)))); d.rows.forEach(r=>state.adjustments.push({_id:uid(), ngaySX:r.ngaySX, maTP:r.maTP, maVT:r.maVT, dieuChinh:r.deXuat, lyDo:r.lyDo||'Đề xuất PM – xử lý tồn âm', nguon:'PM'})); return d.rows.length; }
 function pendingProposal(){ try { const p=P(); if(!p) return {plan:0,dc:0,n:0}; const plan=planPending(selKy); const a=buildAdjProposal(p); const ok=a.rows.filter(r=>kyXong(adjKyOf(r)) && !isLocked(kyOf(r.ngaySX))); return {plan, dc:ok.length, am:a.analysis.length, n:(plan?1:0)+(ok.length?1:0)}; } catch(e){ return {plan:0,dc:0,n:0}; } }
 // Tải sản xuất theo ngày (sheet Ke hoach SX): mỗi lệnh rải SL quy đổi đều trên các ngày làm việc từ ngày xuất NVL đến ngày nhập kho
 function planDays(ky){ const c=calc(); const items=itemMap(); const cm=capMonth(ky); const n=daysInMonth(ky); const days=[]; const d0=`${ky}-01`, d1=`${ky}-${String(n).padStart(2,'0')}`;

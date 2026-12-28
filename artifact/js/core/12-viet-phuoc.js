@@ -1224,13 +1224,28 @@ function vpKhuonDe040051(){ const fx=(state.settings.nhomFix=state.settings.nhom
 function vpKhuonDM15k(){ const fx=(state.settings.nhomFix=state.settings.nhomFix||{}); if (store.readOnly || fx.__khuonDM15k) return 0; fx.__khuonDM15k=1; let n=0; (state.settings.khuon||[]).forEach(b=>{ if (!(num(b.dm1)>0) || num(b.dm1)===10000) { b.dm1=15000; n++; } });
   if (n) { calcCache=null; changed(); setTimeout(()=>toast(`Sổ khuôn: đã đổi sản lượng định mức thành 15.000 đôi đế / 1 đôi khuôn cho ${n} bộ khuôn. Bấm ▶ Tính giá thành để tính lại.`, 8000), 6600); } return n; }
 
+/* Định mức NVL có hiệu lực từ ngày NVL có trong kho (KT chốt 28/12/2026: đầu năm 2026 dùng nhưng chưa lấy được hóa đơn).
+   Ngày có = 01 ngày đầu năm nếu có tồn đầu kỳ, không thì ngày nhập kho đầu tiên theo hóa đơn của mã đó hoặc của mã thay thế khi thiếu tồn (mực: chỉ xét chính mã đó).
+   Không áp cho NVL chính (chiếm từ một nửa giá trị định mức trở lên: vải, hạt nhựa…) để không có lệnh nào thiếu hẳn NVL chính.
+   Dòng do phần mềm đặt ngày ghi trong settings.dmTuHD {Mã TP|Mã NVL: ngày}; thêm hóa đơn sớm hơn rồi Chạy lại toàn bộ thì ngày tự dời. Ngày KT nhập tay giữ nguyên. */
+function vpDMTheoHD(){ if (store.readOnly) return []; const im=itemMap(); const nho=state.settings.dmTuHD||{}, moi={}; const op=(state.opening||{}).rows||{}; const dau={}; state.purchases.forEach(r=>{ if (num(r.sl)>0 && r.ngayNhap && (!dau[r.ma] || r.ngayNhap<dau[r.ma])) dau[r.ma]=r.ngayNhap; });
+  const co=m=> num((op[m]||{}).sl)>0 ? '0' : (dau[m]||''); const thay={}; (state.subs||[]).forEach(x=>{ if (x.kieu===KIEU_THIEU && x.maNVL && x.maThayThe) (thay[x.maNVL]=thay[x.maNVL]||[]).push(x.maThayThe); });
+  const ngay=m=>{ const L=[co(m), ...(/^MUC_/.test(m)?[]:(thay[m]||[]).map(co))].filter(Boolean).sort(); return L.length && L[0]!=='0' ? L[0] : ''; };
+  const tt=bomTyTrong(), R={};
+  state.bom.forEach(b=>{ if (b.loai && b.loai!=='DM') return; const i=im[b.maNVL]; if (!i || isProd(i) || isFinal(i)) return; const kh=b.maTP+'|'+b.maNVL; const cu=nho[kh]; const tay=!!b.tuNgay && b.tuNgay!==cu; if (tay && !(b.maNVL==='MUC_PVC')) return; let d = (tt.get(b)||0)>=0.5 ? '' : ngay(b.maNVL);
+    if (d && b.denNgay && d>b.denNgay) d=''; if ((b.tuNgay||'')!==d) { b.tuNgay=d; } if (d) { moi[kh]=d; (R[b.maNVL]=R[b.maNVL]||{ma:b.maNVL, tu:d, n:0}).n++; } });
+  state.settings.dmTuHD=moi; calcCache=null; return Object.values(R).sort((a,b)=>a.tu.localeCompare(b.tu)); }
+
+/* 28/12/2026: định mức theo ngày có hóa đơn + sửa cân đối NVL trừ trùng khi 2 HKD cùng làm một mã trong ngày → mời chạy lại (một lần) */
+function vpHD2812(){ const fx=(state.settings.nhomFix=state.settings.nhomFix||{}); if (store.readOnly || fx.__hd2812 || !fx.__de2812) return 0; fx.__hd2812=1; fx.__chay1127=0; calcCache=null; changed(); return 1; }
+
 /* Chạy lại toàn bộ trên dữ liệu đang có: bước 1 (chốt theo khoản trả HKD) → bước 2 (hoàn thiện) → chuyển ngày nhập kho → cân đối NVL → lập bảng kê mua HKD.
    Dùng sau khi đổi định mức / đơn giá hàng loạt. Tháng đã khóa không bị thay đổi. Trả về bảng tóm tắt. */
 async function vpChayLaiTatCa(){ const W=ms=>new Promise(r=>setTimeout(r,ms)); const B={}; const q=v=>num(v&&v.sl!==undefined?v.sl:v); const buoc=async t=>{ try { showBusy(t); } catch(e){} await W(60); };
   const amList=()=>{ const C=calc(); const im=itemMap(); let nvl=0, tp=0; const ma=new Set(); Object.keys(C.periods).forEach(k=>Object.entries(C.periods[k].close||{}).forEach(([m,v])=>{ if (q(v)<-0.5) { ma.add(m); } })); ma.forEach(m=>{ if (/^NVL|Bao bì|thay thế/i.test((im[m]||{}).nhom||'')) nvl++; else tp++; }); return {nvl, tp}; };
   const ky0=selKy;
   try {
-    await buoc('Bước 1/5 – chốt lệnh theo khoản trả HKD…'); vpBoMaTrung(); hkdChotLap('',''); calcCache=null;
+    await buoc('Bước 1/5 – chốt lệnh theo khoản trả HKD…'); vpBoMaTrung(); B.dmHD=vpDMTheoHD(); hkdChotLap('',''); calcCache=null;
     await buoc('Bước 2/5 – lập lệnh hoàn thiện, tính giá thành…'); hkdHoanThien(); calcCache=null; B.am0=amList();
     await buoc('Bước 3/5 – chuyển ngày nhập kho…'); const ks=Object.keys(calc().periods).sort(); let mv=0;
     for (let v=0; v<4; v++) { let n=0; for (const k of ks) { if (!kyXong(k) || isLocked(k)) continue; const P=buildMoveProposal(k); if (!P.rows.length) continue; applyMoveCore(P.rows); n+=P.rows.length; calcCache=null; } mv+=n; if (!n) break; await W(10); }
@@ -1250,6 +1265,7 @@ function vpChayLaiHoi(){ const fx=(state.settings.nhomFix=state.settings.nhomFix
         <tr><td>Khoản trả HKD khớp tiền</td><td style="text-align:right"><b>${fmtQ(B.khoan-B.lech)} / ${fmtQ(B.khoan)}</b>${B.lech?` – còn ${fmtQ(B.lech)} khoản lệch`:''}</td></tr>
         <tr><td>Phiếu mua chuyển ngày nhập kho</td><td style="text-align:right"><b>${fmtQ(B.chuyen)}</b></td></tr>
         <tr><td>Dòng cân đối NVL</td><td style="text-align:right"><b>${fmtQ(B.canDoi)}</b></td></tr>${B.boBTP0!=null?`<tr><td>Lệnh BTP giá trị 0 không nhập kho · dòng cân đối BTP ở công đoạn sau</td><td style="text-align:right"><b>${fmtQ(B.boBTP0)}</b> · <b>${fmtQ(B.cdBTP)}</b></td></tr>`:''}
+        ${(B.dmHD||[]).length?`<tr><td colspan="2" class="small"><b>Định mức áp dụng từ ngày có hóa đơn</b> (${B.dmHD.length} NVL): ${B.dmHD.map(x=>esc(x.ma)+' từ '+fmtD(x.tu)).join(' · ')}</td></tr>`:''}
         <tr><td>Dòng bảng kê mua HKD</td><td style="text-align:right"><b>${fmtQ(B.bangKe)}</b></td></tr>
         <tr><td>Mã còn tồn âm sau khi chạy</td><td style="text-align:right"><b>${fmtQ(B.am2.nvl)}</b> NVL · <b>${fmtQ(B.am2.tp)}</b> BTP / thành phẩm</td></tr>${(B.kyChuaXong||[]).length?`<tr><td colspan="2" class="small mut">Tháng ${B.kyChuaXong.map(k=>fmtKy(k)).join(', ')} chưa kết thúc nên chưa cân đối NVL – tồn âm (nếu có) nằm ở tháng này.</td></tr>`:''}</tbody></table>
         <div class="small mut" style="margin-top:8px">${B.lech?'Khoản lệch: vào Đề xuất sản xuất → tab ① Khoản trả HKD, tick "Chỉ hiện khoản trả bị lệch" để chỉnh. ':''}Chờ góc trên hiện "Đã lưu dữ liệu" rồi xem Giá thành, Nhập – Xuất – Tồn.</div>

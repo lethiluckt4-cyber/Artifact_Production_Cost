@@ -4,6 +4,8 @@ const KPI_Y = {nkBan:'Nhập kho vượt xa bán → tồn thành phẩm tăng. 
 function vHuongDan(m){
   m.innerHTML = head('Hướng dẫn sử dụng – Việt Phước') + `
   <div class="box" id="hdMoi"><h3>Cập nhật mới</h3><b class="small">28/12/2026</b><ul class="small" style="margin:4px 0 10px 18px;line-height:1.8">
+   <li><b>Định mức theo ngày có hóa đơn</b>: khi Chạy lại toàn bộ, NVL chưa có tồn đầu năm chỉ tính định mức từ ngày nhập kho đầu tiên theo hóa đơn (hoặc của mã thay thế). Thêm hóa đơn sớm hơn rồi chạy lại thì ngày tự dời; ngày bạn tự nhập ở cột Hiệu lực từ được giữ nguyên. NVL chính (vải, hạt nhựa…) không áp để lệnh không thiếu hẳn NVL chính.</li>
+   <li><b>Cân đối NVL</b>: sửa lỗi trừ trùng khi 2 HKD cùng làm một mã trong một ngày; lượng xuất của lệnh không còn bị âm.</li>
    <li><b>Mặt đế có 3 loại</b>: đế nguyên khối (DZ013, DZ040, DZ051 – dùng một mình), mặt đế trên, mặt đế dưới.</li>
    <li><b>Mực sơn</b>: mặt trên có sơn 0,05 kg/đôi, đế nguyên khối 0,075 kg/đôi, mặt dưới không sơn. Mực PVC áp dụng từ ngày có hóa đơn đầu tiên (28/07/2026).</li>
    <li><b>Đế 022</b> = DPU017 + DD022 (DNLQN, DNLQD, DKMLV, DNVP01). <b>Sapo mọi</b> dùng đế như các mã giày, gia công 48.000 đ.</li>

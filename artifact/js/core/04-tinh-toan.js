@@ -209,7 +209,7 @@ function calc(){
           const dc = adjMap[ord.ngaySX+'|'+ord.maTP+'|'+l.maVT]||0; const tong0 = q+dc;
           const prod = isProd(items[l.maVT]);
           const ton0 = round(availAt(l.maVT, ord.ngayXuatNVL), 9);
-          const tong = (!prod && (cdMode===1 || (cdMode===2 && isVaiNVL(items[l.maVT])))) ? Math.min(tong0, Math.max(0, ton0)) : (prod && dc<0 && tong0<0 ? 0 : tong0);   /* BTP giảm theo cân đối không xuống dưới 0 */
+          const tong = (!prod && (cdMode===1 || (cdMode===2 && isVaiNVL(items[l.maVT])))) ? Math.min(tong0, Math.max(0, ton0)) : (dc<0 && tong0<0 && q>=0 ? 0 : tong0);   /* giảm theo cân đối không làm lượng xuất của lệnh xuống dưới 0 (BTP và NVL) */
           used[l.maVT] = (used[l.maVT]||0) + tong;
           const thieuSL = round(tong0-tong, 9);
           ord.lines.push({maLenh:ord.maLenh, ngayXuatNVL:ord.ngayXuatNVL, ngaySX:ord.ngaySX, maTP:ord.maTP, maVT:l.maVT, dm:l.dm/(ord.bs?1:slTP), soMe:ord.bs?ord.soMe:ord.slTH, slDM:q, dcTay:dc, dcAuto:-thieuSL, dc:dc-thieuSL, tong, dg:0, tt:0, tonTruoc:ton0, tonSau:round(ton0-tong,6), thieuSL, thieuTT:0, dmTT:0, thayThe:!!l.thayThe, prod, haoHut:num(l.haoHut), bomRef:l.bom});
