@@ -561,10 +561,10 @@ function tpTaoTuForm(ma, f){ const out={ma:0, bom:0, gc:0}; const im=itemMap();
   btpTuDan.k=null; return out; }
 /* Đế hoàn thiện (đế bán): định mức = mặt đế trên + mặt đế dưới; KHÔNG qua khâu dán (giao khách bộ mặt trên + mặt dưới) */
 function deKiemTra(f){ const im=itemMap(); if (!f.ma) return 'chưa có mã đế'; const L=f.S.K3.filter(r=>r.ma);
-  if (!L.some(r=>im[r.ma] && [G_MDT,G_MDD].includes(im[r.ma].nhom))) return 'nhập mặt đế trên / dưới';
+  if (!L.some(r=>im[r.ma] && MD_LOAI.includes(im[r.ma].nhom))) return 'nhập đế nguyên khối hoặc mặt đế trên / dưới';
   const sai=L.find(r=>!im[r.ma]); if (sai) return `mã ${sai.ma} chưa có trong danh mục`; const thieu=L.find(r=>!(num(r.sl)>0)); if (thieu) return `chưa có định mức cho ${thieu.ma}`; return ''; }
 function deLuu(ma, f){ const truoc=state.bom.filter(b=>b.maTP===ma).length; state.bom=state.bom.filter(b=>b.maTP!==ma); let bom=0;
-  { const imD=itemMap(); const laMD=m=>{ const it=imD[m]; return !!it && [N_MD, G_MDT, G_MDD].includes(it.nhom); };   /* đế bán: chỉ lưu mặt đế trên / dưới, không lưu keo dán, chất xử lý */
+  { const imD=itemMap(); const laMD=m=>{ const it=imD[m]; return !!it && [N_MD, ...MD_LOAI].includes(it.nhom); };   /* đế bán: chỉ lưu mặt đế trên / dưới, không lưu keo dán, chất xử lý */
   f.S.K3.filter(r=>r.ma && num(r.sl)>0 && laMD(r.ma)).forEach(r=>{ const b={_id:uid()}; F.bom.forEach(k=>b[k]=''); Object.assign(b, {loai:'DM', maTP:ma, maNVL:r.ma, slTP:1, slNVL:r3(r.sl), ghiChu:''}); state.bom.push(b); bom++; }); }
   let gc=0; const dg=num((f.gc.dan||{}).dg); if (dg>0) { const L=state.gcp.filter(x=>x.ma===ma && x.khau==='Dán đế + quai'); const x=L[L.length-1]; if (x) { if (num(x.donGia)!==dg || x.apDung!=='Áp dụng') { x.donGia=dg; x.apDung='Áp dụng'; gc++; } } else { state.gcp.push({_id:uid(), khau:'Dán đế + quai', ma, hkd:'', donGia:dg, tuNgay:'', denNgay:'', apDung:'Áp dụng', ghiChu:'Nhập khi '+(f.sua?'sửa':'thêm')+' '+ma}); gc++; } }
   calcCache=null; return {bom, bomCu:truoc, gc}; }
@@ -600,13 +600,13 @@ function tpFormHook(inn, sua){ const q=k=>inn.querySelector(`.ed[data-k="${k}"] 
   const v={giay:null, mau:'', K2:[], K3:[], deT:'', deD:'', K4:[], K5:null, K5x:null, c3:{}, c5:{}, keo:'', ten:{}, gc:{mayq:'', dan:'', may:'', giay:'', hkd:'HKD Lê Bảo Toàn', ap:ap0}};
   const laDe=m=>[N_MD,N_DE].includes(NB((im[m]||{}).nhom));
   if (sua && NB((im[sua]||{}).nhom)===N_DE) { const L3=state.bom.filter(b=>b.maTP===sua).map(b=>({ma:b.maNVL, sl:round(num(b.slNVL)/(num(b.slTP)||1),12)})); const s3=new Set(nvlCuaKhau('K3').map(i=>i.ma));
-    v.sua=sua; v.deT=(L3.find(r=>im[r.ma] && im[r.ma].nhom===G_MDT)||{}).ma||''; v.deD=(L3.find(r=>im[r.ma] && im[r.ma].nhom===G_MDD)||{}).ma||'';
+    v.sua=sua; v.deT=(L3.find(r=>im[r.ma] && [G_MDT,G_DNK].includes(im[r.ma].nhom))||{}).ma||''; v.deD=(L3.find(r=>im[r.ma] && im[r.ma].nhom===G_MDD)||{}).ma||'';
     v.K3=L3.filter(r=>r.ma!==v.deT && r.ma!==v.deD && !s3.has(r.ma)); const k=L3.find(r=>r.ma==='KEDA_DE'); v.keo=k?k.sl:''; const g=state.gcp.filter(x=>x.ma===sua && x.khau==='Dán đế + quai').pop(); v.gc.dan=g&&num(g.donGia)?num(g.donGia):''; sua=null; }
   if (sua) { const t=tpChuoi(sua); const bo=new Set([t.btp,t.dan,t.qu].filter(Boolean)); const ln=m=>m?state.bom.filter(b=>b.maTP===m && !bo.has(b.maNVL)).map(b=>({ma:b.maNVL, sl:round(num(b.slNVL)/(num(b.slTP)||1),12)})):[];
     const gc=(m,k)=>{ const g=m && state.gcp.filter(x=>x.ma===m && x.khau===k).pop(); return g?num(g.donGia):''; };
     v.sua=sua; v.mau=sua; v.giay = !t.dan && !!t.btp ? true : (iNhom.value===G_TPG); v.C={qu:t.qu, dan:t.dan, btp:t.btp};
     v.K2=ln(t.qu); const L3=ln(v.giay?t.btp:t.dan); const s3=new Set(nvlCuaKhau('K3').map(i=>i.ma));
-    v.deT=(L3.find(r=>im[r.ma] && (im[r.ma].nhom===G_MDT || NB(im[r.ma].nhom)===N_DE))||{}).ma||''; v.deD=(L3.find(r=>im[r.ma] && im[r.ma].nhom===G_MDD)||{}).ma||'';
+    v.deT=(L3.find(r=>im[r.ma] && ([G_MDT,G_DNK].includes(im[r.ma].nhom) || NB(im[r.ma].nhom)===N_DE))||{}).ma||''; v.deD=(L3.find(r=>im[r.ma] && im[r.ma].nhom===G_MDD)||{}).ma||'';
     const dr=L3.filter(r=>laDe(r.ma) && r.ma!==v.deT && r.ma!==v.deD); if (!v.deD && dr.length) v.deD=dr[0].ma;
     v.K3=L3.filter(r=>r.ma!==v.deT && r.ma!==v.deD && !s3.has(r.ma)); const k=L3.find(r=>r.ma==='KEDA_DE'); v.keo=k?k.sl:''; v.K4=v.giay?[]:ln(t.btp);
     v.gc.mayq=gc(t.qu,KHAU_MAYQ); v.gc.dan=gc(t.dan,'Dán đế + quai'); v.gc.may=gc(t.btp,'May đế'); v.gc.giay=gc(t.btp,KHAU_GIAY); { const g=t.btp && state.gcp.filter(x=>x.ma===t.btp && x.khau===KHAU_GIAY).pop(); if (g && g.hkd) v.gc.hkd=g.hkd; } }
@@ -615,7 +615,7 @@ function tpFormHook(inn, sua){ const q=k=>inn.querySelector(`.ed[data-k="${k}"] 
     const gc=(m,k)=>{ const g=m && state.gcp.find(x=>x.ma===m && x.khau===k); return g?num(g.donGia):''; };
     v.K2=ln(t.qu); const L3=ln(giay?t.btp:t.dan); v.K3=L3.filter(r=>r.ma!=='KEDA_DE'); const k=L3.find(r=>r.ma==='KEDA_DE'); v.keo=k?k.sl:''; v.K4=giay?[]:ln(t.btp); v.K5=ln(t.tp);
     v.gc.mayq=gc(t.qu,'May quai'); v.gc.dan=gc(t.dan,'Dán đế + quai'); v.gc.may=gc(t.btp,'May đế'); v.gc.giay=gc(t.btp,KHAU_GIAY); };
-  const draw=()=>{ const nh=iNhom.value, ma=iMa.value.trim(), ten=iTen?iTen.value.trim():''; const laDeHT = NB(nh)===N_DE; if ([G_MDT, G_MDD].includes(nh)) { if (iDvt && !iDvt.value.trim()) iDvt.value='Đôi'; return mdFormVe(box, v, nh, ma, sua, draw); } if (!isFinal({nhom:nh}) && !laDeHT) { box.innerHTML=''; tpForm=null; return; }
+  const draw=()=>{ const nh=iNhom.value, ma=iMa.value.trim(), ten=iTen?iTen.value.trim():''; const laDeHT = NB(nh)===N_DE; if (MD_LOAI.includes(nh)) { if (iDvt && !iDvt.value.trim()) iDvt.value='Đôi'; return mdFormVe(box, v, nh, ma, sua, draw); } if (!isFinal({nhom:nh}) && !laDeHT) { box.innerHTML=''; tpForm=null; return; }
     if (iDvt && !iDvt.value.trim()) iDvt.value='Đôi';
     const giay = laDeHT ? false : v.giay!=null ? v.giay : (nh===G_TPG || /^TP_G/.test(ma)); const sx=ma.replace(/^TP_/,'') || '…';
     const C = v.C ? {qu:v.C.qu||'QU_'+sx, dan:giay?'':(v.C.dan||'DAN_'+sx), btp:v.C.btp||'BTP_'+sx} : {qu:'QU_'+sx, dan:giay?'':'DAN_'+sx, btp:'BTP_'+sx}; const tenCD=(k,loai)=>v.ten[k]!=null ? v.ten[k] : (im[C[k]] ? im[C[k]].ten : tpTenCD(ten||'…', loai, giay));
@@ -629,8 +629,8 @@ function tpFormHook(inn, sua){ const q=k=>inn.querySelector(`.ed[data-k="${k}"] 
     const L5g=G5.map(it=>{ const o=v.c5[it.ma]||{}; const rr=K5.find(r=>r.ma===it.ma); const def=rr?rr.sl:''; return {ma:it.ma, on:o.on!=null?o.on:!!rr, sl:o.sl!=null?o.sl:def, it}; });
     const K5x = v.K5x || K5.filter(r=>!s5.has(r.ma)); const K3x=v.K3.filter(r=>!s3.has(r.ma)); const deRows=deDs.map(m=>({ma:m, sl:1}));
     const deRow=(k,nhan,ma1,dl)=>`<tr><td style="width:170px"><input class="ci" list="${dl}" data-tde="${k}" value="${esc(ma1)}" placeholder="${nhan}…" style="width:100%"></td><td class="small ${ma1&&!im[ma1]?'':'mut'}">${ma1?(im[ma1]?esc((im[ma1].ten||'').slice(0,55)):'<span style="color:#b91c1c">⚠ mã chưa có trong danh mục</span>'):''}</td><td class="small" style="text-align:center">${ma1?'Đôi':''}</td><td style="width:150px;text-align:right">${ma1?1:''}</td><td>${ma1?`<button class="btn s ib d" data-tdx="${k}" title="Xóa dòng" style="padding:2px 4px;min-width:0">${IC.del}</button>`:''}</td></tr>`;
-    const dlDe=`<datalist id="tpDLt">${state.items.filter(i=>i.nhom===G_MDT || NB(i.nhom)===N_DE).map(i=>`<option value="${esc(i.ma)}">${esc((i.ten||'').slice(0,50))}</option>`).join('')}</datalist><datalist id="tpDLd">${state.items.filter(i=>i.nhom===G_MDD).map(i=>`<option value="${esc(i.ma)}">${esc((i.ten||'').slice(0,50))}</option>`).join('')}</datalist>`;
-    const deHtml=deRow('T','Mặt đế trên',v.deT,'tpDLt')+deRow('D','Mặt đế dưới',v.deD,'tpDLd');
+    const dlDe=`<datalist id="tpDLt">${state.items.filter(i=>[G_MDT,G_DNK].includes(i.nhom) || NB(i.nhom)===N_DE).map(i=>`<option value="${esc(i.ma)}">${esc((i.ten||'').slice(0,50))}</option>`).join('')}</datalist><datalist id="tpDLd">${state.items.filter(i=>i.nhom===G_MDD).map(i=>`<option value="${esc(i.ma)}">${esc((i.ten||'').slice(0,50))}</option>`).join('')}</datalist>`;
+    const deHtml=deRow('T','Mặt đế trên / đế nguyên khối',v.deT,'tpDLt')+deRow('D','Mặt đế dưới',v.deD,'tpDLd');
     const sel3=L3g.filter(r=>r.on).map(r=>({ma:r.ma, sl:r.sl})), sel5=L5g.filter(r=>r.on).map(r=>({ma:r.ma, sl:r.sl}));
     const ckRow=(K,r)=>{ const it=r.it, qd=it.khoSC&&qdOf(it); const inp = r.ma==='KEDA_DE' ? `<input class="ci n" data-tk="1" value="${String(r3(r.sl)).replace('.',',')}" style="width:100%;text-align:right">`
         : qd ? `<input class="ci n" data-cq="${K}|${esc(r.ma)}" value="${r.sl===''||r.sl==null?'':String(round(num(r.sl)/qdOf(it),3)).replace('.',',')}" style="width:100%;text-align:right">`
@@ -693,8 +693,8 @@ function tpKiemTra(f){ const im=itemMap(); if (!f.ma) return 'chưa có mã thà
   for (const k of Object.keys(f.S)) { const bad=(f.S[k]||[]).find(x=>(x.ma && !im[x.ma]) || (x.ma && !(num(x.sl)>0)) || (!x.ma && num(x.sl)>0 && k!=='K3')); if (bad) return `${ten[k]}: ${bad.ma?(!im[bad.ma]?`mã ${bad.ma} chưa có trong danh mục`:`${bad.ma} chưa nhập định mức`):'dòng chưa chọn mã NVL'}`; }
   if (!(f.S.K2||[]).some(x=>x.ma && num(x.sl)>0)) return 'Khâu 2 – Quai: nhập vải / da và định mức (m/đôi)';
   const coDe=L=>(L||[]).some(x=>x.ma && num(x.sl)>0 && [N_MD,N_DE].includes(NB((im[x.ma]||{}).nhom)));
-  if (f.giay) { if (!coDe(f.S.K34)) return 'Khâu 3–4 giày: nhập mặt đế trên / dưới'; }
-  else { if (!coDe(f.S.K3)) return 'Khâu 3 – Dán: nhập mặt đế trên / dưới'; }
+  if (f.giay) { if (!coDe(f.S.K34)) return 'Khâu 3–4 giày: nhập đế nguyên khối hoặc mặt đế trên / dưới'; }
+  else { if (!coDe(f.S.K3)) return 'Khâu 3 – Dán: nhập đế nguyên khối hoặc mặt đế trên / dưới'; }
   return ''; }
 /* ===== Form MẶT ĐẾ TRÊN / DƯỚI: nhập liền định mức (keo, mực… / đôi) và gia công (hộ đổ đế, đơn giá đổ đế, đơn giá sơn đế) ===== */
 const mdKhauDo = nh => nh===G_MDD ? 'Đổ đế mặt dưới' : 'Đổ đế mặt trên';
@@ -703,9 +703,9 @@ function mdFormVe(box, v, nh, ma, sua, veLai){ const im=itemMap(); const kDo=mdK
     if (sua && im[sua]) { M.rows=state.bom.filter(b=>b.maTP===sua && (!b.loai || b.loai==='DM')).map(b=>({ma:b.maNVL, sl:round(num(b.slNVL)/(num(b.slTP)||1),9)})); const g=state.gcp.find(x=>x.ma===sua && x.khau===kDo && x.hkd!==DV_VINHTHUAN); const sn=state.gcp.find(x=>x.ma===sua && x.khau==='Sơn đế' && x.hkd!==DV_VINHTHUAN); M.dg=g?num(g.donGia)||'':''; M.hkd=(g&&g.hkd)||(sn&&sn.hkd)||''; M.son=sn?num(sn.donGia)||'':''; M.coSan=true; }
     else { M.rows=[{ma:'', sl:''}]; M.dg = nh===G_MDD ? 1000 : 2000; }
     v.md=M; }
-  const M=v.md; const dl=`<datalist id="mdDL">${state.items.filter(i=>!isFinal(i) && ![G_MDT,G_MDD,N_MD,N_DE,N_BTP,N_DAN,N_QU].includes(i.nhom)).sort((a,b)=>(NB(a.nhom)===N_KEO?0:1)-(NB(b.nhom)===N_KEO?0:1) || a.ma.localeCompare(b.ma)).map(i=>`<option value="${esc(i.ma)}">${esc((i.ten||'').slice(0,60))} · ${esc(i.nhom||'')}</option>`).join('')}</datalist>`;
-  const dong=(r,i)=>{ const it=im[r.ma]; return `<tr><td><input class="ci" list="mdDL" data-mdm="${i}" value="${esc(r.ma||'')}" placeholder="Mã keo / mực / NVL…" style="width:100%"></td><td class="small">${r.ma ? (it ? esc(it.ten||'') : '<span style="color:#b91c1c">⚠ mã chưa có trong danh mục</span>') : ''}</td><td>${esc((it||{}).dvt||'')}</td><td><input class="ci n" data-mds="${i}" value="${r.sl===''||r.sl==null?'':fmtQ(r.sl)}" style="width:100%;text-align:right"></td><td><button class="btn s d" data-mdx="${i}" title="Xóa dòng">🗑</button></td></tr>`; };
-  box.innerHTML = dl+`<div class="box" style="margin:0"><h3 style="margin:0 0 8px">⛓ Định mức & gia công ${nh===G_MDD?'mặt đế dưới':'mặt đế trên'} <span class="small mut" style="font-weight:400">· Mã: <b>${esc(ma||'D…')}</b></span></h3>
+  const M=v.md; const dl=`<datalist id="mdDL">${state.items.filter(i=>!isFinal(i) && ![...MD_LOAI,N_MD,N_DE,N_BTP,N_DAN,N_QU].includes(i.nhom)).sort((a,b)=>(NB(a.nhom)===N_KEO?0:1)-(NB(b.nhom)===N_KEO?0:1) || a.ma.localeCompare(b.ma)).map(i=>`<option value="${esc(i.ma)}">${esc((i.ten||'').slice(0,60))} · ${esc(i.nhom||'')}</option>`).join('')}</datalist>`;
+  const dong=(r,i)=>{ const it=im[r.ma]; return `<tr><td><input class="ci" list="mdDL" data-mdm="${i}" value="${esc(r.ma||'')}" placeholder="Mã keo / mực / NVL…" style="width:100%"></td><td class="small">${r.ma ? (it ? esc(it.ten||'') : '<span style="color:#b91c1c">⚠ mã chưa có trong danh mục</span>') : ''}</td><td>${esc((it||{}).dvt||'')}</td><td><input class="ci n" data-mds="${i}" value="${r.sl===''||r.sl==null?'':fmtQ4(r.sl)}" style="width:100%;text-align:right"></td><td><button class="btn s d" data-mdx="${i}" title="Xóa dòng">🗑</button></td></tr>`; };
+  box.innerHTML = dl+`<div class="box" style="margin:0"><h3 style="margin:0 0 8px">⛓ Định mức & gia công ${nh===G_MDD?'mặt đế dưới':nh===G_DNK?'đế nguyên khối':'mặt đế trên'} <span class="small mut" style="font-weight:400">· Mã: <b>${esc(ma||'D…')}</b></span></h3>
     <table class="tpT"><colgroup><col style="width:190px"><col><col style="width:70px"><col style="width:130px"><col style="width:40px"></colgroup>
       <thead><tr><th>NVL (keo pha, mực…)</th><th>Tên</th><th>ĐVT</th><th class="n">Định mức/đôi</th><th></th></tr></thead>
       <tbody>${M.rows.map(dong).join('') || '<tr><td colspan="5" class="mut">Chưa có dòng định mức</td></tr>'}</tbody>
@@ -726,8 +726,8 @@ function mdFormVe(box, v, nh, ma, sua, veLai){ const im=itemMap(); const kDo=mdK
 function mdKiemTra(f){ const im=itemMap(); if (!f.ma) return 'chưa có mã mặt đế'; const L=f.S.md.filter(r=>r.ma || num(r.sl)>0); if (!L.length) return 'nhập ít nhất 1 dòng định mức (keo pha)';
   const sai=L.find(r=>!r.ma); if (sai) return 'có dòng định mức chưa chọn mã NVL'; const la=L.find(r=>!im[r.ma]); if (la) return `mã ${la.ma} chưa có trong danh mục`; const thieu=L.find(r=>!(num(r.sl)>0)); if (thieu) return `chưa nhập định mức cho ${thieu.ma}`;
   if (new Set(L.map(r=>r.ma)).size!==L.length) return 'một mã NVL bị nhập 2 dòng'; if ((num(f.gc.dg)>0 || num(f.gc.son)>0) && !f.gc.hkd) return 'có đơn giá gia công thì chọn hộ kinh doanh làm'; return ''; }
-function mdLuu(ma, f){ const kDo=mdKhauDo(f.nh); const truoc=state.bom.filter(b=>b.maTP===ma && (!b.loai || b.loai==='DM')).length; state.bom=state.bom.filter(b=>!(b.maTP===ma && (!b.loai || b.loai==='DM'))); let bom=0, gc=0;
-  f.S.md.filter(r=>r.ma && num(r.sl)>0).forEach(r=>{ const b={_id:uid()}; F.bom.forEach(k=>b[k]=''); Object.assign(b, {loai:'DM', maTP:ma, maNVL:r.ma, slTP:1, slNVL:round(num(r.sl),6), ghiChu:''}); state.bom.push(b); bom++; });
+function mdLuu(ma, f){ const kDo=mdKhauDo(f.nh); const truoc=state.bom.filter(b=>b.maTP===ma && (!b.loai || b.loai==='DM')).length; const cu={}; state.bom.forEach(b=>{ if (b.maTP===ma && (!b.loai || b.loai==='DM')) cu[b.maNVL]=b; }); state.bom=state.bom.filter(b=>!(b.maTP===ma && (!b.loai || b.loai==='DM'))); let bom=0, gc=0;
+  f.S.md.filter(r=>r.ma && num(r.sl)>0).forEach(r=>{ const b={_id:uid()}; F.bom.forEach(k=>b[k]=''); const c=cu[r.ma]||{}; Object.assign(b, {loai:'DM', maTP:ma, maNVL:r.ma, slTP:1, slNVL:round(num(r.sl),6), tuNgay:c.tuNgay||'', denNgay:c.denNgay||'', ghiChu:c.ghiChu||''}); state.bom.push(b); bom++; });   /* giữ Từ ngày / Đến ngày đã đặt ở Định mức */
   const dat=(khau, dg)=>{ const x=state.gcp.find(g=>g.ma===ma && g.khau===khau && g.hkd!==DV_VINHTHUAN); const v=num(dg)>0 ? num(dg) : 0;
     if (x) { if (num(x.donGia)!==v || (v>0 && x.hkd!==f.gc.hkd)) { x.donGia=v; if (v>0) x.hkd=f.gc.hkd; x.apDung='Áp dụng'; gc++; } }
     else if (v>0) { state.gcp.push({_id:uid(), khau, ma, hkd:f.gc.hkd, donGia:v, tuNgay:'', denNgay:'', apDung:'Áp dụng', ghiChu:'Nhập khi '+(f.sua?'sửa':'thêm')+' '+ma}); gc++; } };
@@ -893,7 +893,7 @@ function vpVinhThuan2(){ const fx=(state.settings.nhomFix=state.settings.nhomFix
 
 /* Đế bán không có khâu dán: bỏ đơn giá "Dán đế + quai" của mã đế bán, bỏ keo dán / chất xử lý khỏi định mức (chỉ giữ mặt đế), bỏ hộ trên lệnh tự sinh (một lần) */
 function vpDeBanKhongDan(){ const fx=(state.settings.nhomFix=state.settings.nhomFix||{}); if (store.readOnly || fx.__deBanKhongDan) return 0; fx.__deBanKhongDan=1; const im=itemMap(); const DE=new Set(state.items.filter(i=>i.nhom===N_DE).map(i=>i.ma)); if (!DE.size) return 1;
-  const laMatDe=ma=>{ const it=im[ma]; return !!it && [N_MD, G_MDT, G_MDD].includes(it.nhom); }; const bo=[];
+  const laMatDe=ma=>{ const it=im[ma]; return !!it && [N_MD, ...MD_LOAI].includes(it.nhom); }; const bo=[];
   const g0=state.gcp.length; state.gcp=state.gcp.filter(g=>!(DE.has(g.ma) && g.khau==='Dán đế + quai'));
   state.bom=state.bom.filter(b=>{ if (!DE.has(b.maTP) || laMatDe(b.maNVL) || !state.bom.some(c=>c.maTP===b.maTP && laMatDe(c.maNVL))) return true; bo.push(b.maTP+' ← '+b.maNVL); return false; });
   state.orders.forEach(o=>{ if (DE.has(o.maTP) && o.nguon==='Khau' && !isLocked(kyOf(o.ngayXuatNVL||o.ngaySX))) { o.hkd=''; o.hkd2=''; } });
@@ -1173,6 +1173,26 @@ function vpDe2612(){ const fx=(state.settings.nhomFix=state.settings.nhomFix||{}
   /* 4. VP-12…VP-17: DP03 + DD030 */
   if (it('DP03') && it('DD030')) { let n=0; ['12','13','14','15','16','17'].forEach(x=>{ const tp='DAN_DNVP'+x; if (!it(tp)) return; state.bom=state.bom.filter(b=>!(b.maTP===tp && laDM(b) && [G_MDT,G_MDD].includes((it(b.maNVL)||{}).nhom) && !['DP03','DD030'].includes(b.maNVL))); dm(tp,'DP03',1); dm(tp,'DD030',1); n++; }); if (n) R.push(`VP-12 đến VP-17 dùng DP03 + DD030 (${n} mã)`); }
   vpDonDeCu(); fx.__chay1127=0; calcCache=null; changed(); setTimeout(()=>toast(`Định mức đế 26/12: ${R.join(' · ')}. Bấm Đồng ý ở hộp "Chạy lại toàn bộ" để tính lại giá thành.`, 12000), 4000); return 1; }
+
+/* Bảng định mức KT gửi 28/12/2026 (một lần):
+   – Mặt đế có 3 loại: đế nguyên khối (DZ013, DZ040, DZ051), mặt trên, mặt dưới.
+   – Sơn: chỉ mặt trên có sơn, nhận trọn 0,05 kg mực/đôi (trước chia 0,025 mỗi mặt); đế nguyên khối cao hơn 50% = 0,075 kg/đôi; mặt dưới không sơn (bỏ mực và đơn giá sơn).
+   – Đế 022 = DPU017 + DD022 (DKMLV, DNLQD, DNLQN, DNVP01). Sapo mọi (TP_SPM): đế D001 như các mã giày, vải 0,5 m, gia công trọn gói 48.000 đ. */
+function vpDe2812(){ const fx=(state.settings.nhomFix=state.settings.nhomFix||{}); if (store.readOnly || fx.__de2812 || !fx.__de2612) return 0; fx.__de2812=1; const R=[]; const it=ma=>state.items.find(i=>i.ma===ma); const laDM=b=>!b.loai || b.loai==='DM';
+  const dong=(tp,nvl)=>state.bom.filter(b=>b.maTP===tp && b.maNVL===nvl && laDM(b)); const bo=(tp,nvl)=>{ state.bom=state.bom.filter(b=>!(b.maTP===tp && b.maNVL===nvl && laDM(b))); };
+  const dm=(tp,nvl,sl)=>{ const L=dong(tp,nvl); if (L.length) { L[0].slTP=1; L[0].slNVL=sl; } else state.bom.push({_id:uid(), loai:'DM', maTP:tp, maNVL:nvl, slTP:1, slNVL:sl, lanNgay:'', haoHut:'', maThayThe:'', tuNgay:'', denNgay:'', tyLe:'', ghiChu:''}); };
+  const ct=state.settings.nhomCT=Array.isArray(state.settings.nhomCT)?state.settings.nhomCT:[]; if (!ct.some(g=>g.ten===G_DNK)) { const i=ct.findIndex(g=>g.ten===G_MDT); ct.splice(i<0?ct.length:i, 0, {ten:G_DNK, loai:N_MD, kho:'155-MD', ghiChu:'Gia công: Đổ đế mặt trên (đế một mặt, không có mặt dưới)'}); }
+  [['DZ013','Đế NK PU 013'],['DZ040','Đế NK Zin 040'],['DZ051','Đế NK Zin 051']].forEach(([ma,ten])=>{ const i=it(ma); if (i) { i.nhom=G_DNK; i.ten=ten; } }); R.push('thêm loại Đế nguyên khối');
+  const muc=ma=>state.bom.find(b=>b.maTP===ma && laDM(b) && /^MUC_/.test(b.maNVL)); const datMuc=(ma,sl)=>{ if (it(ma)) dm(ma, (muc(ma)||{}).maNVL||'MUC_PU', sl); };
+  ['DZ013','DZ040','DZ051'].forEach(ma=>datMuc(ma,0.075)); ['DPU09','DPU010','DPU015','DPU017','DPU021','DPU023','DPU026','DPU042','DPU045'].forEach(ma=>datMuc(ma,0.05));
+  /* mực PVC chỉ có hóa đơn từ 28/07/2026 → định mức mực PVC áp dụng từ ngày đó; mực PU có tồn đầu năm 2026 (hóa đơn 2025) nên áp dụng cả năm */
+  const hdPVC=state.purchases.filter(r=>r.ma==='MUC_PVC' && num(r.sl)>0).map(r=>r.ngayNhap).filter(Boolean).sort()[0]; if (hdPVC) state.bom.forEach(b=>{ if (laDM(b) && b.maNVL==='MUC_PVC' && !b.tuNgay) b.tuNgay=hdPVC; });
+  const duoi=new Set(state.items.filter(i=>i.nhom===G_MDD).map(i=>i.ma)); state.bom=state.bom.filter(b=>!(duoi.has(b.maTP) && laDM(b) && /^MUC_/.test(b.maNVL))); state.gcp=state.gcp.filter(g=>!(g.khau==='Sơn đế' && duoi.has(g.ma))); R.push('mực sơn chuyển về mặt trên');
+  if (it('DPU017')) { ['DKMLV','DNLQD','DNLQN','DNVP01'].forEach(x=>{ if (it('DAN_'+x)) dm('DAN_'+x,'DPU017',1); }); R.push('đế 022 = DPU017 + DD022'); }
+  if (it('BTP_SPM') && it('DP01') && it('DD001')) { ['DPU042','DD042','CXL'].forEach(n=>bo('BTP_SPM',n)); dm('BTP_SPM','DP01',1); dm('BTP_SPM','DD001',1); dm('BTP_SPM','KEDA_DE',0.056); if (it('QU_SPM')) dm('QU_SPM','VD_GS02',0.5); state.gcp.forEach(g=>{ if (g.ma==='BTP_SPM' && num(g.donGia)===50000) g.donGia=48000; }); R.push('Sapo mọi theo đế D001'); }
+  /* D0TPR, TP_DTN_SQT: giữ mã vì đã bán, ngừng bán từ nay → không làm thêm */
+  state.settings.ngungBan=[...new Set([...(state.settings.ngungBan||[]),'D0TPR','TP_DTN_SQT'])]; ['D0TPR','TP_DTN_SQT','DD0TPR','DD012'].forEach(ma=>{ const i=it(ma); if (i && !/ngừng bán/i.test(i.ghiChu||'')) i.ghiChu=[i.ghiChu,'Ngừng bán'].filter(Boolean).join(' · '); }); R.push('D0TPR, TP_DTN_SQT ngừng bán');
+  fx.__chay1127=0; calcCache=null; changed(); setTimeout(()=>toast(`Định mức 28/12: ${R.join(' · ')}. Bấm Đồng ý ở hộp "Chạy lại toàn bộ" để tính lại giá thành.`, 12000), 4400); return 1; }
 
 /* Sổ khuôn: mỗi đôi khuôn ước lượng ép được 10.000 đôi đế – điền cho các bộ khuôn chưa có sản lượng định mức (một lần) */
 function vpKhuonDM10k(){ const fx=(state.settings.nhomFix=state.settings.nhomFix||{}); if (store.readOnly || fx.__khuonDM10k) return 0; fx.__khuonDM10k=1; let n=0; (state.settings.khuon||[]).forEach(b=>{ if (!(num(b.dm1)>0)) { b.dm1=10000; n++; } });

@@ -16,7 +16,7 @@ const NB = n => { if (!n || NHOM.includes(n)) return n; if (NHOM_DOI[n]) return 
 const NHOM_SX = [TP_SX, N_BTP, N_DAN, N_QU, N_SC, N_DE, N_MD, N_KEO];            // nhóm gốc hàng tự sản xuất – gắn với khâu, không xóa được
 const nhomAn = () => { const a=(typeof state!=='undefined' && state.settings && state.settings.nhomAn) || []; return Array.isArray(a) ? a : []; };   // nhóm gốc NVL đã "xóa" (ẩn khỏi danh sách chọn; vẫn dùng làm kiểu tính cho nhóm tự thêm)
 // Thứ tự nhóm hàng: NVL (theo công đoạn) → BTP (theo khâu) → TP
-const BTP_THU_TU=['BTP: Keo pha','BTP: Mặt đế trên','BTP: Mặt đế dưới','BTP: Mặt đế','BTP: Quai','BTP: Chuẩn bị NVL','BTP: Dép đã dán','BTP: Dép đã may'], TP_THU_TU=['TP: Đế hoàn thiện','TP: Dép hoàn thiện','TP: Giày hoàn thiện'];
+const BTP_THU_TU=['BTP: Keo pha','BTP: Đế nguyên khối','BTP: Mặt đế trên','BTP: Mặt đế dưới','BTP: Mặt đế','BTP: Quai','BTP: Chuẩn bị NVL','BTP: Dép đã dán','BTP: Dép đã may'], TP_THU_TU=['TP: Đế hoàn thiện','TP: Dép hoàn thiện','TP: Giày hoàn thiện'];
 const CD_THU_TU=['K1','K1C','K2','K3','K4','K5','641','KHAC',''];
 function mucNhom(n){ const b=NB(n); if (/^TP[:\s]/.test(n) || /^Thành phẩm/.test(b)) return 'TP'; if (/^BTP/.test(n) || (PROD_NHOM.includes(b) && !/^TP/.test(n))) return 'BTP'; return 'NVL'; }
 function nhomSapXep(L, ten=x=>x){ const rk=n=>{ const m=mucNhom(n); if (m==='NVL') { const cd=cdNhom(n); return [0, n==='NVL thay thế'?99:(CD_THU_TU.indexOf(cd)*2 + (/^NVL/.test(n)?0:1))]; } if (m==='BTP') { const i=BTP_THU_TU.indexOf(n); return [1, i<0?50:i]; } const i=TP_THU_TU.indexOf(n); return [2, i<0?50:i]; };
@@ -40,7 +40,8 @@ function quyVeDVChinh(it, dv){ const q=qdOf(it); if (!q || !dv) return 0; const 
 function btpTuDan(ma){ const k=state.bom.length+'|'+state.items.length; if (btpTuDan.k!==k) { const im=itemMap(); btpTuDan.s=new Set(state.bom.filter(b=>im[b.maNVL] && NB(im[b.maNVL].nhom)===N_DAN).map(b=>b.maTP)); btpTuDan.k=k; } return btpTuDan.s.has(ma); }
 const khauOf = it => { if (!it) return null; const n=NB(it.nhom); if (n===N_BTP && btpTuDan(it.ma)) return KHAU_K4; return KHAU[n] || null; };
 const G_TPD='TP: Dép hoàn thiện', G_TPG='TP: Giày hoàn thiện';   // tên cũ: Thành phẩm dép / giày hoàn thiện
-const G_MDT='BTP: Mặt đế trên', G_MDD='BTP: Mặt đế dưới';   // tách nhóm BTP: Mặt đế (tính như BTP: Mặt đế)   // tách nhóm Thành phẩm hoàn thiện (tính như Thành phẩm hoàn thiện)
+const G_DNK='BTP: Đế nguyên khối', G_MDT='BTP: Mặt đế trên', G_MDD='BTP: Mặt đế dưới', MD_LOAI=[G_DNK, G_MDT, G_MDD];   // mặt đế có 3 loại; đế nguyên khối dùng một mình, không có mặt dưới, khâu gia công vẫn là 'Đổ đế mặt trên'
+   // tách nhóm BTP: Mặt đế (tính như BTP: Mặt đế)   // tách nhóm Thành phẩm hoàn thiện (tính như Thành phẩm hoàn thiện)
 const KHAU_GC = ['Đổ đế mặt trên','Đổ đế mặt dưới','Sơn đế','May quai','Dán đế + quai','May đế','Gia công giày trọn công đoạn'];
 const GC_APDUNG = ['Áp dụng','Chờ duyệt'];
 function hkdList(){ const s=new Set((state.settings.hkds||[]).filter(Boolean)); (state.gcp||[]).forEach(g=>g.hkd&&s.add(g.hkd)); (state.hkdtt||[]).forEach(g=>g.hkd&&s.add(g.hkd)); (state.orders||[]).forEach(o=>{ if (o.hkd) s.add(o.hkd); if (o.hkd2) s.add(o.hkd2); }); return [...s]; }
