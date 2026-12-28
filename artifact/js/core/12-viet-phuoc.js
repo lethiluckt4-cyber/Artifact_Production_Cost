@@ -790,6 +790,8 @@ function bomThemTP(themLe){ const L=state.items.filter(i=>(isFinal(i) && tpChuoi
   $('#btLe').onclick=e=>{ e.preventDefault(); closeModal(); themLe(); }; }
 // Định mức – cột Tỷ trọng NVL (chỉ để xem và xếp thứ tự, không dùng khi tính giá thành) = SL/SP × (1 + hao hụt) × đơn giá ÷ tổng của định mức đó (cùng Mã TP + Loại ĐM, cùng thời gian hiệu lực).
 // Đơn giá: NVL = giá mua BQ năm đang xem; đế / BTP = giá thành BQ trong năm; chưa có thì lấy giá mua các năm khác, tồn đầu kỳ, hoặc cộng từ định mức.
+/* tỷ trọng chỉ để xem: làm tròn, không số lẻ; phần dưới 0,5% ghi <1% (thứ tự vẫn xếp theo số chưa làm tròn) */
+const fmtTyTrong = t => t==null || isNaN(t) ? '' : t>0 && t<0.005 ? '<1%' : Math.round(t*100)+'%';
 let bomPct = new Map(); // tính lại mỗi lần vẽ bảng Định mức
 function giaNVLNam(){ const pe=periodEnd(), nam=pe.slice(0,4), it=itemMap(); const A={}, B={}, BT={}; const add=(o,k,sl,tt)=>{ const x=o[k]||(o[k]=[0,0]); x[0]+=sl; x[1]+=tt; }; const q=x=>x&&x[0]>0?x[1]/x[0]:0;
   state.purchases.forEach(r=>{ const sl=num(r.sl), tt=num(r.tt); if (!r.ma || sl<=0 || tt<=0) return; add(B,r.ma,sl,tt); if (String(r.ngayMua||r.ngayNhap||'').slice(0,4)===nam) add(A,r.ma,sl,tt); });

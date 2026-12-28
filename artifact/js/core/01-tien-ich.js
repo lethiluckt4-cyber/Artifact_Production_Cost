@@ -118,7 +118,7 @@ const XW = (()=>{
     const S = k => { const x=sid(k,pos); return x?` s="${x}"`:''; };
     if (v==null || v==='') return pos>=2 ? `<c r="${ref}"${S(0)}/>` : '';
     if (typeof v==='object' && !(v instanceof Date) && 'v' in v && !v.pct) v=+v.v;   /* ô số dạng {v} */
-    if (v && typeof v==='object' && v.pct) return isFinite(v.v) ? `<c r="${ref}"${S(5)}><v>${v.v}</v></c>` : (pos>=2?`<c r="${ref}"${S(0)}/>`:'');
+    if (v && typeof v==='object' && v.pct) return isFinite(v.v) ? `<c r="${ref}"${S(v.pct===2?6:5)}><v>${v.v}</v></c>` : (pos>=2?`<c r="${ref}"${S(0)}/>`:'');
     if (v instanceof Date && !isNaN(v)) return `<c r="${ref}"${S(1)}><v>${serial(v.getFullYear(), v.getMonth()+1, v.getDate())}</v></c>`;
     if (typeof v==='number') return isFinite(v) ? `<c r="${ref}"${S(Math.abs(v-Math.round(v))<1e-9?3:4)}><v>${+v.toPrecision(15)}</v></c>` : (pos>=2?`<c r="${ref}"${S(0)}/>`:'');
     if (typeof v==='boolean') return `<c r="${ref}" t="b"${S(0)}><v>${v?1:0}</v></c>`;
@@ -155,7 +155,7 @@ const XW = (()=>{
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${sv}<sheetFormatPr defaultRowHeight="${HT}" customHeight="1"/>${cols?`<cols>${cols}</cols>`:''}<sheetData>${rows}</sheetData></worksheet>`;
   };
   // styles.xml: 6 loại số liệu × 6 vị trí = 36 kiểu ô (xem sid)
-  const STYLES = (()=>{ const FMT=[0,164,165,166,168,167];
+  const STYLES = (()=>{ const FMT=[0,164,165,166,168,167,9];   /* 9 = 0% (không số lẻ) */
     // vị trí: [font (0 thường, 1 đậm), nền (0 không, 2 xanh tiêu đề, 3 dòng xen kẽ), khung, canh]
     const P=[[0,0,0,''],[1,0,0,''],[0,0,1,'<alignment vertical="center"/>'],[0,3,1,'<alignment vertical="center"/>'],[1,2,1,'<alignment horizontal="center" vertical="center"/>'],[1,2,1,'<alignment vertical="center"/>']];
     const xfs=[]; FMT.forEach(f=>P.forEach(([fo,fi,b,al])=>{ xfs.push(`<xf numFmtId="${f}" fontId="${fo}" fillId="${fi}" borderId="${b}" xfId="0"${f?' applyNumberFormat="1"':''}${fo?' applyFont="1"':''}${fi?' applyFill="1"':''}${b?' applyBorder="1"':''}${al?` applyAlignment="1">${al}</xf>`:'/>'}`); }));

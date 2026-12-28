@@ -16,7 +16,7 @@ function exportDomTable(tbl, name, sheet){
   const val=(td,ci)=>{ if (!td) return ''; const f=td.querySelector('input:not([type=checkbox]),select'); let t=f ? (f.tagName==='SELECT' ? (f.options[f.selectedIndex]||{}).text||'' : f.value) : td.textContent; t=String(t||'').replace(/\u2060/g,'').replace(/\s+/g,' ').trim(); if (t==='') return '';
     let m=t.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); if (m) return `${m[3]}-${m[2]}-${m[1]}`;
     if (!txtCol[ci] && (td.classList.contains('n') ? /^\(?-?[\d.]+(,\d+)?\)?%?$/.test(t) : /^\(?-?\d{1,3}(\.\d{3})*(,\d+)?\)?%?$/.test(t))) { const vi=s=>{ s=s.replace('%',''); const am=/^\(.*\)$/.test(s); s=s.replace(/[()]/g,''); const x=parseFloat(s.replace(/\./g,'').replace(',','.')); return isNaN(x)?0:(am?-Math.abs(x):x); };   // chữ trên bảng luôn theo kiểu VN: dấu chấm = nghìn, dấu phẩy = thập phân
-    if (t.endsWith('%') || t.endsWith('%)')) return {pct:1, v:vi(t)/100}; return vi(t); } return t; };
+    if (t.endsWith('%') || t.endsWith('%)')) return {pct:t.includes(',')?1:2, v:vi(t)/100}; return vi(t); } return t; };
   const rows=[...tbl.querySelectorAll('tbody tr')].filter(tr=>!tr.classList.contains('tot') && tr.style.display!=='none' && tr.children.length>=ths.length-1);
   const aoa=[head.filter((h,i)=>keep[i]), ...rows.map(tr=>ths.map((th,i)=>keep[i]?val(tr.children[i],i):null).filter((v,i)=>keep[i]))];
   const nDL=rows.length; const dong=tr=>{ const c=[]; [...tr.children].forEach(td=>{ c.push(td); for (let k=1;k<(td.colSpan||1);k++) c.push(null); }); return c; };   // dòng tổng có ô gộp cột
